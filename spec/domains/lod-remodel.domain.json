@@ -1,0 +1,8 @@
+{
+  "name": "lod-remodel",
+  "description": "Support boundary rebuilding existing models as near, medium and far units, coordinating parallel workers through single-writer files, and applying checked results to a copy of a scene. Does not own approvals, transfer or visual acceptance.",
+  "membership": [{"pathPattern": "(^|/)\\.agents/skills/lod-remodel/(scripts|example)/.*\\.(mjs|py|sh)$"}, {"pathPattern": "(^|/)tests/lod-remodel\\.test\\.mjs$"}],
+  "specRefs": ["spec/lod-remodel.md"],
+  "presetRules": [],
+  "templateRules": []
+}

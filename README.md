@@ -4,7 +4,7 @@
 
 ## 使い方
 
-1. このリポジトリを作業場所として開き、`AGENTS.md` を読ませます。スキルの正本は `.agents/skills/` です。
+1. このリポジトリを作業場所として開き、`AGENTS.md` を読ませます。スキルの正本は `.agents/skills/` です。`.claude/skills/` にあるのは、Claude Code に見せるための案内だけです。
 2. `templates/brief.md` をGit管理外の `work/<job-id>/brief.md` にコピーして、今回の依頼を記録します。未定の項目は未定のまま残し、その項目が必要な工程で確認します。
 3. 次のように依頼します。
 
@@ -21,6 +21,18 @@
 | `adversarial-review` | 独立したLLMによる反証、修正と再確認 |
 | `artifact-exchange` | Synergos優先、Google Drive代替のデータ受け渡し |
 | `discord-coordination` | 作業専用フォーラムスレッドでの進捗・画像・確認事項 |
+| `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
+
+### 近・中・遠の作り直しを並列で進める
+
+> $lod-remodel この街の看板30件を近・中・遠に作り直して。今日のモデルは遠景に使う。クラウド3つで分担して。
+
+Claude Code では `/lod-remodel` で呼び出せます。1つの環境が分担表を作り、各環境は空いている分から自動で受け持ちます。環境が途中で消えても、終わった分はそのまま使えます。架空の街で全工程を試すには、次を実行します（4コアで約2分）。
+
+```bash
+bash .agents/skills/lod-remodel/scripts/setup.sh
+bash .agents/skills/lod-remodel/example/try.sh work/try
+```
 
 ## 実行環境に渡すもの
 
