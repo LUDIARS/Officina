@@ -29,7 +29,7 @@ T0, job, out = time.time(), Path(a.job), Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 plan = json.loads((job / 'plan.json').read_text('utf8'))
 unit = next(u for u in plan['units'] if u['id'] == a.unit)
-accept, view = plan['accept'], plan['view']
+accept, view = unit.get('accept') or plan['accept'], plan['view']
 if not bpy.app.version_string.startswith(plan['blender']):
     sys.exit(f'The plan is for Blender {plan["blender"]}, this is {bpy.app.version_string}. Run setup.sh with that version.')
 seed = zlib.crc32(a.unit.encode())
@@ -53,8 +53,11 @@ for e in (*plan['shared'], unit['recipe']):
 spec = importlib.util.spec_from_file_location('recipe', alone / unit['recipe']['path'])
 recipe = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(recipe)
-params = dict(unit.get('params') or {}, seed=seed)
-colors = {**(source.colors if source else {}), **getattr(recipe, 'MATERIALS', {})}
+files = []                                           # data that belongs to this unit alone, such as levels made elsewhere
+for e in unit.get('files') or ():
+    (alone / e['path']).parent.mkdir(parents=True, exist_ok=True)
+    files.append(str(shutil.copy(checked(e), alone / e['path'])))
+params = dict(unit.get('params') or {}, seed=seed, files=files)
 meshes = {}
 for level in B.LEVELS:
     m = recipe.build(source, level, dict(params))
@@ -62,6 +65,7 @@ for level in B.LEVELS:
         sys.exit(f'recipe returned {type(m).__name__} for {level}; return kit.mesh() or source.mesh')
     m.v = np.round(m.v * 8192) / 8192                # one shared grid: the same point is the same number at every level
     meshes[level] = m
+colors = {**(source.colors if source else {}), **getattr(recipe, 'MATERIALS', {})}      # read last: a recipe may learn them from its files
 
 no_look = sorted({n for m in meshes.values() for i, n in enumerate(m.mats) if n not in colors and (m.mat == i).any()})
 

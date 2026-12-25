@@ -45,8 +45,10 @@ def material(name, rgb=None):
         b.inputs['Roughness'].default_value = float(look.get('rough', .55))
         b.inputs['Metallic'].default_value = float(look.get('metal', 0))
         if look.get('glow'):
-            b.inputs['Emission Color'].default_value = (*c, 1)
+            b.inputs['Emission Color'].default_value = (*(float(x) for x in look.get('glow_rgb', c)), 1)
             b.inputs['Emission Strength'].default_value = float(look['glow'])
+        if look.get('alpha', 1) < 1:
+            b.inputs['Alpha'].default_value = float(look['alpha'])
         m.diffuse_color = (*c, 1)
     return m
 
@@ -228,7 +230,7 @@ def from_object(root):
 
 
 def base_look(m):
-    """Plain colour, roughness and metal of a material. Pictures and node set-ups stay behind in the scene."""
+    """Plain colour, roughness, metal, glow and transparency of a material. Pictures and node set-ups stay behind in the scene."""
     look = dict(rgb=[round(float(x), 4) for x in m.diffuse_color[:3]])
     if m.use_nodes and m.node_tree:
         for n in m.node_tree.nodes:
@@ -237,6 +239,11 @@ def base_look(m):
                     q = n.inputs[socket]
                     if not q.is_linked:
                         look[key] = [round(float(x), 4) for x in q.default_value[:3]] if key == 'rgb' else round(float(q.default_value), 4)
+                glow, rgb, alpha = (n.inputs[k] for k in ('Emission Strength', 'Emission Color', 'Alpha'))
+                if not glow.is_linked and glow.default_value > 0 and not rgb.is_linked and max(rgb.default_value[:3]) > 0:
+                    look['glow'], look['glow_rgb'] = round(float(glow.default_value), 4), [round(float(x), 4) for x in rgb.default_value[:3]]
+                if not alpha.is_linked and alpha.default_value < 1:
+                    look['alpha'] = round(float(alpha.default_value), 4)
                 break
     return look
 

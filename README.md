@@ -34,6 +34,14 @@ bash .agents/skills/lod-remodel/scripts/setup.sh
 bash .agents/skills/lod-remodel/example/try.sh work/try
 ```
 
+### 仕上がったサンプルを手本に、残りを改修する
+
+先に作り終えて採用したサンプルがあるときは、`templates/refit-order.md`（作業票）を仕事のフォルダへ写して埋め、次のように頼みます。
+
+> $lod-remodel work/<job-id>/order.md のとおり、サンプルを手本に残りを改修して。まず種類ごとに1件ずつ見せて。
+
+手順は[サンプルからの改修指示書](.agents/skills/lod-remodel/references/from-samples.md)にあります。今のモデルを遠にするか近にするかの決め方、光る看板の扱い、別の作業者と分担するときの受け渡しの形、よそで作った近・中・遠の受け取り方まで書いてあります。分担の一覧は `templates/refit-ledger.tsv` を写して使います。
+
 ## 実行環境に渡すもの
 
 今回の仕事の説明、対象データ、受け渡し先、Discordのスレッドと回答者を渡します。接続資格は実行環境の秘密設定へ入れ、リポジトリや依頼本文には書きません。

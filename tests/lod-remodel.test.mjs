@@ -153,13 +153,42 @@ test('a new revision redoes only the units that changed', async (t) => {
   assert.ok(existsSync(join(dir, 'plans/plan-r1.json')));
 });
 
+test('limits of one unit replace those of the job, one by one', (t) => {
+  const { dir } = job(t, [], { accept: { max_t_junctions: 0, max_box_change_from_source_m: .1 }, units: [{ id: 'a' }, { id: 'b', accept: { max_box_change_from_source_m: null } }] });
+  const [a, b] = plan(dir).units;
+  assert.equal(a.accept, undefined, 'the job\'s limits hold');
+  assert.deepEqual(b.accept, { max_t_junctions: 0, max_box_change_from_source_m: null });
+  assert.throws(() => plan(job(t, [], { units: [{ id: 'a', accept: { nonsense: 1 } }] }).dir), /Unit a: .*nonsense/);
+});
+
+test('files of one unit are planned, packed and redone with that unit only', async (t) => {
+  const { dir, spec, save } = job(t, ['one', 'two']);
+  const before = plan(dir).units.map((u) => u.fingerprint);
+  mkdirSync(join(dir, 'given'));
+  writeFileSync(join(dir, 'given/one_near.glb'), 'levels made elsewhere');
+  const units = [{ id: 'one', files: ['given/one_near.glb'] }, { id: 'two' }];
+  save({ ...spec, revision: 2, units });
+  const planned = plan(dir).units;
+  assert.equal(planned[0].files[0].path, 'given/one_near.glb');
+  assert.notEqual(planned[0].fingerprint, before[0]);
+  assert.equal(planned[1].fingerprint, before[1], 'a unit without files keeps its fingerprint');
+  pack(dir, ['one'], join(dir, 'away'));
+  assert.ok(existsSync(join(dir, 'away/given/one_near.glb')));
+  pack(dir, ['two'], join(dir, 'away2'));
+  assert.ok(!existsSync(join(dir, 'away2/given')));
+  writeFileSync(join(dir, 'given/one_near.glb'), 'delivered again');
+  save({ ...spec, revision: 3, units });
+  assert.notEqual(plan(dir).units[0].fingerprint, planned[0].fingerprint, 'a changed delivery is a new unit version');
+});
+
 test('the plan refuses unsafe or unclear jobs', (t) => {
   for (const [change, message] of [
     [{ units: [{ id: '../x' }] }, /Unit id/], [{ units: [{ id: 'A' }, { id: 'a' }] }, /Two units/], [{ recipe: '../a.py' }, /inside the job/],
     [{ units: [{ id: 'a', target: 'Thing' }] }, /Missing file: inputs\/a.npz/], [{ switch_m: [30] }, /switch_m/], [{ switch_m: [30, 20] }, /switch_m/], [{ accept: undefined }, /accept/],
     [{ accept: { max_triangles: 5 } }, /no limit called max_triangles/], [{ accept: { max_changed_pixels: { near_medium: .1 } } }, /near_medium/], [{ blender: undefined }, /blender/],
     [{ accept: { max_t_junctions: '0' } }, /must be a number/], [{ shared: ['recipes/a.py'] }, /file name of its own/],
-    [{ units: [{ id: 'x'.repeat(41) }] }, /Unit id/],
+    [{ units: [{ id: 'x'.repeat(41) }] }, /Unit id/], [{ units: [{ id: 'a', files: ['given/none.glb'] }] }, /Missing file/], [{ units: [{ id: 'a', files: ['../x.glb'] }] }, /inside the job/],
+    [{ units: [{ id: 'a', files: 'x.glb' }] }, /list of paths/], [{ units: [{ id: 'a', files: ['recipes/b.py'] }] }, /belongs in "shared"/],
   ]) assert.throws(() => plan(job(t, ['a'], change).dir), message);
   assert.deepEqual(plan(job(t, ['a'], { switch_m: null }).dir).units[0].switch_m, [null, null]);
 });

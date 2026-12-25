@@ -23,3 +23,13 @@ Run in one hosted Linux container (4 cores, 15 GB, no GPU, no display) from a fr
 - An independent agent used the skill from its text alone on a scene it had not seen and finished; a second one looked for faults, read-only. A third agent then checked the corrections and found twelve more points. All were corrected and most have a test now, among them: lights under a replaced object vanished, scaled objects switched at the wrong distance, thin parts of dense models were missed by the automatic distance, and damaged results could not be redone.
 
 Not tested: separate cloud sessions, Codex, a full remodelling job on a real scene with these tools, transfer through Synergos or Drive, any game engine, a GPU, Windows and macOS.
+
+## 2026-12-25: refitting after samples, and levels made elsewhere
+
+Same kind of container as above.
+
+- An independent agent got only this repository, a made-up scene, two finished made-up samples, three `.glb` files "from another team" and a one-paragraph request. It rebuilt a sample byte for byte, refitted two houses and three seats, took in the foreign model, tuned the signs and put everything into a new scene; the checks passed except for the foreign model, which was compared with a grey placeholder. Its findings were corrected: limits per unit, what to do while nobody answers, tuning signs before applying, colours that turn pale, sample recipes that drop unknown parts, and which way "front" points. The corrected text was not tried again.
+- Three private models made with other tools went through `given.py`, up to 115,000 triangles. Two passed. One failed on seven parts of raised lettering that face inward in the original already. Slivers that vanish on the common grid are left out on the way in.
+- `example/check_tools.py` now also covers foreign levels: whole, in place, not mirrored, glow and transparency kept.
+
+Not tested: moving parts, materials with pictures on this route, two teams working through a ledger for real, and everything listed as not tested above.

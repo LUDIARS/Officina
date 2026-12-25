@@ -2,6 +2,7 @@
 
   python check_tools.py FOLDER_OF_TRY_SH
 """
+import importlib.util
 import json
 import os
 import subprocess
@@ -66,6 +67,24 @@ k.lathe([(.02, 0), (.02, .01)], 12, 'a', at=k.front(0, -1, .5))
 v = k.mesh().v
 expect('Kit.front points towards -Y', abs(v[:, 1].min() + 1.01) < 1e-9 and abs(v[:, 1].max() + 1) < 1e-9)
 expect('one pixel at 1080 lines and 60 degrees is 1/935 of the distance', abs(M.pixels_per_metre_at_1m() - 935.3) < .1)
+
+# ---- levels made elsewhere: what the recipe `given` reads from a .glb is what was in it, look included
+given = importlib.util.spec_from_file_location('given', Path(__file__).parent / 'recipes' / 'given.py')
+recipe = importlib.util.module_from_spec(given)
+given.loader.exec_module(recipe)
+k = Kit('near')
+k.box((-.5, -1, 0), (1, .5, 2), 'sign', bevel=.02)
+k.box((.6, -1, 0), (.02, 1, 1), 'glass')
+sent = B.to_object(k.mesh(), 'sent', {'sign': dict(rgb=(.1, .1, .1), glow=3, glow_rgb=(1, .2, .6)), 'glass': dict(rgb=(.5, .6, .6), alpha=.3)})
+V, count = B.tri_arrays(sent.data)[0], B.tris_by_material(sent.data)
+bpy.context.scene.collection.objects.link(sent)
+bpy.ops.export_scene.gltf(filepath=str(job / 'sent_near.glb'), export_yup=True)
+m = recipe.build(None, 'near', dict(files=[str(job / 'sent_near.glb')]))
+expect('levels made elsewhere arrive whole, in place and not mirrored', M.same_shape(V, m.v) < .001 and {n: int((m.mat == i).sum()) for i, n in enumerate(m.mats)} == count, (M.same_shape(V, m.v), count))
+look = recipe.MATERIALS
+expect('their glow and transparency arrive too', abs(look['sign'].get('glow', 0) - 3) < .01 and np.allclose(look['sign']['glow_rgb'], (1, .2, .6), atol=.01) and abs(look['glass'].get('alpha', 1) - .3) < .01, look)
+m = recipe.build(None, 'near', dict(files=[str(job / 'sent_near.glb')], turn=90, move=[10, 0, 0]))
+expect('turn and move put them where the original stands', np.allclose(m.bounds()[0], (10, -.5, 0), atol=.001), m.bounds())
 
 # ---- a scene that was edited after the units were taken out of it
 B.open_scene(job / 'street.blend')
