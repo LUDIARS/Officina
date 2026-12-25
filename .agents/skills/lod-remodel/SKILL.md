@@ -1,6 +1,6 @@
 ---
 name: lod-remodel
-description: Rebuild existing 3D models as near, medium and far versions from one definition, measure and compare the versions, and put them back into the scene as a new file, with the work split so that several cloud sessions, agents or processes can do units at the same time. Use for LOD remodelling, adding close-up detail, or cutting triangles for a set of models or a whole Blender scene, also when one worker is asked to take a share of such a job. Not for single new models without levels or for texture work.
+description: Rebuild existing 3D models as near, medium and far versions from one definition, measure and compare the versions, and put them back into the scene as a new file, with the work split so that several cloud sessions, agents or processes can do units at the same time. Use for LOD remodelling, adding close-up detail, or cutting triangles for a set of models or a whole Blender scene, also when one worker is asked to take a share of such a job, when more models are to follow samples that are already finished, or when levels made by another team are to be checked and put in. Not for single new models without levels or for texture work.
 ---
 
 # Near, medium and far remodelling
@@ -14,6 +14,8 @@ T=.agents/skills/lod-remodel/scripts; PY="${LOD_VENV:-work/lod-venv}/bin/python 
 ```
 
 **Were you only asked to take a share of a job that is already planned?** Run `setup.sh`, read "A worker session" in [references/parallel.md](references/parallel.md) and do only that.
+
+**Are there finished samples to follow, or another team that makes part of the models?** Read [references/from-samples.md](references/from-samples.md) first; it says what the samples settle, how the work is divided and how foreign levels come in.
 
 ## Who does what
 

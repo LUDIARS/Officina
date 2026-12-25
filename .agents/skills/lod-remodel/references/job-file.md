@@ -12,7 +12,7 @@ Written by the coordinator; `units.mjs plan` checks it and turns it into `plan.j
 | `accept` | The limits below. Leave one out only if nobody asked for it; it is then reported as not checked |
 | `recipe` | Recipe for units that don't name their own |
 | `shared` | Helper modules that recipes import. A change to one redoes every unit |
-| `units[]` | `id`; `target` = exact object name in the scene (leave out for a model made from nothing). Its children belong to it, so they can't be units of their own; `recipe`; `params` = anything the recipe reads |
+| `units[]` | `id`; `target` = exact object name in the scene (leave out for a model made from nothing). Its children belong to it, so they can't be units of their own; `recipe`; `params` = anything the recipe reads; `files` = data only this unit needs, such as levels made elsewhere. The recipe finds their paths in `params["files"]`, and a changed file redoes only this unit; `accept` = limits that differ for this unit, `null` for one that makes no sense here. They replace the job's one by one |
 
 `accept`:
 

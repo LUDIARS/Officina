@@ -20,7 +20,7 @@ Each new object has the modifier "LOD switch": 0 = by distance, 1, 2, 3 = fixed 
 
 ## Checking
 
-`check_scene.py` opens before and after, counts every replaced object at every level against its receipt, makes sure that place, face count and visibility of everything else are unchanged, and draws both files from the cameras you name (separated by `;`) and from the front quarter of up to six replaced objects (`--closeups N`). A close-up can be blocked by a neighbour. On a large scene every picture takes 10 to 20 seconds. For other angles, add cameras to a copy of the scene and apply to that copy. Then look for what it can't know:
+`check_scene.py` opens before and after, counts every replaced object at every level against its receipt, makes sure that place, face count and visibility of everything else are unchanged, and draws both files from the cameras you name (separated by `;`) and from the front quarter of up to six replaced objects (`--closeups N`). A close-up can be blocked by a neighbour. On a large scene every picture takes 10 to 20 seconds, and even a small one adds up with six close-ups, before and after; `--closeups 2` is enough while trying things out. For other angles, add cameras to a copy of the scene and apply to that copy. Then look for what it can't know:
 
 - **Doubles.** Scenes often have separate helper objects near an original: a window pane, a sign, interior pieces. The new shape may now overlap them. Look at every kind of replaced object up close, not only from the main camera.
 - Layers that are added only at render time, and scripts that expect the old mesh.

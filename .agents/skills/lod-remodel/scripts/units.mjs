@@ -84,6 +84,15 @@ export function plan(job) {
     if (!recipe) throw new Problem(`Unit ${u.id} has no recipe`);
     if (u.switch_m && !distances(u.switch_m)) throw new Problem(`Unit ${u.id}: switch_m must be two rising distances in metres, or null`);
     const work = { id: u.id, params: u.params ?? {}, recipe: entry(recipe), input: u.target ? entry(`inputs/${u.id}.npz`) : null, switch_m: u.switch_m ?? switch_m };
+    if (u.files) {                                          // named only when used, so that other units keep their fingerprint
+      if (!Array.isArray(u.files) || !u.files.length) throw new Problem(`Unit ${u.id}: files must be a list of paths`);
+      if (u.files.some((f) => /\.py$/i.test(f))) throw new Problem(`Unit ${u.id}: files are data; a Python helper belongs in "shared"`);
+      work.files = u.files.map(entry);
+    }
+    if (u.accept) {
+      try { checkLimits(u.accept); } catch (e) { throw new Problem(`Unit ${u.id}: ${e.message}`); }
+      work.accept = { ...accept, ...u.accept };
+    }
     return { ...work, target: u.target ?? null, fingerprint: sha(JSON.stringify([work, common])).slice(0, 12) };
   });
   const next = { schema_version: 1, job_id, revision, ...common, units: planned };
@@ -333,7 +342,7 @@ export function pack(job, ids, to) {
   if (existsSync(to)) throw new Problem(`Already there: ${to}`);
   const units = ids.map((id) => p.units.find((u) => u.id === id) ?? (() => { throw new Problem(`Not in the plan: ${id}`); })());
   writeWhole(join(to, 'plan.json'), { ...p, units, part_of: p.units.length });
-  for (const path of new Set([...p.shared.map((e) => e.path), ...units.flatMap((u) => [u.recipe.path, u.input?.path]).filter(Boolean)])) cpSync(join(job, path), join(to, path));
+  for (const path of new Set([...p.shared.map((e) => e.path), ...units.flatMap((u) => [u.recipe.path, u.input?.path, ...(u.files ?? []).map((e) => e.path)]).filter(Boolean)])) cpSync(join(job, path), join(to, path));
   return units.length;
 }
 

@@ -1,11 +1,11 @@
 # Writing a recipe
 
-A recipe is one Python file for one kind of object. It is run three times, once per level, and must give the same result every time: no clock, no unseeded random numbers (`params["seed"]` is fixed per unit), no files other than its input.
+A recipe is one Python file for one kind of object. It is run three times, once per level, and must give the same result every time: no clock, no unseeded random numbers (`params["seed"]` is fixed per unit), no files other than its input and those the job lists under the unit's `files`.
 
 ```python
 from lodkit.kit import Kit
 
-MATERIALS = {'brass': dict(rgb=(.6, .45, .2), rough=.3, metal=1)}   # only materials the original doesn't have; also glow=<strength>
+MATERIALS = {'brass': dict(rgb=(.6, .45, .2), rough=.3, metal=1)}   # only materials the original doesn't have; also glow=<strength>, glow_rgb=(r, g, b), alpha=<1 for see-through
 
 def build(source, level, params):          # level: 'near', 'medium' or 'far'
     k = Kit(level)
@@ -39,7 +39,7 @@ def build(source, level, params):          # level: 'near', 'medium' or 'far'
 
 `lathe`, `tube`, `loft` and `sheet` are shaded smooth; pass `smooth=False` to `lathe`, `loft` and `sheet` for hard edges.
 
-`example/recipes/` has one of each: `post.py` (variants through parameters), `bench.py` (parts merge at far), `house.py` (reads positions from the original and cuts real openings).
+`example/recipes/` has one of each: `post.py` (variants through parameters), `bench.py` (parts merge at far), `house.py` (reads positions from the original and cuts real openings), `given.py` (takes in levels made elsewhere, see [from-samples.md](from-samples.md)).
 
 Helpers named under `shared` can be imported by their file name (`from doors import door`), also from subfolders; each needs a name of its own. Nothing else beside the recipe can be imported. A copy of everything used is kept with the result in `made_from/`.
 

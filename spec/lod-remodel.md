@@ -18,7 +18,9 @@ User request (2026-12-25): turn the remodelling method worked out on a large cit
 6. **Units carry their own input.** Extraction writes one small file per original, which also proves later that the scene still has the shape that was remodelled.
 7. **One GLB per level**, because importers were seen to read only the first scene of a file.
 8. **No default limits.** Limits belong to the job (design acceptance 6). Unset ones are reported as not checked. Only defects that are always wrong fail by default.
-9. **Coordinator in Node, modelling in Python.** Node is already required here and the tests run without Blender. Blender comes from PyPI as `bpy`, because hosted containers may refuse the Blender download site.
+9. **Samples lead, in words before numbers.** Later models follow finished samples. `references/from-samples.md` holds the instruction, `templates/refit-order.md` and `templates/refit-ledger.tsv` the forms. Real samples, names and destinations stay in the job.
+10. **Foreign levels are ordinary units.** Another team's three `.glb` files enter through `files` and the recipe `given.py`, so they meet the same checks, receipts and scene step instead of a second path. Movement, pictures and node set-ups of materials don't come along; the instruction says so.
+11. **Coordinator in Node, modelling in Python.** Node is already required here and the tests run without Blender. Blender comes from PyPI as `bpy`, because hosted containers may refuse the Blender download site.
 
 ## Acceptance
 
