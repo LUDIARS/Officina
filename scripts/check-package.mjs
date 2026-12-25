@@ -7,6 +7,18 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
 let total = 0;
 let skills = 0;
+const canonical = resolve(root, '.agents', 'skills');
+const pointers = resolve(root, '.claude', 'skills');
+// Claude Code reads only .claude/skills, Codex only .agents/skills. An entry in .claude/skills is a fixed pointer to the
+// canonical skill, checked here word for word, so there is never a second copy that could drift.
+const pointerText = (name, header) => `---\n${header}\n---\n\nRead \`.agents/skills/${name}/SKILL.md\`, counted from the repository root, and follow it. This file only makes the skill visible to Claude Code; make every change there.\n`;
+async function checkPointer(path, name, text) {
+  let source;
+  try { source = await readFile(resolve(canonical, name, 'SKILL.md'), 'utf8'); }
+  catch { errors.push(`Claude pointer without a skill: ${relative(root, path)}`); return; }
+  const header = /^---\n([\s\S]*?)\n---/.exec(source.replace(/\r\n/g, '\n'))?.[1] ?? '';
+  if (text.replace(/\r\n/g, '\n') !== pointerText(name, header)) errors.push(`Claude pointer differs from the skill it points to: ${relative(root, path)}`);
+}
 async function inspect(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (['.git', 'work', 'node_modules'].includes(entry.name)) continue;
@@ -26,6 +38,7 @@ async function inspect(directory) {
     if (!entry.name.endsWith('.md')) continue;
     const text = await readFile(path, 'utf8');
     if (entry.name === 'SKILL.md') {
+      if (dirname(directory) === pointers) { await checkPointer(path, directory.split(sep).at(-1), text); continue; }
       skills++;
       const header = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
       const name = /^name: ([a-z0-9-]+)$/m.exec(header.replace(/\r/g, ''))?.[1];
@@ -47,7 +60,11 @@ async function inspect(directory) {
   }
 }
 await inspect(root);
-if (skills !== 5) errors.push(`Expected five skills, found ${skills}`);
+for (const name of ['lod-remodel']) {                      // skills that Claude Code must be able to find
+  try { await lstat(resolve(pointers, name, 'SKILL.md')); }
+  catch { errors.push(`Claude pointer is missing: ${name}`); }
+}
+if (skills !== 6) errors.push(`Expected six skills, found ${skills}`);
 if (total > 50_000_000) errors.push('Harness exceeds 50 MB');
 if (errors.length) {
   process.stderr.write(errors.join('\n') + '\n');

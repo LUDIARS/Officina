@@ -1,0 +1,24 @@
+{
+  "job_id": "example-street",
+  "revision": 1,
+  "blender": "4.3",
+  "view": { "height_px": 1080, "fov_deg": 60, "elevation_deg": 4 },
+  "switch_m": [30, 140],
+  "accept": {
+    "max_tris": { "near": 8000, "medium": 2500, "far": 200 },
+    "max_t_junctions": 0,
+    "max_doubled_surface": 0.001,
+    "max_hairline_gaps": 0,
+    "max_changed_pixels": { "near-medium": 0.10, "medium-far": 0.60 },
+    "max_box_change_between_levels_m": 0.08,
+    "max_box_change_from_source_m": 0.10
+  },
+  "shared": [],
+  "units": [
+    { "id": "post-a", "target": "Post A", "recipe": "recipes/post.py", "params": { "height": 0.9, "radius": 0.1, "bands": [0.7] } },
+    { "id": "post-b", "target": "Post B", "recipe": "recipes/post.py", "params": { "height": 0.9, "radius": 0.1, "bands": [0.6, 0.72] } },
+    { "id": "lamp", "target": "Lamp", "recipe": "recipes/post.py", "params": { "height": 3.2, "radius": 0.06, "lamp": true } },
+    { "id": "bench", "target": "Bench", "recipe": "recipes/bench.py", "params": { "length": 1.6, "depth": 0.4, "slats": 4 } },
+    { "id": "house", "target": "House", "recipe": "recipes/house.py", "params": { "depth": 0.12 } }
+  ]
+}
