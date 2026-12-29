@@ -1,0 +1,9 @@
+# Something catches fire: a push of hot gas, a roar that leaps up and settles, sparks.
+sound ignite length=1700 peak=0.8
+thump at=1 swell=3.4 db=-3
+thump at=15 swell=8 db=-8
+noise lo=80 hi=420 flutter=1.5 rate=12 env=0:-60,30:-9,160:-14,700:-28,1650:-62
+noise lo=420 hi=1500 flutter=2 rate=24 env=0:-60,24:-10,120:-15,500:-31,1500:-62
+noise lo=1500 hi=6000 flutter=2.5 rate=34 env=0:-60,18:-15,90:-23,380:-42,1100:-66
+grains at=10 span=1200 count=45 lo=1500 hi=7000 ring=1.5 db=-22 spread=6 shape=front
+room ms=500 db=-22

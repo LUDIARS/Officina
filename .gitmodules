@@ -1,0 +1,5 @@
+[submodule "third_party/sonus"]
+	path = third_party/sonus
+	url = https://github.com/LUDIARS/Sonus.git
+	shallow = true
+	branch = main

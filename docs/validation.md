@@ -33,3 +33,15 @@ Same kind of container as above.
 - `example/check_tools.py` now also covers foreign levels: whole, in place, not mirrored, glow and transparency kept.
 
 Not tested: moving parts, materials with pictures on this route, two teams working through a ledger for real, and everything listed as not tested above.
+
+## 2026-12-29: `sonus-se`
+
+Run in one hosted Linux container (4 cores, no sound output).
+
+- `setup.sh` built the tools and Sonus ffd31e0 in about 40 seconds with g++ 13, cmake and ninja, and again with make. `example/try.sh`: three made-up sounds went from recipe to WAV, to a fitted formula, through the checks and through Sonus in about ten seconds; differences 2.9, 5.5 and 4.6 dB, and what Sonus gave out matched the formula to -62 dB or better.
+- `tests/sonus-se.test.mjs` passed with g++ 13 and clang++ 18. Both compilers gave byte-identical WAVs of the three examples.
+- Nine private sounds of a game, made with another synthesis, were fitted without any repair by hand: eight passed the comparison (2.9 to 6.0 dB), a page turn did not (6.5 dB). Nobody has compared these pairs by ear.
+- An independent agent got only a clone, a Japanese request for three sounds and one made-up answer, and went through both gates to the hand-over, including Sonus. It lacked a way to make creaks, to join and cut WAVs, and rules for "fix it, then it's fine".
+- A second agent looked for faults, read-only. Among them: the comparison let a wrong pitch and a wrong start pass, a "variation" could be the same sound, recipes could hang the renderer, bars were too quiet at one end, and the header broke beside Windows macros and under a locale with decimal commas. All of these were corrected and have tests; the corrected version was not given to an independent agent again.
+
+Not tested: ChatGPT or Codex itself, macOS, Windows and MSVC, a finished game using `se.hpp`, and how anything sounds.

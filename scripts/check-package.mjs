@@ -9,6 +9,8 @@ let total = 0;
 let skills = 0;
 const canonical = resolve(root, '.agents', 'skills');
 const pointers = resolve(root, '.claude', 'skills');
+// Repositories kept at a pinned commit (Git submodules) are somebody else's package, present or not.
+const pinned = [resolve(root, 'third_party', 'sonus')];
 // Claude Code reads only .claude/skills, Codex only .agents/skills. An entry in .claude/skills is a fixed pointer to the
 // canonical skill, checked here word for word, so there is never a second copy that could drift.
 const pointerText = (name, header) => `---\n${header}\n---\n\nRead \`.agents/skills/${name}/SKILL.md\`, counted from the repository root, and follow it. This file only makes the skill visible to Claude Code; make every change there.\n`;
@@ -23,6 +25,7 @@ async function inspect(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (['.git', 'work', 'node_modules'].includes(entry.name)) continue;
     const path = resolve(directory, entry.name);
+    if (pinned.includes(path)) continue;
     if (entry.isSymbolicLink()) {
       errors.push(`Unexpected symlink: ${relative(root, path)}`);
       continue;
@@ -60,11 +63,11 @@ async function inspect(directory) {
   }
 }
 await inspect(root);
-for (const name of ['lod-remodel']) {                      // skills that Claude Code must be able to find
+for (const name of ['lod-remodel', 'sonus-se']) {                      // skills that Claude Code must be able to find
   try { await lstat(resolve(pointers, name, 'SKILL.md')); }
   catch { errors.push(`Claude pointer is missing: ${name}`); }
 }
-if (skills !== 6) errors.push(`Expected six skills, found ${skills}`);
+if (skills !== 7) errors.push(`Expected seven skills, found ${skills}`);
 if (total > 50_000_000) errors.push('Harness exceeds 50 MB');
 if (errors.length) {
   process.stderr.write(errors.join('\n') + '\n');
