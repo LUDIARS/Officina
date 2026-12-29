@@ -1,0 +1,8 @@
+{
+  "name": "sonus-se",
+  "description": "Support boundary describing sound effects as formulas, fitting and comparing them with approved WAV files, and playing them through a pinned Sonus. Does not own approvals by ear, delivery, Sonus itself or the use in a game.",
+  "membership": [{"pathPattern": "(^|/)\\.agents/skills/sonus-se/(scripts|example|tools)/.*\\.(sh|cpp|hpp)$"}, {"pathPattern": "(^|/)tests/sonus-se\\.test\\.mjs$"}],
+  "specRefs": ["spec/sonus-se.md"],
+  "presetRules": [],
+  "templateRules": []
+}

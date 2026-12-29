@@ -1,6 +1,6 @@
 # Officina — Codex制作工房
 
-ゲーム本体を丸ごと持ち込まず、必要な資料だけで制作・検証・受け渡しを行うためのスキル集です。Blenderモデリング、重いレンダリング、ビルド・テスト、学習を対象にします。
+ゲーム本体を丸ごと持ち込まず、必要な資料だけで制作・検証・受け渡しを行うためのスキル集です。Blenderモデリング、重いレンダリング、効果音、ビルド・テスト、学習を対象にします。
 
 ## 使い方
 
@@ -22,6 +22,7 @@
 | `artifact-exchange` | Synergos優先、Google Drive代替のデータ受け渡し |
 | `discord-coordination` | 作業専用フォーラムスレッドでの進捗・画像・確認事項 |
 | `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
+| `sonus-se` | 録音を使わない効果音作り。WAVで音を決め、数式に直し、Sonusで鳴ることを確かめる |
 
 ### 近・中・遠の作り直しを並列で進める
 
@@ -41,6 +42,20 @@ bash .agents/skills/lod-remodel/example/try.sh work/try
 > $lod-remodel work/<job-id>/order.md のとおり、サンプルを手本に残りを改修して。まず種類ごとに1件ずつ見せて。
 
 手順は[サンプルからの改修指示書](.agents/skills/lod-remodel/references/from-samples.md)にあります。今のモデルを遠にするか近にするかの決め方、光る看板の扱い、別の作業者と分担するときの受け渡しの形、よそで作った近・中・遠の受け取り方まで書いてあります。分担の一覧は `templates/refit-ledger.tsv` を写して使います。
+
+### 効果音を作る
+
+> $sonus-se work/<job-id>/order.md の効果音を作って。まずWAVを出して、私が聴くまで止まって。
+
+WAVを人が聴いて決めてから、数式（1音あたり数KBのテキスト）に直します。流れと、人が確認する所は[効果音の制作フロー](.agents/skills/sonus-se/references/flow.md)にあります。依頼は `templates/se-order.md`（作業票）を写して書きます。
+
+Sonusは `third_party/sonus` に、版を固定したサブモジュールとして入っています。次の1行で、道具とSonusの用意、見本の3音での試運転まで進みます（4コアで約1分）。
+
+```bash
+bash .agents/skills/sonus-se/scripts/setup.sh && bash .agents/skills/sonus-se/example/try.sh
+```
+
+Sonusの版を上げるときは、`git -C third_party/sonus fetch origin main` のあと使う版を checkout し、上の1行が通ることを確かめてからコミットします。
 
 ## 実行環境に渡すもの
 

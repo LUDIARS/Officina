@@ -1,0 +1,5 @@
+# A sheet turned: small patches of it snap over while it bends, it slides over the next one, and lies down.
+sound page length=460 peak=0.34
+grains at=15 span=300 count=150 lo=900 hi=5200 ring=2 db=-14 spread=7 shape=bell
+noise lo=500 hi=3600 flutter=2 rate=40 env=0:-60,40:-34,170:-20,300:-30,345:-60
+noise lo=140 hi=700 env=318:-60,324:-14,350:-30,420:-62

@@ -1,0 +1,5 @@
+# Two small steel tongues, a fifth apart, on a wooden lid that is tapped with a fingertip.
+sound confirm length=1100 peak=0.45
+strike at=2 db=-10 body=plate solid=plywood length=160 width=110 thick=4 contact=0.4 damp=0.04
+strike at=2 db=-4 solid=steel hold=clamp hz=784 thick=0.9 contact=0.5 damp=0.0020 hit=0.95 ear=0.8 modes=4
+strike at=68 db=0 solid=steel hold=clamp hz=1174.7 thick=0.9 contact=0.5 damp=0.0018 hit=0.95 ear=0.8 modes=4

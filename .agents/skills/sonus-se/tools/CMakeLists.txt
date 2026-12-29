@@ -1,0 +1,11 @@
+# Only for playing through Sonus; sonus_se itself is one compiler call (scripts/setup.sh).
+cmake_minimum_required(VERSION 3.24)
+project(sonus_se_play LANGUAGES C CXX)
+set(SONUS_DIR "" CACHE PATH "Sonus checkout")
+set(SND_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(SND_LIVELINK OFF CACHE BOOL "" FORCE)
+set(SND_CODEC_OPUS OFF CACHE BOOL "" FORCE)
+add_subdirectory(${SONUS_DIR} sonus EXCLUDE_FROM_ALL)
+add_executable(sonus_play sonus_play.cpp)
+target_compile_features(sonus_play PRIVATE cxx_std_20)
+target_link_libraries(sonus_play PRIVATE Sonus::sonus)
