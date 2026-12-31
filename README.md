@@ -22,8 +22,15 @@
 | `artifact-exchange` | Synergos優先、Google Drive代替のデータ受け渡し |
 | `discord-coordination` | 作業専用フォーラムスレッドでの進捗・画像・確認事項 |
 | `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
+| `character-drawing` | 人物の設計、ポーズ、顔、髪、衣装、配色、立ち絵の添削 |
 | `eye-drawing` | キャラクターの目の描き分け、表情差分、瞳の塗りと添削 |
 | `sonus-se` | 録音を使わない効果音作り。WAVで音を決め、数式に直し、Sonusで鳴ることを確かめる |
+
+### キャラクターを描く
+
+> $character-drawing 慎重な配達員が夜道で地図を確かめる立ち絵を描いて。小さく表示しても仕草が分かるように。
+
+Claude Code では `/character-drawing` を使います。[キャラの作画手順](.agents/skills/character-drawing/SKILL.md)から、顔や衣装だけの練習にも進めます。
 
 ### 目を描き分ける
 
