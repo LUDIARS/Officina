@@ -16,7 +16,7 @@ State: preparing → waiting_reference (if required) → producing → reviewing
 
 ## Acceptance
 
-1. Codex can discover seven skills: production orchestration, model references, adversarial review, artifact exchange, Discord coordination, [level-of-detail remodelling](lod-remodel.md) and [sound effects for Sonus](sonus-se.md).
+1. Codex can discover eight skills: production orchestration, model references, adversarial review, artifact exchange, Discord coordination, [level-of-detail remodelling](lod-remodel.md), [sound effects for Sonus](sonus-se.md) and [character eye drawing](../.agents/skills/eye-drawing/SKILL.md).
 2. Modelling requests ask for three-view references and/or concept art before detailed modelling; absent views and inferred geometry remain explicit.
 3. An independent critic inspects actual previews and evidence, produces actionable counterexamples, and verifies fixes. No self-review is labelled independent.
 4. Synergos preference, explicit Drive fallback, private destinations, input/output integrity and ambiguous-delivery recovery are documented.
@@ -40,7 +40,7 @@ Claude final-response forwarding is an optional runtime integration described in
 
 The `harness-validation` support boundary owns the portable packaging check and its registered execution. It reads the package without modifying it; it rejects invalid metadata, broken local Markdown links, invalid JSON and oversized packages. It cannot establish production quality or external delivery. Revisor/Augur runs the same `node scripts/check-package.mjs` check registered in `.augur/tests.jsonl`.
 
-Claude Code discovers skills only in `.claude/skills`, Codex only in `.agents/skills`. The canonical text stays in `.agents/skills`; an entry in `.claude/skills` repeats the frontmatter and points to it. The packaging check compares the two word for word, because symlinks don't survive every Windows checkout. `lod-remodel` and `sonus-se` have such entries.
+Claude Code discovers skills only in `.claude/skills`, Codex only in `.agents/skills`. The canonical text stays in `.agents/skills`; an entry in `.claude/skills` repeats the frontmatter and points to it. The packaging check compares the two word for word, because symlinks don't survive every Windows checkout. `lod-remodel`, `sonus-se` and `eye-drawing` have such entries.
 
 `third_party/sonus` is the public Sonus repository as a Git submodule at a recorded commit of its `main` branch (the repository's default branch is an old one). It isn't copied into this repository, doesn't count toward its size, and is neither edited nor checked here. Only `sonus-se` uses it, and works without it except for the check through Sonus.
 

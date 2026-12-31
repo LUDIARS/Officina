@@ -22,7 +22,14 @@
 | `artifact-exchange` | Synergos優先、Google Drive代替のデータ受け渡し |
 | `discord-coordination` | 作業専用フォーラムスレッドでの進捗・画像・確認事項 |
 | `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
+| `eye-drawing` | キャラクターの目の描き分け、表情差分、瞳の塗りと添削 |
 | `sonus-se` | 録音を使わない効果音作り。WAVで音を決め、数式に直し、Sonusで鳴ることを確かめる |
+
+### 目を描き分ける
+
+> $eye-drawing 同じキャラの通常・微笑み・怒りを描きたい。青い瞳の塗りと、表情を変えても残す特徴を教えて。
+
+Claude Code では `/eye-drawing` で呼び出せます。[目の作画手順](.agents/skills/eye-drawing/SKILL.md)には、線画、視線、まつ毛、影、反射光の調整と添削の例があります。
 
 ### 近・中・遠の作り直しを並列で進める
 
