@@ -160,7 +160,7 @@ export function bakeFace(f, colors = {}, keep) {
     e.D.forEach((d, ch) => put(t, 0, ch, d, REACH)); put(1, 1, t, e.lid, LID); const [ix, iy] = irisAt(p, e.G, s); eyes.push({ gap: p.gap, mid: [(e.G.I[0] + e.G.O[0]) / 2, (e.G.I[1] + e.G.O[1]) / 2], half: p.w, ix, iy, rx: p.ir, ry: e.G.ry, ps: p.ps, pq: p.pq, pk: p.pk, ray: p.ray, hs: p.hs, hn: p.hn, hx: p.hx, hy: p.hy, hr: p.hr, hr2: p.hr2, shade: Math.min(95, (p.up + p.dn) * .5), shut: p.ey + p.dn * .42, sag: p.dn * .26, lt: p.lt, tl: p.tl, tilt: p.tilt, bt: p.bt });
   }
   const m = mouthOf(f), M = mouthInk(m); ['line', 'open', 'teeth', 'tongue'].forEach((k, ch) => put(0, 1, ch, distances(M.L[k], ...MOUTH_BOX, n, REACH), REACH)); put(1, 1, 2, distances(M.L.low, ...MOUTH_BOX, n, REACH), REACH); put(1, 1, 3, distances(M.L.shadow, ...MOUTH_BOX, n, REACH), REACH);
-  return { atlas: A, size: n * 2, eyes, mouth: { x: m.mx, y: m.my, half: m.mw, mk: m.mo > 1.5 ? 0 : m.mk, out: m.tp > 0 ? 1 : 0, ml: m.ml }, nose: { y: f.noseY ?? 300, w: 12 * (f.noseW ?? 1) }, colors: palette(c) };
+  return { atlas: A, size: n * 2, eyes, mouth: { x: m.mx, y: m.my, half: m.mw, mk: m.mo > 1.5 ? 0 : m.mk, out: m.tp > 0 ? 1 : 0, ml: m.ml }, nose: { x: f.noseX ?? 0, y: f.noseY ?? 300, w: 12 * (f.noseW ?? 1) }, blush: [395 + (f.blushX ?? 0), 300 + (f.blushY ?? 0)], colors: palette(c) };
 }
 const lin = h => rgb(h).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 /** Colours as the drawing program uses them (0..1, as displayed). */

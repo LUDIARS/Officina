@@ -4,14 +4,15 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 
 | module | takes | gives |
 |---|---|---|
-| `params.js` | a file | `clean compact toText fromText`, `GROUPS groupsFor get set shown range start` for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
-| `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, tris, ms }` |
+| `params.js` | a file | `clean compact toText fromText`, `GROUPS PLACE groupsFor home get set shown range start` and `grip fixed free touched another` (hair in detail) for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
+| `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, locks, tris, ms }` |
 | `rig.js` | a build | `rig()`: bones with parent, shift, turn; `follow()`: a pose from the axes of another skeleton with the same rule |
 | `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair and skirt), `swung` |
 | `auto.js` | head and face | `FaceMap`, `faceFix(map, yaw, pitch, m.auto, lens)` |
 | `face2d.js`, `draw.js` | face values | `bakeFace` (small distance tables), `FACE_GLSL`, `faceUniforms` |
 | `view.js` | WebGL2 | `View.take(build, m)`, `View.draw(camera, {...})` |
 | `own.js` | own parts, flowers | pieces |
+| `locks.js` | finished locks | the same locks longer, closer, bent, divided ...: `reshape`, `finish` |
 | `traced.js` | `m.sculpt` | head and hair from measured numbers |
 | `skirt.js` | a build | bones of a skirt and their simulation |
 | `moves.js` | a build | the movements: `movesOf(m)` all names, `WALKS` manners of walking, `played` a movement that came with the model |

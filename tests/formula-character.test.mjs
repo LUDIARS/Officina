@@ -103,3 +103,63 @@ test('sitting: a skirt lies over both thighs close to the knee, on the way down 
     const front = Math.max(...pts.filter((o) => Math.abs(o[0]) < .03).map((o) => o[2])), share = (front - A[0][2]) / (K[0][2] - A[0][2]); assert.ok(share > (/0.25/.test(f) ? .7 : .85), `${f} ${t} covers ${share}`);
     for (const l of legs) for (let i = 0; i < l.pos.length / 3; i += 3) { const o = moved(r, q, l, i); if (o[2] > A[0][2] + .8 * (K[0][2] - A[0][2]) || o[2] < A[0][2] || Math.abs(o[0]) > .09 * r.body.h / 1.6) continue; const over = Math.max(...pts.filter((c) => Math.hypot(c[0] - o[0], c[2] - o[2]) < .022).map((c) => c[1])); if (over > -9) assert.ok(over > o[1] - .004, `${f} ${t} ${l.name} shows at ${o.map((v) => v.toFixed(3))}, cloth ${over}`); } }
 });
+test('the places of the parts of a face: one panel, values where they were, and the skin goes with the drawing', () => {
+  const m = clean(read('stargazer.json')), r0 = b.build(m), G = P.groupsFor(m).find((g) => g.id === 'place'), skin = (r) => r.pieces.find((p) => p.name === 'head'), plain = JSON.stringify(compact(m)), front = (r, x, y) => r.head.faceZ(x, y);
+  assert.equal(G.items.length, 16); assert.ok(!('place' in m) && !plain.includes('"place"'));
+  for (const i of G.items) {
+    const own = P.item(i.g, i.k); assert.ok(own, i.k); assert.equal(P.home('place', i.k), i.g); assert.ok(!P.shown(m, i.g, own) && P.shown(m, 'place', i)); // shown once
+    for (const v of P.range(m, 'place', i)) { const q = set(m, 'place', i.k, v); assert.equal(get(q, i.g, i.k), v); assert.equal(get(q, 'place', i.k), v); sound(b.build(q), i.k + ' ' + v); assert.equal(JSON.stringify(compact(set(q, 'place', i.k, get(m, 'place', i.k)))), plain); }
+  }
+  assert.deepEqual(skin(b.build(m)).pos, skin(r0).pos); assert.equal(b.build(m).head.at, null);
+  const U = 1.12 / 2048, tip = (r) => { let y = 0, z = -9; for (let v = -.24; v < -.09; v += .002) if (front(r, 0, v) > z) { z = front(r, 0, v); y = v; } return y; }, low = b.build(set(m, 'place', 'noseL', 1.2)); assert.ok(tip(low) < tip(r0) - .02, 'the nose itself goes down');
+  const side = b.build(set(m, 'place', 'noseX', 60)); assert.ok(front(side, 60 * U, -.16) > front(side, -60 * U, -.16) + .004, 'and to her left');
+  assert.ok(front(b.build(set(m, 'place', 'ez', 30)), .18, 0) > front(r0, .18, 0) + .012); assert.ok(front(b.build(set(m, 'place', 'mz', -40)), 0, -.258) < front(r0, 0, -.258) - .015);
+  const ears = (r) => r.pieces.find((p) => p.name === 'ears'), mid = (p, k) => p.pos.reduce((s, v, i) => i % 3 === k ? s + v : s, 0) / (p.pos.length / 3), q = clean({ ...read('courier.json') }), e0 = ears(b.build(q)), e1 = ears(b.build(set(set(q, 'place', 'earY', -60), 'place', 'earZ', -60))); assert.ok(mid(e1, 1) > mid(e0, 1) + .005 && mid(e1, 2) < mid(e0, 2) - .005);
+  const jaw = (r) => Math.min(...skin(r).pos.filter((v, i) => i % 3 === 1 && skin(r).pos[i + 1] > .25 * r.head.H)); assert.ok(Math.abs(jaw(b.build(set(m, 'place', 'my', 400))) - jaw(r0)) < 2e-4, 'the chin stays');
+});
+test('glasses stay clear of a face whose parts were moved', () => {
+  for (const f of ['courier.json', 'stargazer.json']) { let m = clean({ ...read(f), glasses: { type: 'boston' } }); for (const [k, v] of Object.entries({ ey: 70, gap: 270, ez: -30, noseL: .78, noseH: 1.8, noseX: 60 })) m = set(m, 'place', k, v); const r = b.build(m), H = r.head; for (const p of r.pieces) if (/^(glasses|lens)$/.test(p.name)) for (let i = 0; i < p.pos.length; i += 3) { const x = p.pos[i] / H.H, y = (p.pos[i + 1] - H.eyeY) / H.H, z = (p.pos[i + 2] - H.z0) / H.H; if (Math.abs(x) < .25 && z > .2) assert.ok(z > H.faceZ(x, y), `${f} ${p.name} ${x} ${y}`); } }
+});
+test('a traced head says where its eyes and mouth lay', () => {
+  const s = read('stargazer.json'), at = { gap: -12, my: 41.2 }, m = clean({ ...s, eye: { ...s.eye, gap: 310 }, mouth: { ...s.mouth, my: 511.2 }, sculpt: { ...s.sculpt, at: { ...at, later: 3, ey: 'x' } } }); assert.deepEqual(m.sculpt.at, at); assert.equal(b.build(m).head.at, null); assert.deepEqual(clean(fromText(toText(m))).sculpt.at, at); assert.ok(b.build(set(m, 'place', 'my', 480)).head.at.mouth.dy > .01);
+});
+const spots = (r, f = () => true) => r.locks.filter(f).map((l) => [l.id, ...[...l.mid, ...l.tip].map((v) => +v.toFixed(5))].join()).join(' '), vertex = (r) => r.pieces.filter((p) => /^hair/.test(p.name)).map((p) => [p.name, p.pos.reduce((s, v, i) => s + v * (i % 101 + 1), 0)].join()).join(' ');
+test('hair: every style is whole at both ends of its settings, and no lock has the name of another', () => {
+  for (const f of ['stargazer.json', 'courier.json']) for (const style of Object.keys(P.item('hair', 'style').v)) { const m = set(clean(read(f)), 'hair', 'style', style), ids = (r) => assert.equal(new Set(r.locks.map((l) => l.id)).size, r.locks.length, `${f} ${style}`); for (const v of [{}, { fit: 0, many: 2.5, bend: 1, wide: 1.8 }, { fit: 1, many: .5, bend: -1, gap: 1, twist: 1 }]) { let q = m; for (const k in v) q = set(q, 'hair', k, v[k]); const r = b.build(q); sound(r, `${f} ${style} ${JSON.stringify(v)}`); ids(r); } }
+});
+test('hair: a tight fit lies closer than a loose one and not inside the head', async () => {
+  const { Lay } = await kit('locks.js'), m = clean(read('stargazer.json')), far = (fit) => { const r = b.build(set(m, 'hair', 'fit', fit)), l = new Lay(b.keep.hair.v); let s = 0, n = 0, low = 9; for (const p of r.pieces) if (p.name === 'hairBack') for (let i = 0; i < p.pos.length; i += 3) { const q = [p.pos[i], p.pos[i + 1], p.pos[i + 2]]; if (q[1] < r.head.eyeY) continue; const d = l.head(q).d; s += d; n++; low = Math.min(low, d); } return [s / n, low]; }, [a, la] = far(0), [c] = far(.5), [d, ld] = far(1); assert.ok(a > c + .005 && c > d, `${a} ${c} ${d}`); assert.ok(la > -.03 && ld > -.03, `${la} ${ld}`);
+});
+test('hair: a style gives its values back, and the one before is as it was', () => {
+  const f = clean(read('courier.json')), h = vertex(b.build(f)); let m = set(set(set(f, 'hair', 'style', 'bob'), 'hair', 'split', 9), 'hair', 'fit', .8); assert.equal(m.hair.split, f.hair.split); const bob = vertex(b.build(m)); m = set(m, 'hair', 'style', 'wolf'); assert.equal(get(m, 'hair', 'split'), 17); assert.equal(get(m, 'hair', 'fit'), .8); m = set(m, 'hair', 'style', 'bob'); assert.equal(vertex(b.build(m)), bob); assert.equal(vertex(b.build(set(set(m, 'hair', 'style', 'traced'), 'hair', 'fit', .5))), h); assert.equal(vertex(b.build(clean(JSON.parse(JSON.stringify(compact(m)))))), bob);
+});
+test('hair: a place that was touched no longer follows the whole, until it is freed', () => {
+  for (const style of ['traced', 'bob']) for (const a of ['bangs', 'left', 'rear']) { const g = 'area.' + a, of = (l) => l.area === a, m = set(clean(read('stargazer.json')), 'hair', 'style', style), h = vertex(b.build(m)), t = set(m, g, 'wide', 1.3), s = spots(b.build(t), of); let q = t; for (const [k, v] of Object.entries({ fit: .9, many: 1.8, bend: .5, traceLength: .7, sideLength: .5, length: .3, split: 9 })) q = set(q, 'hair', k, v); assert.equal(spots(b.build(q), of), s, `${style} ${a}`); assert.notEqual(spots(b.build(q)), spots(b.build(t))); assert.equal(vertex(b.build(P.free(t, g))), h); const c = compact(t), flat = { ...c, [g]: c.area[a] }; delete flat.area; assert.deepEqual(clean(flat), t); }
+});
+test('hair: one lock is changed, kept, taken away, copied and freed', () => {
+  for (const style of ['traced', 'down']) for (const many of [1, 1.7, .6]) { const m = set(set(clean(read('stargazer.json')), 'hair', 'style', style), 'hair', 'many', many), r = b.build(m), h = vertex(r), L = r.locks.filter((l) => l.area === 'rear'), l = L[L.length >> 1], g = 'lock.' + l.id, me = (x) => b.build(x).locks.find((q) => q.id === l.id), t = set(m, g, 'len', 1.3, l); assert.ok(me(t).tip[1] < l.tip[1] - .02, `${style} ${many}`); assert.equal(b.build(t).locks.length, r.locks.length); const tip = me(t).tip; for (const [k, v] of Object.entries({ fit: .9, bend: 1, gap: 1, ...(style === 'traced' ? { many: 2.3 } : {}) })) assert.ok(me(set(t, 'hair', k, v)).tip.every((v, i) => Math.abs(v - tip[i]) < 1e-3), `${style} ${many} ${k}`); assert.equal(b.build(set(t, g, 'off', true)).locks.length, r.locks.length - 1); const [n, v] = P.another(t, l), two = clean({ ...t, [n]: v }); assert.equal(b.build(two).locks.length, r.locks.length + 1); assert.equal(vertex(b.build(P.free(t, g))), h); assert.deepEqual(clean(JSON.parse(JSON.stringify(compact(two)))), two); }
+  const bad = clean({ lock: { 'a b': { len: 1 }, tracedK3: { len: 99, n: 1e9, later: 1 }, add1: {} }, area: { foot: { fit: 1 }, rear: { fit: 'x' } }, worn: { later: {} } }); assert.deepEqual(bad.lock, { tracedK3: { len: 1.8 } }); assert.equal(bad.area, undefined); assert.equal(bad.worn, undefined);
+});
+test('hair: another style is as wide as the hair the model was drawn with', () => {
+  const width = (r) => [.42, .25, .15].map((y) => { let w = 0; const Y = r.head.eyeY + y * r.head.H; for (const p of r.pieces) if (/^hair(Bangs|Sides|Back)$/.test(p.name)) for (let i = 0; i < p.pos.length; i += 3) if (Math.abs(p.pos[i + 1] - Y) < .04 * r.head.H) w = Math.max(w, Math.abs(p.pos[i])); return w / r.head.H; });
+  for (const f of ['stargazer.json', 'courier.json']) { const m = clean(read(f)), now = width(b.build(m)); for (const style of ['short', 'bob', 'medium', 'wolf', 'ponyHigh', 'halftwin']) width(b.build(set(m, 'hair', 'style', style))).forEach((w, i) => assert.ok(w > now[i] - .04, `${f} ${style} ${i}: ${w.toFixed(3)} for ${now[i].toFixed(3)}`)); }
+});
+test('hair: a tight fit closes the gaps between the bangs', () => {
+  const open = (fit) => { const r = b.build(set(clean(read('courier.json')), 'hair', 'fit', fit)), { H, eyeY } = r.head, n = 120, hit = new Uint8Array(n), Y = eyeY + .26 * H, X = .26 * H; // a level line across the forehead, and where hair crosses it
+    for (const p of r.pieces) if (/^hair(Bangs|Sides)$/.test(p.name)) for (let i = 0; i < p.idx.length; i += 3) { const T = [0, 1, 2].map((k) => p.idx[i + k] * 3), x = []; if (T.some((t) => p.pos[t + 2] < 0)) continue; for (let k = 0; k < 3; k++) { const u = T[k], v = T[(k + 1) % 3], a = p.pos[u + 1] - Y, c = p.pos[v + 1] - Y; if (a * c < 0) x.push(p.pos[u] + (p.pos[v] - p.pos[u]) * a / (a - c)); } if (x.length === 2) for (let q = 0; q < n; q++) { const at = -X + 2 * X * q / (n - 1); if (at >= Math.min(...x) && at <= Math.max(...x)) hit[q] = 1; } }
+    return hit.reduce((s, v) => s - v, n); };
+  assert.ok(open(1) < open(.5) * .5, `${open(1)} open places for ${open(.5)}`);
+});
+test('hair: a lock that is combed to a tie can be chosen, changed and taken away', () => {
+  for (const style of ['ponyHigh', 'twin', 'halftwin', 'bun']) { const m = set(clean(read('courier.json')), 'hair', 'style', style), r = b.build(m), C = r.locks.filter((l) => l.area === 'rear' && /C\d+$/.test(l.id)), l = C[C.length >> 1], g = 'lock.' + l.id, n = r.locks.length; assert.ok(C.length > 6, style);
+    const item = (k) => P.GROUPS.find((x) => x.id === 'lock')?.items.find((i) => i.k === k) || P.item('lock.x', k); assert.ok(P.shown(m, g, item('wide')) && !P.shown(m, g, item('len')), style);
+    assert.equal(b.build(set(m, g, 'off', true, l)).locks.length, n - 1, style); const [add, v] = P.another(m, l); assert.equal(b.build(clean({ ...m, [add]: v })).locks.length, n + 1, style); const w = b.build(set(m, g, 'wide', 1.5, l)); assert.notEqual(vertex(w), vertex(r)); sound(w, style); }
+});
+test('hair: what shows between locks of tied hair is outer hair, and curls turn together', () => {
+  for (const f of ['stargazer.json', 'courier.json']) { const m = clean(read(f)); for (const style of ['pony', 'twin', 'sidetail', 'buns', 'braids', 'ponyLow', 'rolls']) assert.ok(!b.build(set(m, 'hair', 'style', style)).pieces.some((p) => p.name === 'hairInner'), `${f} ${style}`); // the dark inside is a piece of its own
+    const c = set(m, 'hair', 'style', 'curly'), rear = (r) => r.locks.filter((l) => l.area === 'rear'), H = b.build(c).head.H, A = rear(b.build(c)).map((l) => l.mid), B = rear(b.build(set(c, 'hair', 'wave', 0))).map((l) => l.mid), d = A.map((p, i) => Math.hypot(p[0] - B[i][0], p[2] - B[i][2]) / H); assert.ok(Math.max(...d) > .03, `${f} ${d}`);
+    for (let i = 1; i < d.length; i++) assert.ok(Math.abs(d[i] - d[i - 1]) < .06, `${f} ${i} ${d}`); }
+});
+test('a hat fits over the hair under it', () => {
+  const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
+});

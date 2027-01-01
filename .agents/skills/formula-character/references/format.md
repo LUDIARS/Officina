@@ -8,6 +8,7 @@ JSON. Only what differs from the start values has to be in it; `{"format": "form
 | `limits` | `{ "height": [1.36, 1.58], "heads": [4.8, 5.8] }`: range of a young figure |
 | `frame` | proportions that belong to the design and are no slider: `arms`, `legs`, `stance`, `neck`, each about 1 |
 | `body face nose eye mouth hair wear glasses flower items auto swing pose` | values, see [parameters.md](parameters.md) |
+| `worn`, `area`, `lock` | hair in detail, [below](#hair-as-a-whole-and-in-detail) |
 | `left`, `right` | what one eye does differently, same keys as `eye` |
 | `surface` | `{ "outer": { "color": "#34808a", "kind": "twill" } }`: what a slot is made of |
 | `paint` | how it is drawn, next section |
@@ -29,10 +30,28 @@ Formulas give a good head and good hair, but not a given one. Where a design fix
 - All lengths are shares of the height of the head, from the point between the eyes on the axis of the head. So height and proportions still work.
 - `jaw`: nine rows of angle, half width, forward, height of the edge of the jaw, from the chin to the nape.
 - `head`: 61 rows by 21 columns (`LOWS`, `COLS` in `traced.js`), one signed byte each: how far the surface lies outside or inside the formula head, in thousandths. The sliders of face, nose and mouth go on top of it.
+- `at`, needed only when the eyes or the mouth of the traced head don't lie at the place of their kind: `{ "gap": -12, "ey": 0, "mx": 0, "my": 40 }`, the distance of the model's own values from it. From there on `eye.gap`, `eye.ey`, `mouth.mx` and `mouth.my` take the sockets and the lips of the trace along; without `at` the trace would be moved by that distance as soon as the file is opened.
 - `hair.kind`: a letter per lock, `b` bangs, `s` side, `k` back. `locks`: per lock ten places from root to tip with twelve numbers each: the middle, half of the width, the outer and the inner side; 16 bits, ten-thousandths. Used while `hair.style` is `traced`; length of hair and bangs, thickness, colours and gradient stay adjustable, and any other style goes back to formulas. `sheets` are closed layers such as an undercoat; without them a cap is made.
 - About ten kilobytes for a head with thirty locks. Anything damaged is left out as a whole, and the formula takes its place.
 
 There is no tool for taking these numbers off a model yet; the two examples were measured from their own sculpted models. Only measure what you may use.
+
+## Where the parts of the face lie
+
+Eyes, brows, nose, mouth, ears and blush each have their place as values of their own group (`eye.ey`, `mouth.my`, `face.earZ` ...). `groupsFor(m)` shows them together as the group `place` and leaves them out of the others, so a page has one panel for them; `get` and `set` take `'place'`, `home('place', key)` names the group the value is kept in. A file never has a `place`.
+
+They are units of the drawn face, 2048 to 1.12 head heights, about a tenth of a millimetre. What is drawn moves over the skin and the skin goes with it: sockets, nose and lips are carried along and the pull fades out around them, the edge of the jaw stays, ears slide along the side of the head, and glasses follow eyes and ears and keep clear of a nose or brow that came closer. Nothing is moved while a value is at its start.
+
+## Hair as a whole and in detail
+
+`hair` holds the whole: style, length, volume, colours, and what is done to every lock, whatever it was made from, a formula or measured numbers: how closely it follows head, neck, shoulders and back (`fit`: 0 stands off, 0.5 as it was made, 1 tight), number, width, thickness, gaps, twist, bend, and for measured hair also taper, variation, start of the split, curl and waves.
+
+- **Places.** `area.bangs`, `left`, `right`, `rear` and `tail` take the same settings for one place. Untouched, a place follows the whole. The first change writes *all* its values down, so that later changes of the whole no longer reach it; `free(m, 'area.rear')` lets it follow again. `set` does this by itself. A program that stores single values writes what `grip(m, group, lock)` returns before the first one.
+- **Single locks.** `builder.build(m).locks` lists them: `id`, `area`, piece, first vertex and count, root, middle, tip. `set(m, 'lock.' + id, 'len', 1.3, lock)` changes one and keeps it the same way: length, width, thickness, direction (`lean`, `lift`), place around the head (`turn`), bend, curl and so on. `off` takes it away. `another(m, lock)` gives a copy as `lock.add1` with `from`. Hair combed to a tie is made of locks too; they end at the tie, so length and direction of a single one stay as they are. When the number of locks changes later, a measured lock stays where it is, and one from a formula takes the nearest place.
+- **Styles.** Some styles are a start for the values of an older one (`WIGS`). Over measured hair they keep its size: the head stays as wide and as full as the design drew it. What is changed while one is worn is kept in `worn.<style>`, so every style comes back as it was left, and `hair` is never overwritten. Fit, number, colours and what was done to places carry over; the shape of a place belongs to the style it was touched in. `home(group, key, m)` names the group a value is kept in.
+- A file may write `{ "area": { "rear": {} } }` or `{ "area.rear": {} }`; `compact` writes the first.
+
+At the start values nothing of this changes a vertex. Hair never goes deeper into head or clothes than it was made, and a hat grows with the hair under it.
 
 ## Swing
 
