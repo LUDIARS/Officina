@@ -227,3 +227,53 @@ test('joints fold one way only: every pose passes, a limb bent backwards, sidewa
   }
   assert.match(o.far, /left hand can't get there, the arm is \d+ mm too short/); assert.equal(o.refused.length, 3); assert.match(o.refused[0], /leftLowerArm can't "lift", only fold, twist: .*twist.* of the upper arm/);
 });
+
+const LAYERS = `
+import json, sys
+import numpy as np
+sys.path.insert(0, sys.argv[1] + '/scripts')
+from charkit.hair import colour, layered
+from charkit.head import soft_mouth, wet_eye
+from charkit.touch import Touch, Tube, hanging, turn
+out = {}; rng = np.random.default_rng(1)
+# a trunk with an oval section, a shirt 5 mm over it: the tube has to follow the shirt
+a, z = rng.uniform(0, 2 * np.pi, 6000), rng.uniform(0, .4, 6000); s = np.where(np.arange(6000) % 2, 1., 0.) * .005; oval = np.c_[(.12 + s) * np.cos(a), (.08 + s) * np.sin(a), z]
+t = Tube((0, 0, 0), (0, 0, 1), oval); d, n = t.distance([(.165, 0, .2), (0, -.125, .2), (0, .05, .2), (.125, 0, .1)]); out['tube'] = np.round(d * 1000, 1).tolist(); out['away'] = np.round(n[1], 2).tolist()
+# a lock that hangs down inside the trunk swings out of it, one that lies close at rest may stay close, and a far one isn't touched
+I = lambda p: np.array([[1, 0, 0, p[0]], [0, 1, 0, p[1]], [0, 0, 1, p[2]], [0, 0, 0, 1.]]); rest = {'chest': I((0, 0, 0)), 'lock': I((0, .12, .4)), 'close': I((0, .088, .3))}
+V = np.vstack([oval, [(0, .12, .4 - k * .02) for k in range(13)], [(0, .088, .3 - k * .02) for k in range(8)]]); top = ['chest'] * 6000 + ['lock'] * 13 + ['close'] * 8
+T = Touch(rest, {'chest': (0, 0, 1)}, {'lock': 'chest', 'close': 'chest', 'chest': None}, V, top, [False] * 6000 + [True] * 21, ['lock', 'close']); M = rest['lock'].copy(); M[:3, :3] = turn((1, 0, 0), -.35)
+before = T.depth('lock', M, rest)[0]; new = T.free('lock', M, rest); out['deep'] = [round(before * 1000), round(T.depth('lock', new, rest)[0] * 1000, 1)]; out['still'] = [bool(np.allclose(T.free(b, rest[b], rest), rest[b], atol=.02)) for b in ('lock', 'close')]
+# weight: a head that nods by 40 degrees and turns by 30 takes the lock along around the vertical only
+nod = turn((0, 0, 1), np.radians(30)) @ turn((1, 0, 0), np.radians(40)); out['hang'] = [round(float(np.degrees(np.arccos(np.clip((hanging(nod, np.eye(3), turn((0, 0, 1), np.radians(30)), k) @ (0, 0, -1)) @ (0, 0, -1), -1, 1))))) for k in (0, .5, 1)]
+# painters: same place same colour, colours stay colours, neighbours differ, the plain one has no patches
+t_, x_ = np.meshgrid(np.linspace(0, 1, 60), np.linspace(-1, 5, 181)); A = np.c_[t_.ravel(), x_.ravel(), np.full(t_.size, .2)]; P = np.c_[A[:, 1] * .02, 0 * A[:, 0], 1.4 - .4 * A[:, 0]]; base = (.3, .4, .6); q = layered(base, (.6, .7, .9), (.1, .1, .3), (.8, .9, 1), (.4, .35, .6), (.25, .45, .6), (1.3, .02)); C = q(P, A, P)
+out['paint'] = [bool((C == q(P, A, P)).all()), bool(C.min() >= 0 and C.max() <= 1)]; G = C.reshape(181, 60, 3); hue = (G[..., 0] - G[..., 1])[:, 20:30].mean(1); out['strands'] = float(np.ptp([hue[a:a + 30].mean() for a in range(0, 180, 30)]))
+x = np.array([0, .009, .012]); L = soft_mouth(np.ones((3, 3)) * .9, x, np.zeros(3), .012, (.9, .5, .5), (.6, .2, .3)); out['mouth'] = L[:, 1].round(3).tolist(); u = np.linspace(-1, 1, 9); E = wet_eye(np.ones((9, 3)) * .3, 0 * u, u, (.7, .8, 1), (1, .8, 1)); out['eye'] = [bool(E.max() <= 1), round(float(E[0, 0]), 2), bool(E[2, 0] > E[4, 0])]
+print(json.dumps(out))
+`;
+test('the distance to a body follows the shirt, and a lock swings out of it, hangs and is painted unevenly', { skip: PYTHON ? false : 'numpy or scipy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', LAYERS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  [40, 40, -35, 0].forEach((want, i) => assert.ok(Math.abs(o.tube[i] - want) < 3, `distance ${i} is ${o.tube[i]} mm, not ${want}`)); assert.ok(o.away[1] < -.98, `the way out leads to ${o.away}`);
+  assert.ok(o.deep[0] > 20 && o.deep[1] < .5, `depth before and after: ${o.deep}`); assert.deepEqual(o.still, [true, true]); assert.deepEqual(o.hang, [40, 20, 0]);
+  assert.deepEqual(o.paint, [true, true]); assert.ok(o.strands > .01, `all strands have the same hue: ${o.strands}`); assert.ok(o.mouth[0] < o.mouth[1] && o.mouth[1] < o.mouth[2], `the line doesn't thin out: ${o.mouth}`); assert.deepEqual([o.eye[0], o.eye[2]], [true, true]);
+});
+
+const STUMBLES = BENDS.slice(0, BENDS.indexOf('def found(')) + `
+def clip(keys, loop=False, n=20):
+    a = sticks(40); s = bpy.context.scene; h = a.pose.bones['hips']; e = a.pose.bones['leftLowerArm']; e.rotation_mode = 'QUATERNION'
+    for f, x, bend in keys:
+        h.location = (x, 0, 0); h.keyframe_insert('location', frame=f); e.rotation_quaternion = Quaternion((1, 0, 0), math.radians(bend)); e.keyframe_insert('rotation_quaternion', frame=f)
+    for c in a.animation_data.action.fcurves:
+        for k in c.keyframe_points: k.interpolation = 'LINEAR'
+    return motion.rough(a, dict(frames=n, loop=loop), s)
+out = dict(still=clip([(0, 0, 0), (20, 0, 0)], True), slides=clip([(0, 0, 0), (20, .05, 0)]), jumps=clip([(0, 0, 0), (9, 0, 0), (10, 0, 60), (20, 0, 60)]), seam=clip([(0, 0, 0), (20, 0, 40)], True))
+K = [(0, {'bones': {}}, 'soft'), (9, {'bones': {}}, 'soft')]; B = {'leftEye', 'rightEye', 'hair1'}; w = lambda **k: motion.wrong(dict(name='x', fps=24, frames=9, loop=True, keys=K, **k), B, set())
+out['wrong'] = [w(look=[(0, (0, 0)), (5, (40, 0)), (9, (0, 0))]), w(look=[(0, (0, 0)), (5, (4, 0))]), w(swing={'hair1': (.1, .3, 20)}, breeze={'hair1': (4, 1.5)}), w(hang={'hair1': .5}), w(swing={'hair1': (.1, .3, 20)}, hang={'hair1': .5}, breeze={'hair1': (4, 2)}, touch=['hair1'], look=[(0, (0, 0)), (5, (4, 2)), (9, (0, 0))])]
+print(json.dumps(out)); blend.leave(0)
+`;
+test('a foot that slides, a joint that jumps and an open loop are named, and so are words that mean nothing', { skip: BPY ? false : 'bpy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', STUMBLES, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  assert.deepEqual(o.still, []); assert.equal(o.slides.length, 2); assert.match(o.slides[0], /leftFoot slides 50 mm while it stands, frames 0 to 20/); assert.equal(o.jumps.length, 1); assert.match(o.jumps[0], /leftLowerArm jumps by 60 degrees between frames 9 and 10/); assert.ok(o.seam.some((t) => /the loop has a seam/.test(t)), o.seam.join());
+  const say = [/out of sight/, /end where they began/, /whole waves/, /has to be in swing too/]; say.forEach((e, i) => assert.match(o.wrong[i].join(), e)); assert.deepEqual(o.wrong[4], []);
+});

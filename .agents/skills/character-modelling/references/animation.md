@@ -18,7 +18,8 @@ Without `--blocking` it writes `clip.glb`, `clip.blend` with the keys on the han
 5. **The way between.** Even steps look like a machine. `gather` starts slowly and ends fast, `burst` the other way round, `over` goes beyond the goal and comes back, `slow` and `soft` are for everything calm. Hands and head travel on arcs.
 6. **Nothing arrives together.** `late`: head after chest, forearm after upper arm, hand last, one to four frames each. When she looks at something, the eyes and the head go first instead (`-1`).
 7. **Face:** blink when the head turns and before a mood changes; never for longer than 4 frames shut. The expression starts a little before the body.
-8. **What swings, last.** `swing` lets hair, scarf and hem lag and come to rest later, `follow` keeps the legs out of the cloth. Limit the angle (third number): 15 degrees for long hair in a calm scene, 25 to 50 for a jump. It is a light weight on a spring per bone, not a cloth simulation; for a game the engine's physics takes over, and the clip should be exported without `swing`.
+8. **Eyes jump.** `look` moves both eyes in about a twelfth of a second and holds them there; eyes that glide look glassy. They go first, the head follows two to six frames later and the eyes come partly back while it turns. Hide a large jump under a blink. Big anime irises stand still at 8 degrees to a side and 5 up; more shows too much white.
+9. **What swings, last.** `swing` lets hair, scarf and hem lag and come to rest later, `follow` keeps the legs out of the cloth, [`hang` and `touch`](#hair-that-hangs-and-doesnt-go-through-her) give it weight and keep it out of the body. Limit the angle (third number): 15 degrees for long hair in a calm scene, 25 to 50 for a jump. It is a light weight on a spring per bone, not a cloth simulation; for a game the engine's physics takes over, and the clip should be exported without `swing`.
 
 ## The file
 
@@ -30,10 +31,26 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
     late={'head': 2},                                                      # bone: frames
     faces={'blink': [(0, 0), (10, 0), (12, 1), (15, 0), (48, 0)]},         # expression: [(frame, 0 to 1)], on top of the poses' own
     follow={'leftSkirtFront1': ['leftUpperLeg', .95, 'forward']},          # as in character.json
-    swing={'hairBack1': (.12, .36, 15)})                                   # first bone of a chain: stiff, damped, most degrees
+    swing={'hairBack1': (.12, .36, 15)},                                   # first bone of a chain: stiff, damped, most degrees
+    hang={'hairBack1': .8}, touch=['hairBack1'],                           # weight, and out of the body. touch=True takes all that swings
+    breeze={'hairBack1': (5, 2)},                                          # degrees at the tip, whole waves in the clip
+    look=[(0, (0, 0)), (12, (6, 4)), (40, (0, 0))])                        # (frame, (left, up)): where the eyes jump to
 ```
 
 `stiff` .05 comes back very slowly, .6 is tight; `damped` .25 swings for long, .6 hardly at all. The ways are `hold`, `even`, `soft`, `slow`, `gather`, `burst`, `over`. A word or a bone that doesn't exist is named and nothing is written. `scripts/charkit/motion.py` has the details.
+
+## Hair that hangs and doesn't go through her
+
+A spring alone makes hair stand off stiffly behind a bent head and run through back and arms. Two things are missing, and both are wanted in test poses too, so they can stand in `character.json` as well:
+
+- **Weight, `hang`** (0 to 1 per chain): how far a chain goes back to hanging as it does at rest when the head tips. .8 for long hair, .5 for short or stiff hair. The first bone gets half, since the scalp holds it. This does most of the work.
+- **A body, `touch`**: every bone of the body carries a tube, measured from skin and clothes together, that gives the distance to any point and the way out (`charkit/touch.py`). A swinging bone is turned about its head until none of its vertices lies deeper than `touch` metres (4 mm) or than it lay at rest. What ran into the body stops there, what runs along it goes on.
+
+`animate.py` prints how deep each chain would have been and how deep it still is. In the stargazer's clip hair cut the body 32400 times in 21 frames without both, 9100 times with weight alone and 5500 times with both.
+
+What it can't do: a front lock between chest and a raised arm has nowhere to go and stays in (24 mm in that clip); hair goes through other hair; hands and the floor are not there; a surface is never bent, only bones are turned. **On skirts it brought nothing** in these clips: `follow` already carries the cloth, and when she sits it pushed the skirt up into her hands. Leave skirt bones out of `touch` unless a picture shows legs through the cloth. An engine has its own colliders; export without `swing` for it.
+
+`breeze` is a light wind: zero at the root, growing to the tip, the same wave for all with a small delay, and whole waves so that the loop closes. 3 to 6 degrees; more is a storm.
 
 ## Numbers of a pose
 
@@ -48,7 +65,7 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 | `side`, `turn` | trunk, head; `side` also for a hand | to her left; for a hand towards the thumb |
 | `forward` | upper arm | level to the front |
 
-`hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides.
+`hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides. To lift a heel by `a` degrees with the ball staying where it is, the ankle has to go along: forward by `l(1 - cos a) + h sin a`, up by `l sin a + h(cos a - 1)`, where the ankle lies `l` behind and `h` above the ball. For the stargazer (.072, .065) and 24 degrees that is 33 mm forward and 24 mm up.
 
 **An elbow is a hinge.** It can't go up, out or across by itself: the upper arm has to turn first. This is the mistake that is easiest to make and hardest to see in a small picture.
 
@@ -68,6 +85,8 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 `at` is where the middle of the palm goes, (left, back, up) from the hips bone in lengths of the arm; `fingers` and `palm` say which way they look. Shoulder, elbow and forearm follow, and the elbow stays a hinge. Put the hand on the cloth: first at a guess, then outwards until `movement.py` counts no more cuts. Of two hands that lie on each other the upper one sits about .1 further out. In a bow the hands lie together **in front of the thighs**; arms left at the sides stick out behind a bent back.
 
 `animate.py` measures every joint in every frame of the finished motion, also what the handles and the lateness make of it, and writes nothing while one of them does what no body does. The limits stand in `scripts/charkit/joints.py`; a clip for a puppet or a robot gives its own: `limits={'LowerArm fold': (-90, 150)}`. The limits only catch the impossible. Thumbs, toes and the turn of the thigh are not checked.
+
+After the clip is made `animate.py` also says, as `note`, what a viewer stumbles over: a foot that slides while it stands, a joint that jumps within one frame, a loop that doesn't close. They are notes, since a skater slides on purpose. Both examples slid by 15 to 50 mm, and nobody had seen it until it was measured.
 
 ## Look for
 

@@ -155,6 +155,8 @@ def prepare(arm, want, poses=None):
     if bad: raise SystemExit('\n'.join('ERROR ' + x for x in bad))
     if lost:
         raise SystemExit(f'Bones not found: {", ".join(lost)}. If they have other names, give them in "bone_names" of character.json.')
+    lost = [b for k in ('touch', 'hang') for b in want.get(k, []) if b not in have]; free = [b for b in want.get('hang', {}) if b not in want.get('touch', [])]
+    if lost or free: raise SystemExit(f'"touch" and "hang": ' + (f'no bone called {lost[0]}' if lost else f'{free[0]} hangs and has to be in "touch" too'))
     for b, rules in want.get('follow', {}).items():
         rules = rules if isinstance(rules[0], list) else [rules]; lost = [x for x in [b, *(r[0] for r in rules)] if x not in have]
         if lost or any(not 0 <= r[1] <= 1 or r[2] not in ('forward', 'back', 'both') for r in rules):

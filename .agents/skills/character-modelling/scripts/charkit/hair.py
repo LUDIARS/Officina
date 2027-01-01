@@ -118,6 +118,43 @@ def colour(base, tip, dark, shine, band=None, guide=None, tips=(.55, 1.), streng
     return paint
 
 
+def chance(cell, seed):
+    """A number from 0 to 1 that looks random and is always the same for the same cell."""
+    v = np.sin(np.asarray(cell, float) * 91.17 + np.asarray(seed, float) * 47.53) * 9137.31; return v - np.floor(v)
+
+
+def drift(cell, t, seed):
+    """The same, but changing softly along t, about once per step of 1."""
+    i = np.floor(t); k = t - i; k = k * k * (3 - 2 * k); return chance(cell + 13.7 * i, seed) * (1 - k) + chance(cell + 13.7 * (i + 1), seed) * k
+
+
+def layered(base, tip, dark, shine, warm, cool, band=None, tips=(.55, 1.), strength=1., bundles=(3, 7, 15), patches=.42):
+    """Painter for hair in the order a hand works: ground, patches of two neighbour colours, valleys, then lines in three sizes inside each
+    other (tress, bundle, hair), last the light as short strokes. No line runs the whole way, and none is as strong as its neighbour.
+    warm, cool: the two neighbour colours, a little redder and a little greener than the base and as bright. bundles: lines per strand, from coarse to
+    fine; the finest has to be wider than two texels. band: (height, half height) of the light in metres."""
+    def paint(P, A, N):
+        t, (i, x) = A[:, 0], strands_of(A[:, 1]); own = i * 3.1 + np.round(A[:, 2] * 40, 3) * 7.7; n = len(P); edge = np.abs(x); o = np.tile(np.asarray(base, float), (n, 1))
+        o = blend(o, tip, .92 * step(tips[0], tips[1], t + .16 * (drift(np.floor(x * 2.5), t * 3, own) - .5)))
+        side = drift(np.floor((x + 1) * 1.2), t * 4.5 + chance(own, 1) * 5, own + 2) - .5                        # soft patches, longer than wide
+        o = blend(o, o * .45 + np.asarray(warm) * .55, 2 * patches * np.clip(side, 0, 1)); o = blend(o, o * .45 + np.asarray(cool) * .55, 2 * patches * np.clip(-side, 0, 1))
+        o = blend(o, dark, strength * (.46 * step(.58, 1., edge) + .30 * step(.20, 0, t)))
+        calm = step(0, .12, t) * step(1., .80, t)                                                                 # at the whorl and at the tip the lines would run together
+        light = np.zeros(n)
+        for k, (many, weight, width) in enumerate(zip(bundles, (.34, .26, .17), (.20, .22, .30))):
+            u = (x + 1) / 2 * many + .22 * np.sin(t * (3 + 2 * k) + own); c = np.floor(u); d = np.abs(u - c - .5) * 2                                      # 1 on the line between two bundles, 0 on the back of one
+            there = step(.30, .70, drift(c, t * (3.5 + 3 * k) + 5 * chance(c, own), own + k)); soft = (1 - .6 * edge ** 2) * (calm if k else step(0, .05, t))
+            o = blend(o, dark, strength * weight * soft * there * step(1 - width * (.6 + chance(c, own + 4)), 1., d))
+            o = blend(o, o * .55 + np.asarray(shine) * .45, strength * weight * .7 * soft * (1 - there) * step(.45, .0, d) * (chance(c, own + 8) > .45)); light = np.maximum(light, (1 - d) * (k == 1))
+        if band is not None:
+            z, half = band; u = (x + 1) / 2 * bundles[-1] * .8; c = np.floor(u); d = np.abs(u - c - .5) * 2; r = chance(c, own + 11)
+            mid = z + half * (1.1 * (chance(own, 6) - .5) + .9 * (r - .5)) - half * .5 * edge ** 2; long = half * (.25 + .95 * chance(c, own + 12)) * (1.1 - .6 * edge ** 2)
+            o = blend(o, shine, .62 * strength * (r > .22) * step(1., .35, np.abs(P[:, 2] - mid) / long) * step(.95, .35, d) * step(1., .7, edge))
+            o = blend(o, o * .6 + np.asarray(shine) * .4, .35 * strength * step(1.7, .2, np.abs(P[:, 2] - z) / half) * step(.9, .3, edge))                       # a breath of light around the strokes
+        return o
+    return paint
+
+
 def rim(net, n=6):
     """Edges of the cut end of a blunt lock."""
     e = net.n - 2 - n

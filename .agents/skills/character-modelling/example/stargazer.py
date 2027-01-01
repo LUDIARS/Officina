@@ -5,13 +5,14 @@ import numpy as np
 from types import SimpleNamespace
 from charkit.atlas import blend, rgb
 from charkit.body import Folds, around, extend, hand, hand_weights, lathe, repeat, ring, split_legs
-from charkit.hair import Guide, block, cap, colour, lock
-from charkit.head import Head, scaled
+from charkit.hair import Guide, block, cap, layered, lock
+from charkit.head import Head, scaled, soft_mouth, wet_eye
 from charkit.mesh import Net, Part, bump, curve, other_side, sided, spread, step, unit, window
 from charkit.rig import Rig, along, mix, ride, share, take
 
 SKIN, BLUSH, LIPS, MOUTH = rgb('FCE7DD'), rgb('EE9C9E'), rgb('B5606A'), rgb('7A2F45')
-HAIR, HAIR_TIP, HAIR_DARK, SHINE = rgb('35498A'), rgb('8FB4E0'), rgb('1B2350'), rgb('9FC0F2')
+HAIR, HAIR_TIP, HAIR_DARK, SHINE = rgb('35498A'), rgb('8FB4E0'), rgb('1B2350'), rgb('B4D0F8')
+HAIR_WARM, HAIR_COOL = rgb('5A4A9C'), rgb('2F6BA6')
 DRESS, FOLD, LIGHT, BAND, LINING, CAPE, TRIM, GOLD = rgb('CDBDEC'), rgb('8B78C4'), rgb('E9E0FB'), rgb('55479A'), rgb('8676B8'), rgb('F7F4FC'), rgb('8674C4'), rgb('EBC766')
 SOCK, SOCK_DARK, SHOE, SOLE, SHORTS = rgb('ECE8F4'), rgb('A9A2C6'), rgb('3A3358'), rgb('211D33'), rgb('6F659A')
 BROW, LASH = rgb('2C3768'), rgb('1F1B3C')
@@ -244,14 +245,14 @@ def face():
         o = blend(o, SKIN * [.93, .76, .76], f * (.60 * bump(x, .0035) * bump(q - h.s['nose'][0] + .0062, .0016) + .40 * bump(x, .0065) * bump(q - mz + .0082, .0018))); o = blend(o, rgb('C9A2C4'), .34 * f * bump(np.abs(x) - h.s['eye'][0] - .004, .024) * bump(q - h.s['eye'][1] - .0225, .0050))
         o = blend(o, SKIN * [.94, .80, .82], step(z(1.099), z(1.088), q) * step(-.082, -.052, y)); o = blend(o, LASH, .9 * step(.00145, .0009, np.hypot(x - .0600, q - 1.2905)) * f)                     # a mole under her left eye
         o = blend(o, LASH, m['edge'] * step(-.8, .5, A[:, 0] + .5 * np.maximum(0, A[:, 1]) - .2)); o = blend(o, rgb('EFDCE6'), m['wall'] * step(.25, -.1, A[:, 0])); o = blend(o, LASH, m['wall'] * step(-.1, .25, A[:, 0]))
-        o = blend(o, LIPS, m['lip']); o = blend(o, BLUSH, .40 * f * bump(x, .0060) * bump(q - mz + .0030, .0020)); return blend(o, MOUTH, m['inside'])
+        o = soft_mouth(o, x, q - mz, h.s['mouth'][1], rgb('EC8F96'), LIPS, f * (q < mz + .01)); o = blend(o, LIPS, .8 * m['lip'] * step(1., .4, np.abs(x) / h.s['mouth'][1])); return blend(o, MOUTH, m['inside'])
     form = lambda V: np.c_[V[:, 0] / .098 ** 2, (V[:, 1] - .009) / .104 ** 2, (V[:, 2] - 1.308) / .142 ** 2]
     parts.append(Part('face', net, 'face', 'Face', w, paint, E, proxy=(form, lambda V: .74 * step(z(1.082), z(1.096), V[:, 2])), density=2.4))
     white, iris = h.eyeballs(); parts.append(Part('eye white', white, 'eye white', 'Face', 'head', lambda P, A, N: blend(np.tile(rgb('FBF8FD'), (len(P), 1)), rgb('AE9FC6'), step(.05, .72, A[:, 1]) * .85), density=2.2))
     def iris_paint(P, A, N):
         u, v = A[:, 0] * np.sign(P[:, 0]), A[:, 1]; r = np.hypot(u, v); a = np.arctan2(v, u); o = blend(rgb('6A4AC8'), rgb('E3B6F6'), step(.25, -.85, v)[:, None] * np.ones((1, 1)))
         o = blend(o, rgb('B892F0'), .5 * (np.sin(a * 23) > .3) * step(.50, .62, r) * step(.90, .80, r)); o = blend(o, rgb('2A1A60'), step(-.02, .80, v) * .94); o = blend(o, rgb('251550'), step(.85, .92, r)); o = blend(o, rgb('1B103A'), step(.34, .29, np.hypot(u * 1.15, (v - .03) * .80)))
-        q = np.sqrt(np.abs(u + .02) + 1e-9) + np.sqrt(np.abs(v + .50) * .9 + 1e-9); o = blend(o, rgb('FFF0C0'), .9 * step(.50, .44, q)); o = blend(o, np.ones(3), step(.23, .20, np.hypot(u + .36, (v - .36) * .9))); return blend(o, np.ones(3), .9 * step(.09, .07, np.hypot(u - .42, v + .20)))
+        o = wet_eye(o, u, v, rgb('B9CCFA'), rgb('F6C6F4')); q = np.sqrt(np.abs(u + .02) + 1e-9) + np.sqrt(np.abs(v + .50) * .9 + 1e-9); o = blend(o, rgb('FFF0C0'), .9 * step(.50, .44, q)); o = blend(o, np.ones(3), step(.23, .20, np.hypot(u + .36, (v - .36) * .9))); return blend(o, np.ones(3), .9 * step(.09, .07, np.hypot(u - .42, v + .20)))
     parts.append(Part('iris', iris, 'eye iris', 'Face', 'leftEye', iris_paint, density=6)); left = {k: v for k, v in E.items() if k != 'blinkRight'}
     q, k = h.lash(left, half=.0027, wing=.0085); parts.append(Part('lash', q, 'line', 'Face', 'head', flat(LASH), k))
     for i, (q, k) in enumerate(h.flicks(left, (.66, .80, .93), .0125, .0014, .10)): parts.append(Part(f'lash tip {i}', q, 'line', 'Face', 'head', flat(LASH), k))
@@ -268,7 +269,7 @@ HAIR_BONES = {'hairBack': [(0, .122, 1.215), (0, .128, 1.060), (0, .124, .910), 
 
 def hair(h):
     """Parted on her right. From the crown it lies close, below the shoulders it opens in slow waves, every strand with a wave of its own."""
-    g = Guide(h, puff=.0150, hang=1.0, flare=.95, back=BACK, front=BREAST); parts = []; form = lambda V: np.c_[V[:, 0], V[:, 1] - .01, np.maximum(V[:, 2] - 1.32, 0) * .8]; paint, calm = (colour(HAIR, HAIR_TIP, HAIR_DARK, SHINE, b, tips=(.52, 1.02)) for b in ((1.436, .017), None)); still = lambda V: {'head': np.ones(len(V))}; top = h.s['crown_z'] + .0147
+    g = Guide(h, puff=.0150, hang=1.0, flare=.95, back=BACK, front=BREAST); parts = []; form = lambda V: np.c_[V[:, 0], V[:, 1] - .01, np.maximum(V[:, 2] - 1.32, 0) * .8]; paint, calm = (layered(HAIR, HAIR_TIP, HAIR_DARK, SHINE, HAIR_WARM, HAIR_COOL, b, tips=(.52, 1.02)) for b in ((1.436, .017), None)); still = lambda V: {'head': np.ones(len(V))}; top = h.s['crown_z'] + .0147
     parts.append(Part('undercoat', cap(g, [(0, 1.428), (35, 1.416), (55, 1.380), (75, 1.335), (100, 1.300), (130, 1.270), (180, 1.255)], columns=24, rows=6, lift=-.008), 'hair', 'Hair', still, lambda P, A, N: blend(np.tile(HAIR * .55, (len(P), 1)), HAIR * .5, A[:, 2] * 2), proxy=(form, .9))); J = HAIR_BONES
     def back(V):
         w = along(V, ['head', 'a', 'b', 'c'], [(0, .05, 1.33), *[np.array(p) for p in J['hairBack']]], [.030, .040, .040]); s = step(.018, .080, np.abs(V[:, 0])); m = V[:, 0] > 0; o = {'head': w['head']}

@@ -5,13 +5,14 @@ import numpy as np
 from types import SimpleNamespace
 from charkit.atlas import blend, rgb
 from charkit.body import Folds, around, extend, hand, hand_weights, lathe, repeat, ring, split_legs
-from charkit.hair import Guide, block, cap, colour, lock
+from charkit.hair import Guide, block, cap, layered, lock
 from charkit.head import Head, scaled
 from charkit.mesh import Net, Part, bump, curve, resample, sided, spread, step, unit, window
 from charkit.rig import Rig, along, mix, ride, share, take
 
 SKIN, BLUSH, LIPS, MOUTH = rgb('FBE1CC'), rgb('F29C8C'), rgb('A9564E'), rgb('7A2F3A')
 HAIR, HAIR_TIP, HAIR_DARK, SHINE = rgb('D0704A'), rgb('F0B070'), rgb('8E3F38'), rgb('FFD9A0')
+HAIR_WARM, HAIR_COOL = rgb('C9584F'), rgb('D58C48')
 COAT, COAT_DARK, COAT_LIGHT, TRIM, LINING = rgb('34808A'), rgb('1F5563'), rgb('5CA5A6'), rgb('F2E6CE'), rgb('C98A3A')
 SHORTS, SHORTS_DARK, BOOT, BOOT_DARK, SOLE, SCARF, SCARF2, BRASS = rgb('4A4E74'), rgb('2F3152'), rgb('96603C'), rgb('5E3826'), rgb('43302A'), rgb('EBB23E'), rgb('C9812B'), rgb('E2BE62')
 BAG, BAG_DARK = rgb('A8643A'), rgb('6B3C28')
@@ -265,7 +266,7 @@ HAIR_BONES = {'leftHair': [(.112, .010, 1.165), (.150, .018, 1.040)], 'hairBack'
 
 def hair(h, r):
     """A thick bob that opens towards the ends. Every strand leaves the crown along the flow; neighbours are joined into blocks."""
-    g = Guide(h, puff=.022, hang=1.0, flare=1.7); parts = []; top = h.s['crown_z'] + .022 - .0003; form = lambda V: np.c_[V[:, 0], V[:, 1] - .01, (V[:, 2] - 1.19) * .8]; paint, calm = (colour(HAIR, HAIR_TIP, HAIR_DARK, SHINE, band, tips=(.50, .98)) for band in ((1.318, .020), None))
+    g = Guide(h, puff=.022, hang=1.0, flare=1.7); parts = []; top = h.s['crown_z'] + .022 - .0003; form = lambda V: np.c_[V[:, 0], V[:, 1] - .01, (V[:, 2] - 1.19) * .8]; paint, calm = (layered(HAIR, HAIR_TIP, HAIR_DARK, SHINE, HAIR_WARM, HAIR_COOL, band, tips=(.50, .98)) for band in ((1.318, .020), None))
     r.add('leftHair', 'head', *HAIR_BONES['leftHair'], True); r.add('hairBack', 'head', *HAIR_BONES['hairBack'])
     def hw(V):
         low = step(1.185, 1.095, V[:, 2]); a = np.abs(np.degrees(np.arctan2(V[:, 0], .01 - V[:, 1]))); b = step(110, 165, a); f = step(52, 80, a) * low; m = V[:, 0] > 0
