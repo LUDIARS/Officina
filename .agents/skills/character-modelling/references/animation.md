@@ -59,6 +59,14 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 | arm straight up | only `lift` | `lift` and `twist` 50 or more, or the palm looks outwards |
 | palm up when giving | hand `twist` 90 | forearm `twist` 60, hand `twist` 25 |
 
+**A hand that touches something gets a place, not angles.** The same angles end somewhere else on every body and in every coat:
+
+```python
+'hands': {'left': {'at': (.05, -.58, -.26), 'fingers': (-.55, -.2, -.8), 'palm': (0, 1, -.28)}}
+```
+
+`at` is where the middle of the palm goes, (left, back, up) from the hips bone in lengths of the arm; `fingers` and `palm` say which way they look. Shoulder, elbow and forearm follow, and the elbow stays a hinge. Put the hand on the cloth: first at a guess, then outwards until `movement.py` counts no more cuts. Of two hands that lie on each other the upper one sits about .1 further out. In a bow the hands lie together **in front of the thighs**; arms left at the sides stick out behind a bent back.
+
 `animate.py` measures every joint in every frame of the finished motion, also what the handles and the lateness make of it, and writes nothing while one of them does what no body does. The limits stand in `scripts/charkit/joints.py`; a clip for a puppet or a robot gives its own: `limits={'LowerArm fold': (-90, 150)}`. The limits only catch the impossible. Thumbs, toes and the turn of the thigh are not checked.
 
 ## Look for

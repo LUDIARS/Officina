@@ -84,6 +84,8 @@ Corrected: one table of hinges (`charkit/joints.py`) for the roll of the bones, 
 
 Not tested: retargeting in Unity or another engine. Thumbs, toes and the turn of the thigh are not measured. The limits catch what is impossible, not what looks stiff.
 
+The person who ordered the characters then asked for the arms further in front in the bow. Both now lay their hands together in front of the thighs. Hands that touch something are given by their place instead of by angles (`hands` in a pose), since the same angles miss on another body. Measured in that pose: no cut between the hands, or between a hand and coat, shorts or dress; no joint outside its limits; all new crossings together fell from 951 to 493 (courier), and rose from 1,084 to 1,148 (stargazer, hair against shoulders and cape). Seen from the side, the two hands lie one to two centimetres apart.
+
 ## 2027-01-01: `sheet-materials`
 
 Same container as above.

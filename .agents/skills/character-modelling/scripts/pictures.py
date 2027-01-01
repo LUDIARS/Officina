@@ -17,7 +17,7 @@ from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from charkit.blend import leave
-from charkit.pose import POSES, apply, clear, prepare
+from charkit.pose import apply, clear, poses_for, prepare
 
 TINT = dict(skin=(.86, .66, .66), face=(.86, .66, .66), hair=(.70, .66, .82), cloth=(.66, .66, .82), default=(.70, .68, .80))
 PLAIN = ('eye', 'line', 'mouth', 'glow')                         # materials by the start of their name: no shade, no outline
@@ -170,7 +170,7 @@ def main():
         film(o, L); want = [k for k in want if k != 'film']
         if not want:
             return
-    rules = json.load(open(o.want, encoding='utf-8')) if o.want else {}; follow = rules.get('follow'); poses = json.load(open(o.poses, encoding='utf-8')) if o.poses else POSES
+    rules = json.load(open(o.want, encoding='utf-8')) if o.want else {}; follow = rules.get('follow'); poses = poses_for(rules, json.load(open(o.poses, encoding='utf-8')) if o.poses else None)
     s, arm, ms, cam = setup(o.glb, o.samples); prepare(arm, rules, poses); P = np.vstack([np.array([m.matrix_world @ v.co for v in m.data.vertices]) for m in ms]); lo, hi = P.min(0), P.max(0); H = hi[2] - lo[2]
     head = arm.matrix_world @ arm.data.bones['head'].head_local; top = hi[2]; fh = (top - head.z) * 1.16; fc = (head.x, 0, (top + head.z) / 2 - .02 * H / 1.4)
     full = (0, 0, (lo[2] + hi[2]) / 2); N = o.size
