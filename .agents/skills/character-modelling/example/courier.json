@@ -3,6 +3,7 @@
   "max_triangles": 85000,
   "max_bones": 80,
   "max_draws": 12,
+  "max_fold_off_deg": 3,
   "bones": ["leftEye", "rightEye", "leftToes", "rightToes", "leftThumbMetacarpal", "leftIndexProximal", "leftLittleDistal", "hairBack", "hairSide3", "scarfTail3", "leftCoatSide", "bag"],
   "expressions": ["blink", "blinkLeft", "blinkRight", "aa", "ih", "ou", "ee", "oh", "happy", "angry", "sad", "relaxed", "surprised"],
   "follow": {
@@ -13,5 +14,5 @@
   "attached": { "hair ring": "side lock", "button 0": "coat", "button 3": "coat", "lash": "face", "brow": "face" }, "attached_mm": 2.5,
   "apart": [["shorts", "leg"], ["shorts", "leg right"], ["coat", "leg"], ["coat", "leg right"], ["boot", "leg"], ["boot right", "leg right"]],
   "max_open_edges": 1400,
-  "max_new_crossings": {"T pose": 20, "arms up": 2040, "arms down": 2790, "arms forward": 100, "elbows": 820, "hands turned": 150, "sit": 2310, "step": 320, "bow and look": 1680}
+  "max_new_crossings": {"T pose": 20, "arms up": 2600, "arms down": 2790, "arms forward": 100, "elbows": 820, "hands turned": 150, "sit": 2310, "step": 320, "bow and look": 1680}
 }

@@ -60,8 +60,26 @@ function borders(P, I) {
   let open = 0, turned = 0; for (const [a, b] of seen.values()) if (a + b === 1) open++; else if (a + b === 2 && a !== 1) turned++; return { open, turned };
 }
 
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const n = Math.hypot(...a) || 1; return a.map((v) => v / n); }, less = (a, b) => a.map((v, k) => v - b[k]);
+
+/** Around which of its own axes each hinge folds, and how far the limb leaves the plane of the fold when it is turned by 90 degrees around that axis alone. */
+function folds(bone, turn) {
+  const out = {};
+  for (const s of ['left', 'right']) {
+    const P = (k) => bone(s + k), row = ['Index', 'Middle', 'Ring', 'Little'].map((f) => P(`${f}Proximal`)).filter(Boolean), knuckles = row.length > 1 && [0, 1, 2].map((c) => row.reduce((q, v) => q + v[c], 0) / row.length), line = [];
+    if (P('UpperArm') && P('LowerArm') && P('Hand')) line.push(['LowerArm', P('UpperArm'), P('LowerArm'), P('Hand'), [0, 0, 1]]);
+    if (P('UpperLeg') && P('LowerLeg') && P('Foot')) line.push(['LowerLeg', P('UpperLeg'), P('LowerLeg'), P('Foot'), [0, 0, -1]]);
+    if (knuckles && P('Hand')) { const palm = cross(less(knuckles, P('Hand')), less(row[0], row.at(-1))).map((v) => (s === 'left' ? v : -v)); for (const f of ['Index', 'Middle', 'Ring', 'Little']) if (P(`${f}Proximal`) && P(`${f}Intermediate`) && P(`${f}Distal`)) line.push([`${f}Intermediate`, P(`${f}Proximal`), P(`${f}Intermediate`), P(`${f}Distal`), palm]); }
+    for (const [k, a, b, c, to] of line) {
+      const u = unit(less(b, a)), v = unit(less(c, b)), hinge = unit(cross(u, to)), axes = turn(s + k), best = [0, 1, 2].sort((x, y) => Math.abs(dot(axes[y], hinge)) - Math.abs(dot(axes[x], hinge)))[0], sign = dot(axes[best], hinge) < 0 ? -1 : 1, x = axes[best].map((q) => q * sign);
+      const ends = cross(x, v).map((q, e) => q + x[e] * dot(x, v)), off = (q) => Math.asin(Math.max(-1, Math.min(1, dot(q, hinge)))) * 180 / Math.PI; out[s + k] = { axis: `${sign < 0 ? '-' : '+'}${'XYZ'[best]}`, off: Math.abs(off(ends) - off(v)) };
+    }
+  }
+  return out;
+}
+
 export function check(bytes, want = {}) {
-  const errors = [], notes = [], notChecked = [], { g, accessor, bytesOf } = read(bytes);
+  let fold = {}; const errors = [], notes = [], notChecked = [], { g, accessor, bytesOf } = read(bytes);
   const bad = (text) => errors.push(text), mm = (v) => `${(v * 1000).toFixed(1)} mm`;
   const limit = (name, value, test, text) => (value === undefined ? notChecked.push(name) : test(value) || bad(text(value)));
   if (g.extensionsRequired?.length) bad(`needs extensions that many engines lack: ${g.extensionsRequired.join(', ')}`);
@@ -105,6 +123,9 @@ export function check(bytes, want = {}) {
     uneven.forEach((l, i) => { if (l.length) [errors, notes][i].push(`not the mirror image of the other side: ${l.slice(0, 4).join(', ')}${l.length > 4 ? ` and ${l.length - 4} more` : ''}`); });
     if (bone('leftUpperArm') && bone('leftUpperArm')[0] <= 0) bad('left is on the wrong side: the left arm has to be at +X');
     const toe = bone('leftToes'), foot = bone('leftFoot'); if (toe && foot && toe[2] <= foot[2]) bad('the character has to face +Z');
+    const hinge = folds(bone, (k) => { const m = world[number[k]]; return [0, 1, 2].map((c) => unit(m.slice(c * 4, c * 4 + 3))); }); fold = Object.fromEntries(Object.entries(hinge).map(([k, h]) => [k, h.axis]));
+    const astray = Object.entries(hinge).filter(([, h]) => h.off > (want.max_fold_off_deg ?? 10)).map(([k, h]) => `${k} (${h.off.toFixed(0)} degrees)`);
+    if (astray.length) (want.max_fold_off_deg === undefined ? notes : errors).push(`turned around one of its own axes this bends to the side instead of folding: ${astray.slice(0, 6).join(', ')}${astray.length > 6 ? ` and ${astray.length - 6} more` : ''}. The roll of the bone doesn't follow the joint`);
     limit('max_bones', want.max_bones, (v) => joints.length <= v, (v) => `${joints.length} bones, allowed are ${v}`);
   }
 
@@ -179,7 +200,7 @@ export function check(bytes, want = {}) {
     if (/left$/i.test(k) && t.right > 1e-4) bad(`expression "${k}" also moves the right side`);
     if (/right$/i.test(k) && t.left > 1e-4) bad(`expression "${k}" also moves the left side`);
   }
-  return { ok: !errors.length, errors, notes, not_checked: notChecked, facts: { height_m: +hi[1].toFixed(4), width_m: +(hi[0] - lo[0]).toFixed(4), lowest_m: +lo[1].toFixed(5), triangles: tris, vertices: verts, bones: joints.length, open_edges: open, draws, materials: g.materials?.length ?? 0,
+  return { ok: !errors.length, errors, notes, not_checked: notChecked, facts: { height_m: +hi[1].toFixed(4), width_m: +(hi[0] - lo[0]).toFixed(4), lowest_m: +lo[1].toFixed(5), triangles: tris, vertices: verts, bones: joints.length, folds_around: fold, open_edges: open, draws, materials: g.materials?.length ?? 0,
     expressions: Object.fromEntries(Object.entries(targets).map(([k, t]) => [k, { moved: t.moved, most_mm: +(t.most * 1000).toFixed(1) }])) } };
 }
 

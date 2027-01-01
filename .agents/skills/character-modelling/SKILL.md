@@ -51,13 +51,14 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
 
 ## What "sound" means
 
-`check_glb.mjs` fails on what an engine trips over: bones that are missing, unmirrored or in the wrong order, limbs that hang on the wrong bone, more than four bones per vertex, a resting pose that differs from the bound one, missing or dead expressions, feet off the ground, seams that tear, surfaces turned inside out, exceeded limits. `movement.py` counts where pieces come through each other in nine poses and in every expression, and fails on torn skin and loose pieces. Neither sees an ugly face. **A pass is not a look.**
+`check_glb.mjs` fails on what an engine trips over: bones that are missing, unmirrored or in the wrong order, limbs that hang on the wrong bone, more than four bones per vertex, a resting pose that differs from the bound one, missing or dead expressions, feet off the ground, seams that tear, surfaces turned inside out, exceeded limits. `movement.py` counts where pieces come through each other in nine poses and in every expression, and fails on torn skin, loose pieces and joints that bend as no body does; `animate.py` asks the same of every frame of a clip. Neither sees an ugly face. **A pass is not a look.**
 
 ## Don't
 
 - Don't start on details before the person has seen the blockout.
 - Don't give every strand, fold and line the same width and distance. What the eye calls handmade is uneven.
 - Don't paint eyes or mouth into the face texture when the character has to blink or talk.
+- Don't bend an elbow or a knee sideways to get a hand or foot where you want it. They are hinges: turn the upper arm or thigh first ([references/animation.md](references/animation.md#numbers-of-a-pose)).
 - Don't hide a wrong weight by moving the mesh; the next pose shows it again.
 - Don't take over the look of an existing character, not even as a placeholder. If the sheet shows someone else's character, ask about the rights first.
 - Don't copy sheets, names or models of a job into this repository. They stay in `work/`.

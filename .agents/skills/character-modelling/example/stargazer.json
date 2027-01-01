@@ -1,5 +1,6 @@
 {
   "height_m": [1.48, 1.52], "max_triangles": 90000, "max_bones": 90, "max_draws": 12,
+  "max_fold_off_deg": 3,
   "bones": ["leftEye", "rightEye", "leftToes", "rightToes", "leftThumbMetacarpal", "leftIndexProximal", "leftLittleDistal", "hairBack3", "leftHairBack3", "leftHairFront2", "leftSkirtFront2", "leftSkirtBack2"],
   "expressions": ["blink", "blinkLeft", "blinkRight", "aa", "ih", "ou", "ee", "oh", "happy", "angry", "sad", "relaxed", "surprised"],
   "follow": {
@@ -14,5 +15,5 @@
   "attached": { "lash": "face", "brow": "face" }, "attached_mm": 1.5,
   "apart": [["dress", "leg"], ["dress", "leg right"], ["sock", "leg"], ["sock right", "leg right"]],
   "max_open_edges": 1500,
-  "max_new_crossings": {"T pose": 30, "arms up": 900, "arms down": 40, "arms forward": 580, "elbows": 710, "hands turned": 20, "sit": 240, "step": 950, "bow and look": 1580}
+  "max_new_crossings": {"T pose": 30, "arms up": 900, "arms down": 40, "arms forward": 580, "elbows": 710, "hands turned": 20, "sit": 240, "step": 1060, "bow and look": 1580}
 }

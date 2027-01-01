@@ -9,6 +9,19 @@ Names and hierarchy follow the humanoid of VRM 1.0, because other programs can m
 - One scale (1), no bone with its own. `hips` is the root and lies between the hip joints.
 - `mirror=True` adds the other side. Don't place right bones by hand.
 
+**Axes: +X folds.** A bone's Y runs along it. Its roll is set so that a turn around its own X by a positive number folds the joint the way the body folds it, left and right alike. `blend.armature` does this for every recipe from `charkit/joints.py`, where the one table of all hinges stands.
+
+| Turned by + around its own X | goes |
+|---|---|
+| lower arm | forearm to the front (arms hanging or level, inside of the elbow to the front) |
+| hand, fingers, thumb | into the palm |
+| upper leg | knee to the front |
+| lower leg | heel to the back |
+| foot, toes | toes up |
+| trunk, neck, head | over to the front |
+
+An elbow, a knee or a finger has **one** axis. If its bone is rolled some other way, a turn around one axis drives the forearm out to the side, and nobody sees it until someone animates the file elsewhere. `check_glb.mjs` lists the axis each hinge folds around (`folds_around`) and how far it strays; `max_fold_off_deg` in `character.json` makes that an error. Files with the axes of the world on every bone are right only when they rest in a T pose: there the left elbow folds around -Y and the right one around +Y. How Unity and other engines retarget the skeleton was not tried.
+
 **Extra bones** for what swings: chains of 2 to 4 bones per long lock, scarf or tail, starting where it comes loose. Name them by what they are (`hairSide1`). Skirts and long coats need bones from the belt line down: 4 for the short coat, 8 chains of 2 for the knee-length skirt of the examples; a longer one needs 3 per chain (not tried). The bone hinges where the cloth starts to hang free, here the widest place of the hips. With hinges lower down, or with thigh weights only, the hem stands out like a board when the character sits. In both examples the best place was 70 to 85 mm above the hip joint. The second hinge of a skirt lies just above the knee and follows the **lower** leg, so that the front falls over the knee.
 
 **Handles.** The `.blend` has more than the `.glb`: one thing to grab per place, each with its own form and colour (her left blue, her right red, the middle yellow), and everything that must not be touched locked. Feet are led by their goal (IK), arms follow their bones (FK) until `ik` on the hand's handle is 1. An engine gets only the bones they move. `scripts/charkit/controls.py` makes them for every recipe.
@@ -39,6 +52,7 @@ Hem bones are rarely animated by hand; the game moves them by physics or by rule
 
 | Pose | Fault | Cure |
 |---|---|---|
+| any | an elbow or knee that bends sideways or backwards, a wrung wrist, a raised arm that is not turned out | `movement.py` measures it and fails; see the numbers of a pose in [animation.md](animation.md) |
 | arms up | shoulder sinks in, armpit turns into a web | shoulder bone must turn too, 12 degrees in this pose, up to 30 in life; more room between armhole and the first full ring |
 | arms down | bulge above the shoulder, sleeve in the body | `spread` zone too wide; arm joint too far out |
 | elbows, sit | inner side folds into itself, limb loses volume | rings closer to the joint, `blend` smaller |
