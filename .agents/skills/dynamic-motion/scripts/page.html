@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ダイナミックモード</title>
+<style>
+:root{color-scheme:light dark;--bg:#edf0f4;--panel:#fff;--ink:#22262e;--soft:#667085;--line:#d5dae2;--on:#b4532a}
+@media(prefers-color-scheme:dark){:root{--bg:#20242b;--panel:#2a2f38;--ink:#eceff4;--soft:#a3adbd;--line:#3d4451;--on:#f0a27c}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+body{display:grid;grid-template:1fr/1fr minmax(280px,340px)}#view{position:relative;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#note{position:absolute;left:12px;bottom:10px;color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums}
+aside{background:var(--panel);overflow:auto;padding:12px 14px calc(20px + env(safe-area-inset-bottom));border-left:1px solid var(--line)}
+@media(max-width:760px){body{grid-template:58dvh 1fr/1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+select,button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:4px 10px}select{width:100%}button{cursor:pointer}option{color:#222}
+.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.row{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.row input[type=range]{grid-column:1/-1;width:100%;height:28px;accent-color:var(--on)}.row output{color:var(--soft);font-variant-numeric:tabular-nums}.main{font-weight:600}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--on)}:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+</style></head><body>
+<div id="view"><canvas></canvas><div id="note" role="status"></div></div>
+<aside><select id="who" aria-label="キャラクター"></select><div class="moves" id="moves"></div><div id="rows"></div></aside>
+<script type="importmap">/*MAP*/</script>
+<script type="module">
+import { Builder } from 'formkit/build.js'; import { clean, swingOf } from 'formkit/params.js'; import { View, camera } from 'formkit/view.js'; import { Sway, swung } from 'formkit/pose.js'; import { placeSkirt } from 'formkit/skirt.js';
+import { FormulaPlayer } from 'livekit/formula.js'; import { RANGE } from 'livekit/body.js';
+const MODELS = /*MODELS*/, $ = s => document.querySelector(s), cv = $('canvas'), gl = cv.getContext('webgl2', { antialias: true, alpha: false }); if (!gl) { $('#note').textContent = 'このブラウザーでは WebGL2 が使えません。'; throw Error('no WebGL2'); }
+const builder = new Builder(), view = new View(gl); view.back = matchMedia('(prefers-color-scheme:dark)').matches ? [.145, .165, .195] : [.93, .94, .955];
+const set = { on: true, strength: 1, weight: 1, damping: 1 }, swing = { hair: true, skirt: true }; let m, b, P, yaw = 30, pitch = 4, zoom = 1, last = 0, at = [0, 0], ms = 0, face = 0;
+function open(i) { m = clean(MODELS[i]); b = builder.build(m); view.take(b, m); P = new FormulaPlayer(b, { Sway, swung, placeSkirt }, { dynamic: { ...set } }); P.play(P.moves.stand(1e9)); }
+const MOVES = [['歩く', () => P.moves.walk(40, 'light', { stop: false })], ['止まる', () => P.moves.stand(1e9)], ['振り向く', () => P.moves.turn(180)], ['お辞儀', () => P.moves.bow()], ['手を振る', () => P.moves.wave()]];
+for (const [l, f] of MOVES) { const e = document.createElement('button'); e.textContent = l; e.onclick = () => P.play(f()); $('#moves').append(e); }
+const row = (l, e, o) => { const r = document.createElement('label'), t = document.createElement('span'); r.className = 'row'; t.textContent = l; r.append(t, ...(o ? [o, e] : [e])); $('#rows').append(r); return r; }, tick = (l, v, f) => { const e = document.createElement('input'); e.type = 'checkbox'; e.checked = v; e.onchange = () => f(e.checked); return row(l, e); };
+tick('ダイナミックモード', true, v => { set.on = v; P.set({ dynamic: { on: v } }); }).classList.add('main');
+for (const [k, l] of [['strength', '力の強さ'], ['weight', '体の重さ'], ['damping', '収まりやすさ']]) { const e = document.createElement('input'), o = document.createElement('output'); Object.assign(e, { type: 'range', min: RANGE[k][0], max: RANGE[k][1], step: .05 }); e.value = 1; o.textContent = '100%'; e.oninput = () => { set[k] = +e.value; o.textContent = Math.round(e.value * 100) + '%'; P.set({ dynamic: { [k]: +e.value } }); }; row(l, e, o); }
+tick('髪を揺らす', true, v => { swing.hair = v; }); tick('スカートを揺らす', true, v => { swing.skirt = v; });
+MODELS.forEach((q, i) => $('#who').add(new Option(q.name || '名前なし ' + (i + 1), i))); $('#who').onchange = e => open(+e.target.value);
+const T = new Map(); let d0 = 0; cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); T.set(e.pointerId, [e.clientX, e.clientY]); d0 = 0; }; cv.onpointerup = cv.onpointercancel = e => { T.delete(e.pointerId); d0 = 0; }; cv.onpointermove = e => { const q = T.get(e.pointerId); if (!q) return; if (T.size === 1) { yaw -= (e.clientX - q[0]) * .5; pitch = Math.max(-5, Math.min(60, pitch + (e.clientY - q[1]) * .3)); } T.set(e.pointerId, [e.clientX, e.clientY]); if (T.size === 2) { const [a, c] = [...T.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]); if (d0) zoom = Math.max(1, Math.min(5, zoom * d / d0)); d0 = d; } }; cv.onwheel = e => { e.preventDefault(); zoom = Math.max(1, Math.min(5, zoom * Math.exp(-e.deltaY * .0015))); };
+function frame(now) { requestAnimationFrame(frame); const t = now / 1000, dt = Math.min(.05, t - last); last = t; const r = Math.min(2, devicePixelRatio), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (!w || !h) return; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const o = swingOf(m), t0 = performance.now(); o.hair.on = o.hair.on && swing.hair; o.skirt.on = o.skirt.on && swing.skirt; const s = P.step(dt, o), hips = s.P[b.index.hips]; ms += (performance.now() - t0 - ms) * .05; at[0] += (hips[0] - at[0]) * Math.min(1, dt * 6); at[1] += (hips[2] - at[1]) * Math.min(1, dt * 6);
+  const H = b.height + b.lift, asp = w / h, half = Math.max(H * .58, H * .38 / asp) / zoom, k = t % 4.2, shut = k < .16 ? Math.sin(k / .16 * Math.PI) : 0; if (now - face > 500) { face = now; const [l, q] = P.player.on && P.player.body.D ? P.player.body.load() : [0, 0]; $('#note').textContent = `動きの計算 ${ms.toFixed(1)} ミリ秒` + (P.player.on ? ` / 体重 左 ${Math.round(l * 100)}% 右 ${Math.round(q * 100)}%` : ''); }
+  view.draw(camera({ yaw, pitch, at: [at[0], H * .5, at[1]], half, aspect: asp }), { t, shut, solved: s, size: [w, h] }); }
+open(0); requestAnimationFrame(frame);
+</script></body></html>

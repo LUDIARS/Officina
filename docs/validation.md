@@ -151,3 +151,32 @@ Same container as above, four cores, no graphics card.
 Known faults: brows are thin, hair has fewer fine strands than the painted one, sleeves have hardly any folds, cloth has no painted weave or wear, cuffs of fur are smooth.
 
 Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and other clips than walking, thinking and bowing.
+
+## 2027-01-01: `dynamic-motion`
+
+Same container as above, four cores, no graphics card, Node. Both characters of `character-modelling` as `.glb`, walking `light`, scenes of `measure.mjs`, 60 frames a second. Each pair is the motion as it is → dynamic mode, settings at 1; hair and skirt swing in both.
+
+| | sole slides, mm in all (longest) | body at rest after, s | largest jolt, m/s | hair in the body, % of vertices | skirt in the legs, % |
+|---|---|---|---|---|---|
+| stargazer, four steps | 23.2 (7.5) → 3.5 (0.7) | 0 → 0.05 | 0.72 → 0.94 | 0.009 → 0.012 | 0 → 0 |
+| stopped in the middle of a step | 273.1 (133.7) → 12.7 (4.5) | 0.23 → 1.18 | 0.71 → 1.07 | 0.054 → 0.019 | 0 → 0 |
+| turns round | 0 → 0.3 (0.1) | 0 → 0.09 | 0.98 → 1.13 | 0.172 → 0.182 | 0.013 → 0.020 |
+| turns back half-way | 45.4 → 4.1 | 0 → 0.1 | | 0.238 → 0.468 | |
+| bows | 0 → 0 | 0 → 0.18 | 0.15 → 0.05 | 0.091 → 0.140 | 0 → 0 |
+| the file's own clip | 168 → 0.3 | | | 1.008 → 1.251 | |
+| courier, four steps | 53.2 (10.2) → 22.0 (7.9) | 0 → 0 | 0.80 → 0.93 | 0.008 → 0.009 | 0.026 → 0 |
+| stopped in the middle of a step | 256.1 (119.3) → 33.8 (11.1) | 0.23 → 1.12 | 0.80 → 1.07 | 0.043 → 0.035 | 0.029 → 0 |
+| turns round | 0 → 1.4 (0.7) | 0 → 0.02 | 0.76 → 0.92 | 0.017 → 0.077 | 0.015 → 0 |
+| turns back half-way | 45.5 (24.1) → 7.3 (3.1) | 0 → 0.02 | 0.77 → 0.92 | 0.064 → 0.076 | 0.018 → 0.004 |
+| bows | 0 → 0 | 0 → 0.12 | 0.03 → 0.03 | 0.065 → 0.060 | 0 → 0 |
+| the jump of the file | 59.5 (25.9) → 7.2 (6.1) | 0 → 0.47 | 6.18 → 2.80 | 0.117 → 0.410 | 0.551 → 0.745 |
+
+- So sliding falls to a twentieth and an eighth when they are stopped, and the price is a second in which she takes her step. Jolts get slightly larger in walking, stopping and turning, because feet now land; in the jump they are less than half. Hair gets a little deeper into the body in fast scenes.
+- **Time:** 0.5 to 1.3 ms for a frame on average; several times that while all four cores were busy with other work. The first frames of a program take longer, up to 9 ms.
+- **Sixteen minutes of cuts** at random moments, 172 to 179 in each of four runs, with random settings and frames of 7 ms to 1.1 s: no bad value, no bone below the floor, hips at most 0.16 m from where the motion wants them.
+- Characters of `formula-character`: both walked, turned and bowed without a bad value, 0.9 and 0.4 ms a frame.
+- **Looked at** as pictures, four to ten a second, with and without: walking, sudden stop, turning round and back, bow, wave, the file's own clip; and a film of both characters side by side. Found on the way and fixed: feet that stopped dead at a cut, knees that snapped when straight, hair in the shoulder in turns, locks that showed their dark inside, hands that sank into the clothes in the bow.
+
+Known faults: in a very fast turn back the hair spreads to the side for a moment; hands may touch skirt and coat; fingers follow without weight.
+
+Not tested: a browser (the page was built and its program run in Node only), a phone, three.js itself, a game engine, slopes, stairs, several characters at once, clips from motion capture.
