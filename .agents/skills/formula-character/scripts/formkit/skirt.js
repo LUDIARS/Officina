@@ -6,10 +6,10 @@ import { between, m3, mv } from './turns.js';
 export const PANELS = 8, TAU = 2 * Math.PI;
 export const panelName = (i, j) => `skirt${i}_${j + 1}`;
 /** Heights of the two joints and the hem. */
-export function skirtRows(B, hem) { const top = B.y.hip - .004 * B.h; return [top, lerp(top, Math.min(hem, top - .05), .5), Math.min(hem, top - .05)]; }
+export function skirtRows(B, hem) { const top = B.y.hip + .024 * B.h; return [top, lerp(top, Math.min(hem, top - .05), .5), Math.min(hem, top - .05)]; }
 /** Weights of a place on the skirt. trunk: weights of the trunk there. */
 export function panelWeights(B, rows, q, trunk) {
-  const [top, mid, hem] = rows, k = step(top + .004, Math.max(lerp(top, mid, .55), top - .034 * B.h), q[1]), f = ((Math.atan2(q[0], q[2] - B.centreZ(q[1])) / TAU) % 1 + 1) % 1 * PANELS, i = Math.floor(f) % PANELS, t = f - Math.floor(f), low = step(lerp(mid, top, .45), lerp(mid, hem, .45), q[1]), o = k > .98 ? [] : trunk.map(([b, w]) => [b, w * (1 - k)]);
+  const [top, mid, hem] = rows, k = step(top + .034 * B.h, top - .002 * B.h, q[1]), f = ((Math.atan2(q[0], q[2] - B.centreZ(q[1])) / TAU) % 1 + 1) % 1 * PANELS, i = Math.floor(f) % PANELS, t = f - Math.floor(f), low = step(lerp(mid, top, .45), lerp(mid, hem, .45), q[1]), o = k > .98 ? [] : trunk.map(([b, w]) => [b, w * (1 - k)]);
   for (const [p, w] of [[i, 1 - t], [(i + 1) % PANELS, t]]) for (const [j, v] of [[0, 1 - low], [1, low]]) if (w * v > .002) o.push([panelName(p, j), k * w * v]); return o;
 }
 /** Bones and what they follow. radius(angle, height), follow(place): weights on trunk and legs. */
@@ -19,14 +19,24 @@ export function skirtRig(B, rows, radius, follow) {
 }
 const carried = (build, G, P, q, w) => { let o = [0, 0, 0], s = 0; for (const [b, v] of w) { const i = build.index[b]; o = add(o, add(P[i], mv(G[i], sub(q, build.bones[i][2]))), v); s += v; } return mul(o, 1 / s); };
 const turned = (Gh, rest, now) => m3(between(mv(Gh, rest), now), Gh);
-/** Where the panels hang before any swing: the legs carry them. With both thighs raised, as on a seat, the front is laid along the thighs, over the
+/** Where the panels hang before any swing: the legs carry them. With both thighs raised, as on a seat (not in a step), the front is laid along the thighs, over the
  *  gap between them, and beyond the knees it falls. */
 export function hung(build, G, P) {
-  const Q = build.skirt.panels, T = Q.map(q => q.at.map((p, j) => carried(build, G, P, p, q.w[j]))), ix = build.index, at = n => build.bones[ix[n]][2], h = G[ix.hips], side = ['left', 'right'], L = side.map(s => sub(P[ix[s + 'LowerLeg']], P[ix[s + 'UpperLeg']])), lay = Math.min(...L.map(v => -dot(unit(v), [h[1], h[4], h[7]]))), k = step(-.975, -.55, -lay); T.lay = k > .001 ? k : 0; if (!T.lay) return T;
-  const mid = n => mul(add(P[ix['left' + n]], P[ix['right' + n]]), .5), A = mid('UpperLeg'), K = mid('LowerLeg'), F = mid('Foot'), X0 = unit([h[0], h[3], h[6]]), u = unit(sub(K, A)), v = unit(sub(F, K)), up = unit(cross(u, X0)), fore = unit(cross(v, X0)), a = len(sub(K, A)), b = len(sub(F, K)), B = build.body, r = t => B.legTab(t), half = Math.abs(dot(sub(P[ix.leftUpperLeg], A), X0)), knees = Math.abs(dot(sub(P[ix.leftLowerLeg], K), X0));
-  /** s: way from the hip along both legs in metres, x: -1 .. 1 across, y: 1 on top, 0 at the side, below 0 under it. */
-  const on = (s, x, y) => { const t = Math.min(1, s / a), d = Math.max(0, s - a) / b, [w, f] = r(d ? .5 + d * .42 : t * .5), o = d ? add(K, v, s - a) : add(A, u, s), out = unit(mix(up, fore, d ? Math.min(1, .5 + d * 4) : step(.86, 1, t) * .5)), wide = (d ? knees : half + (knees - half) * t) + w + .010; return add(add(o, X0, x * wide), out, y * (f + .018)); };
-  const top = Q[0].at[0][1], reach = y => (top - y) + .10 * a; Q.forEach((q, i) => { const c = Math.cos(i / PANELS * TAU), s = Math.sin(i / PANELS * TAU); if (c < -.1) return; const front = c > .1, w = k * (front ? 1 : .8), swell = .014 * B.h * 4 * k * (1 - k), m = front && Math.abs(s) < .1; if (front) T[i][0] = add(T[i][0], up, .012 * w * Math.abs(dot(up, [h[2], h[5], h[8]]) - 1) + swell); for (const j of [1, 2]) { const go = reach(q.at[j][1]) * (front ? 1 : .86); T[i][j] = mix(T[i][j], on(go, m ? 0 : front ? Math.sign(s) * .62 : Math.sign(s) * 1.02, m ? (j === 1 ? 1.1 : .62) : front ? (j === 1 ? 1.22 : 1.06) : j === 1 ? .15 : -.55), w); if (front && j === 1) T[i][1] = add(T[i][1], up, swell * 2.3); } }); return T;
+  const Q = build.skirt.panels, T = Q.map(q => q.at.map((p, j) => carried(build, G, P, p, q.w[j]))), ix = build.index, at = n => build.bones[ix[n]][2], h = G[ix.hips], side = ['left', 'right'], L = side.map(s => sub(P[ix[s + 'LowerLeg']], P[ix[s + 'UpperLeg']])), down = Math.max(...L.map(v => -dot(unit(v), [h[1], h[4], h[7]]))), k = step(-.965, -.55, -down); T.lay = k > .001 ? k : 0; if (!T.lay) return T;
+  const mid = n => mul(add(P[ix['left' + n]], P[ix['right' + n]]), .5), A = mid('UpperLeg'), K = mid('LowerLeg'), X0 = unit([h[0], h[3], h[6]]), u = unit(sub(K, A)), up = unit(cross(u, X0)), a = len(sub(K, A)), B = build.body, r = t => B.legTab(t), half = Math.abs(dot(sub(P[ix.leftUpperLeg], A), X0)), knees = Math.abs(dot(sub(P[ix.leftLowerLeg], K), X0));
+  /** A place on both thighs. s: metres from the hips, x: metres across, y: metres above the cloth's height on top of them. */
+  const over = (s, x, y) => add(add(add(A, u, s), X0, x), up, r(Math.min(.5, s / a * .5))[1] + .030 + y), wide = s => lerp(half, knees, Math.min(1, s / a)) + r(Math.min(.5, s / a * .5))[0], round = r(.5)[1] + .022;
+  Q.forEach((q, i) => {
+    const c = Math.cos(i / PANELS * TAU), s = Math.sign(Math.round(Math.sin(i / PANELS * TAU) * 9)), L = [len(sub(q.at[1], q.at[0])), len(sub(q.at[2], q.at[1]))], W = T[i], front = c > .1;
+    if (!front) W[0] = add(add(W[0], u, .030 * B.h / 1.6 * k * Math.min(0, c)), X0, (Math.abs(c) < .1 ? .010 : .022) * B.h / 1.6 * k * s); // room for the seat
+    if (c < -.1) { const from = sub(W[0], A), ahead = dot(from, u), high = dot(from, up), go = c < -.9 ? .22 : .40; let run = 0; for (const j of [1, 2]) { run += L[j - 1]; W[j] = mix(W[j], add(add(add(A, u, ahead + run * go), up, high - run * Math.sqrt(1 - go * go)), X0, dot(sub(W[0], A), X0) * (1 + .12 * j)), k); W[j] = add(W[j - 1], unit(sub(W[j], W[j - 1])), L[j - 1]); } return; } // behind: straight down from the seat
+    const swell = .014 * B.h * 4 * k * (1 - k), all = L[0] + L[1], start = dot(sub(W[0], A), u), end = start + all, long = end + all > a; // cloth keeps its length: from the belt forward over the lap, at the sides forward and down
+    const give = k * (front ? 1 : .6) * clamp(lerp(.99 * a, a + .05, step(-.06, .02, end - a)) - start - L[0], 0, 1.15 * all); // what the belt and the pleats give, so that a short skirt still covers the lap and a long one bends at the knee
+    if (front) { W[0] = add(W[0], u, give * .35); const lap = over(start + give * .35, 0, c > .9 ? 0 : -.10 * Math.hypot(q.at[1][0], q.at[1][2] - B.centreZ(q.at[1][1]))), d = dot(sub(lap, W[0]), up); W[0] = add(W[0], up, Math.max(0, d) * Math.min(1, k * 1.5) + swell); } const from = sub(W[0], A), ahead = dot(from, u), high = dot(from, up); let run = give * .65;
+    for (const j of [1, 2]) {
+      run += L[j - 1]; const R = Math.hypot(q.at[j][0], q.at[j][2] - B.centreZ(q.at[j][1])), far = ahead + run; let goal = front ? over(far, c > .9 ? 0 : s * Math.min(R * .707, wide(far) + .026), (c > .9 ? 0 : -R * (j === 1 ? .28 : .42)) + swell) : add(add(add(A, u, ahead + run * .78), up, high - run * .62), X0, s * Math.max(R * .9, wide(far) + .020));
+      if (front && long && j === 2) { const p = sub(W[1], K), x = dot(p, u), y = Math.max(round, dot(p, up)), g = Math.atan2(-y, -x) + Math.asin(Math.min(1, round / Math.hypot(x, y))); goal = add(add(add(W[1], u, Math.cos(g) * L[1]), up, Math.sin(g) * L[1]), X0, dot(sub(goal, W[1]), X0)); } // over the knee and down
+      W[j] = mix(W[j], goal, k); W[j] = add(W[j - 1], unit(sub(W[j], W[j - 1])), L[j - 1] + (j === 1 ? give * .65 : 0)); } }); return T;
 }
 /** Puts the panels where the legs carry them. Changes G and P. */
 export function placeSkirt(build, G, P) {

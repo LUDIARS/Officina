@@ -280,6 +280,9 @@ def rough(arm, clip, scene):
                 way = np.linalg.norm(still[start:f, i, :2] - still[start, i, :2], axis=1)
                 if way.max() > .012: out.append(f'{b[:-4]}Foot slides {way.max() * 1000:.0f} mm while it stands, frames {start} to {f - 1}')
             start = None
+        v = np.diff(still[:, i, :2], axis=0); v = np.linalg.norm(v, axis=1); aside = np.abs(np.diff(still[:, i, 0]))          # a foot slows down before it lands. One that is still quick, and sideways, is thrown onto its place
+        for f in range(1, n - 1):
+            if v[f + 1] < .25 * v[f] and aside[f] > .012 and aside[f] > .9 * aside[f - 1]: out.append(f'{b[:-4]}Foot jumps {aside[f] * 1000:.0f} mm sideways as it lands, frames {f} and {f + 1}')
     for i, b in enumerate(names):
         if b in EYES: continue
         a = np.degrees([2 * math.acos(min(1, abs(turn[f][i].dot(turn[f + 1][i])))) for f in range(n)])
