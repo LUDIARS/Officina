@@ -17,7 +17,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from charkit.blend import leave
 from charkit.joints import Joints
-from charkit.pose import POSES, apply, clear, prepare
+from charkit.pose import apply, clear, poses_for, prepare
 
 
 class Figure:
@@ -77,7 +77,7 @@ def gap(f, V, piece, host):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument('--glb', required=True); a.add_argument('--parts'); a.add_argument('--want'); a.add_argument('--poses'); a.add_argument('--json'); o = a.parse_args()
-    f = Figure(o.glb, o.parts); want = json.load(open(o.want, encoding='utf-8')) if o.want else {}; poses = json.load(open(o.poses, encoding='utf-8')) if o.poses else POSES
+    f = Figure(o.glb, o.parts); want = json.load(open(o.want, encoding='utf-8')) if o.want else {}; poses = poses_for(want, json.load(open(o.poses, encoding='utf-8')) if o.poses else None)
     prepare(f.arm, want, poses); J = Joints(f.arm); R = f.now(); base = crossings(f, R); E = np.unique(np.sort(np.vstack([f.T[:, [0, 1]], f.T[:, [1, 2]], f.T[:, [2, 0]]]), 1), axis=0); long = np.linalg.norm(R[E[:, 0]] - R[E[:, 1]], axis=1)
     nr = np.cross(R[f.T[:, 1]] - R[f.T[:, 0]], R[f.T[:, 2]] - R[f.T[:, 0]]); area = np.linalg.norm(nr, axis=1); idx = {n: i for i, n in enumerate(f.name)}; errors = []; report = dict(poses={}, attached={}, close=[])
     hold = []
@@ -99,6 +99,10 @@ def main():
         apply(f.arm, p, want.get('follow')); [f.show(k, v) for k, v in p.get('expressions', {}).items()]; V = f.now(); odd = J.wrong(want.get('joints')); clear(f.arm); [f.show(k, 0) for k in p.get('expressions', {})]; c = crossings(f, V); new = sorted(((k, v - base.get(k, 0)) for k, v in c.items() if v > base.get(k, 0) + 2), key=lambda x: -x[1])
         r = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1) / np.maximum(long, 1e-9); big = long > .002; worst = np.argsort(np.where(big, r, 0))[-1]
         A = np.linalg.norm(np.cross(V[f.T[:, 1]] - V[f.T[:, 0]], V[f.T[:, 2]] - V[f.T[:, 0]]), axis=1) / np.maximum(area, 1e-12); thin = int((A < .08).sum())
+        for p_, h in p.get('apart', []):
+            if p_ not in idx or h not in idx: errors.append(f'{n}: apart: no piece called "{p_ if p_ not in idx else h}"'); continue
+            k = tuple(sorted((idx[p_], idx[h]))); more = c.get(k, 0) - base.get(k, 0)
+            if more > 2: errors.append(f'{n}: "{h}" comes through "{p_ if p_ != h else "itself"}" in {more} places')
         errors += [f'{n}: {b}: {what} is {x:.0f} degrees, a body does {lo} to {hi}' for b, what, x, lo, hi in odd]; loose = {}
         for a_, h, (lo, hi), mine, its in hold:
             g = gap(f, V, idx[a_], idx[h]); go, ground = np.linalg.norm((V - R)[mine].mean(0)), np.linalg.norm((V - R)[its].mean(0))

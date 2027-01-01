@@ -27,7 +27,7 @@ def wrong(clip, bones, faces):
     for k in clip['keys']:
         if len(k) != 3: out.append(f'key {k[0] if k else "?"}: a key is (frame, pose, way)'); continue
         f, p, way = k; out += [f'key {f}: no way "{way}", there are {", ".join(WAYS)}'] if way not in WAYS else []; out += [f'key {f}: lies outside 0 to {clip["frames"]}'] if not 0 <= f <= clip['frames'] else []
-        out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'expressions')]
+        out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'expressions', 'hands')]
         for b, r in p.get('bones', {}).items(): out += [f'key {f}: no bone "{x}"' for x in both(b) if x not in bones] + [f'key {f}: {x}' for x in refused({b: r})]
         out += [f'key {f}: no expression "{e}"' for e in p.get('expressions', {}) if e not in faces]
     for part in ('late', 'swing', 'follow'): out += [f'{part}: no bone "{b}"' for b in clip.get(part, {}) if b not in bones]

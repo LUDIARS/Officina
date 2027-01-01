@@ -195,13 +195,13 @@ def sticks(slant):
     r.chain(['leftUpperArm', 'leftLowerArm', 'leftHand'], 'leftShoulder', [arm(0), arm(.22), arm(.42), arm(.48)], True); r.chain(['leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes'], 'hips', [(.06, 0, .68), (.06, -.006, .38), (.06, 0, .07), (.06, -.09, .02), (.06, -.13, .02)], True)
     for f, y in (('Index', -.024), ('Middle', -.008), ('Ring', .008), ('Little', .024)): r.chain(['left' + f + j for j in ('Proximal', 'Intermediate', 'Distal')], 'leftHand', [tuple(Vector(arm(.48 + k * .02)) + Vector((0, y * (1 + .2 * k), 0))) for k in range(4)], True)
     return blend.armature(r)
-def found(arm, bones, raw=None):
-    pose.clear(arm); pose.apply(arm, {'bones': bones}); q = raw and arm.pose.bones[raw[0]]
+def found(arm, bones, raw=None, hands={}):
+    pose.clear(arm); pose.apply(arm, {'bones': bones, 'hands': hands}); q = raw and arm.pose.bones[raw[0]]
     if raw: q.rotation_quaternion = q.rotation_quaternion @ Quaternion(raw[1], math.radians(raw[2]))
     bpy.context.view_layer.update(); return sorted({f'{b} {w}' for b, w, *_ in joints.Joints(arm).wrong()})
 out = {}
 for slant in (0, 30, 36, 45, 60):
-    a = sticks(slant); o = out[slant] = dict(poses={n: found(a, p['bones']) for n, p in pose.POSES.items()})
+    a = sticks(slant); o = out[slant] = dict(poses={n: found(a, p['bones'], hands=p.get('hands', {})) for n, p in pose.POSES.items()})
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     o['fold'] = {b: found(a, {}, (b, X, 60)) for b in ('leftLowerArm', 'rightLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'leftIndexIntermediate', 'rightLittleIntermediate')}      # around its own X every hinge folds the right way
     o['back'] = {b: found(a, {}, (b, X, -40)) for b in ('leftLowerArm', 'rightLowerLeg', 'leftIndexIntermediate')}; o['across'] = found(a, {}, ('leftLowerArm', Z, 54)); o['wrung'] = found(a, {}, ('rightHand', Y, 68))
@@ -209,6 +209,11 @@ for slant in (0, 30, 36, 45, 60):
     def side(b, bones):
         pose.clear(a); pose.apply(a, {'bones': bones}); bpy.context.view_layer.update(); J = joints.Joints(a); return J.turned(b) @ J.turn @ (a.data.bones[b].tail_local - a.data.bones[b].head_local)
     o['front'] = [side(s + 'UpperArm', {s + 'UpperArm': {'bend': 30, 'lift': l}}).y < -.05 for s in ('left', 'right') for l in (-20, 0, 20, 50, 80)] + [side('leftUpperLeg', {'leftUpperLeg': {'bend': 30}}).y < 0, side('rightFoot', {'rightFoot': {'bend': 30}}).z > 0]
+    # a hand that is given by its place gets there, also with a bent and turned trunk, and the elbow stays a hinge
+    W = {'left': {'at': (.1, -.5, .1), 'fingers': (-.6, -.4, -.6), 'palm': (0, 1, 0)}}; lean = {'hips': {'turn': 20}, 'spine': {'bend': 15}}; o['reach'] = found(a, lean, hands=W); t = pose.table(a); k = [t.at['left' + f + 'Proximal'] for f in joints.FINGERS]; w = t.at['leftHand']; mid = w + (sum(k, Vector()) / 4 - w) * .6
+    M = a.pose.bones['leftHand'].matrix @ a.data.bones['leftHand'].matrix_local.inverted(); hips = Quaternion((0, 0, 1), math.radians(20)); arm_ = (t.at['leftLowerArm'] - t.at['leftUpperArm']).length + (w - t.at['leftLowerArm']).length; o['miss'] = (M @ mid - t.at['hips'] - hips @ Vector(W['left']['at']) * arm_).length
+try: found(a, {}, hands={'left': {'at': (2, 0, 0), 'fingers': (1, 0, 0), 'palm': (0, 0, -1)}}); out['far'] = ''
+except SystemExit as e: out['far'] = str(e)
 out['refused'] = motion.wrong(dict(name='x', fps=24, frames=9, keys=[(0, {'bones': {'leftLowerArm': {'lift': 80}, 'bothLowerLeg': {'turn': 5}, 'head': {'nod': 3}}}, 'soft'), (9, {'bones': {'leftLowerArm': {'fold': 80, 'twist': 20}}}, 'soft')]), {'leftLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'head'}, set())
 print(json.dumps(out)); blend.leave(0)
 `;
@@ -217,7 +222,8 @@ test('joints fold one way only: every pose passes, a limb bent backwards, sidewa
   for (const slant of ['0', '30', '36', '45', '60']) {
     const q = o[slant]; for (const [n, l] of Object.entries(q.poses)) assert.deepEqual(l, [], `${n}, arms at ${slant}`); for (const [b, l] of Object.entries(q.fold)) assert.deepEqual(l, [], `${b}, arms at ${slant}`);
     assert.deepEqual(q.back, { leftLowerArm: ['leftLowerArm LowerArm fold'], rightLowerLeg: ['rightLowerLeg LowerLeg fold'], leftIndexIntermediate: ['leftIndexIntermediate Intermediate fold'] });
+    assert.deepEqual(q.reach, [], `hand at a place, arms at ${slant}`); assert.ok(q.miss < .001, `the hand misses its place by ${q.miss}`);
     assert.deepEqual(q.across, ['leftLowerArm LowerArm across']); assert.deepEqual(q.wrung, ['rightHand wrist roll']); assert.deepEqual(q.raised, ['leftUpperArm UpperArm roll']); assert.ok(q.front.every(Boolean), `bend goes to the front whatever way the limb points: ${q.front}`);
   }
-  assert.equal(o.refused.length, 3); assert.match(o.refused[0], /leftLowerArm can't "lift", only fold, twist: .*twist.* of the upper arm/);
+  assert.match(o.far, /left hand can't get there, the arm is \d+ mm too short/); assert.equal(o.refused.length, 3); assert.match(o.refused[0], /leftLowerArm can't "lift", only fold, twist: .*twist.* of the upper arm/);
 });

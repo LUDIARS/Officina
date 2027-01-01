@@ -21,6 +21,7 @@
 | `follow` | rule for bones that physics moves in the game, see [rig.md](rig.md) | |
 | `attached`, `attached_mm` | which small piece has to stay on which, and how far it may come off, at rest too. Default 1 mm | `{"button 0": "coat"}` |
 | `apart` | pairs of pieces that must not cut each other at rest, above all skin under cloth. A few cuts are a few pink specks that nobody finds in a full figure | `[["shorts", "leg"]]` |
+| `poses` | this character's own version of a test pose, or new ones; what is given replaces that part. Needed where hands touch the body, since each coat is thick in its own way. `apart` inside a pose names pieces that must not cut each other there | `{"bow and look": {"hands": {...}, "apart": [["coat", "hand"]]}}` |
 | `max_new_crossings` | fails when a pose adds more crossings than this. Set it once you know a good value | |
 
 What `check_glb.mjs` didn't check for want of a limit is printed. Repeat that in the report, and add the fields of `movement.py` that you left out.

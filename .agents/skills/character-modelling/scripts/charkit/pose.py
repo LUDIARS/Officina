@@ -6,10 +6,16 @@
     twist: around the limb's own axis, palm and inside of the elbow up and out (+)
 Elbows, knees and fingers are hinges and take nothing but `fold` (a forearm also `twist`). Where a forearm points is decided above it: to fold
 it upwards, twist the upper arm by 90 first. Older words still work: `curl` of a finger, `bend` of a forearm or (negative) of a shin.
-Names: VRM 1.0 bones. `both` in front means left and right."""
+Names: VRM 1.0 bones. `both` in front means left and right.
+
+A hand that touches something is given by its place, since the same angles end elsewhere on every body:
+    'hands': {'left': {'at': (left, back, up), 'fingers': (left, back, up), 'palm': (left, back, up)}, 'right': ...}
+at: where the middle of the palm goes, counted from the hips bone in lengths of the arm (shoulder to wrist). fingers, palm: the ways they look.
+apart: pairs of pieces that must not cut each other in this pose, for movement.py.
+elbow: the way the elbow points, by itself out and back. Everything turns with the hips. The shoulder turns as needed, so the elbow stays a hinge."""
 import math
-from mathutils import Quaternion, Vector
-from .joints import FINGERS, facing, hinges
+from mathutils import Matrix, Quaternion, Vector
+from .joints import FINGERS, facing, flat, hinges, inside, roll_of
 
 FIST = {f'{f}{j}': {'fold': 70} for f in ('Index', 'Middle', 'Ring', 'Little') for j in ('Proximal', 'Intermediate', 'Distal')}
 POSES = {
@@ -21,7 +27,8 @@ POSES = {
     'hands turned': {'bones': {'bothUpperArm': {'forward': 50}, 'bothLowerArm': {'twist': 45}, 'bothHand': {'twist': 35}}, 'yaw': 20},
     'sit': {'bones': {'bothUpperLeg': {'bend': 88}, 'bothLowerLeg': {'fold': 88}, 'bothUpperArm': {'lift': 'down'}}, 'yaw': 50},
     'step': {'bones': {'leftUpperLeg': {'bend': 42}, 'leftLowerLeg': {'fold': 28}, 'rightUpperLeg': {'bend': -24}, 'rightLowerLeg': {'fold': 34}, 'rightFoot': {'bend': 14}, 'leftUpperArm': {'lift': 'down', 'bend': -30}, 'rightUpperArm': {'lift': 'down', 'bend': 35}, 'spine': {'turn': -8}}, 'yaw': 55},
-    'bow and look': {'bones': {'spine': {'bend': 28}, 'chest': {'bend': 18}, 'neck': {'bend': -14, 'turn': 20}, 'head': {'bend': -18, 'turn': 24, 'side': 8}, 'bothUpperArm': {'lift': 'down', 'bend': 40}}, 'yaw': 40},
+    'bow and look': {'bones': {'spine': {'bend': 28}, 'chest': {'bend': 18}, 'neck': {'bend': -14, 'turn': 20}, 'head': {'bend': -18, 'turn': 24, 'side': 8}, **{f'both{f}{j}': {'fold': 9} for f in FINGERS for j in ('Proximal', 'Intermediate')}}, 'yaw': 40,
+                     'hands': {'left': {'at': (.05, -.58, -.26), 'fingers': (-.55, -.2, -.8), 'palm': (0, 1, -.28)}, 'right': {'at': (-.05, -.48, -.26), 'fingers': (.55, -.2, -.8), 'palm': (0, 1, -.28)}}},        # laid together in front of the thighs, the left one on top
 }
 
 
@@ -44,6 +51,28 @@ def refused(bones):
             elif kind and w not in HINGES[kind]:
                 out.append(f'{b} can\'t "{w}", only {", ".join(x for x in HINGES[kind] if x not in ("bend", "curl"))}' + ({'LowerArm': ': where the forearm points is decided by "twist" of the upper arm', 'LowerLeg': ': where the shin points is decided by "twist" of the thigh'}.get(kind, '')))
     return out
+
+
+def basis(along, to):
+    """A turn that takes x to the first direction and y as near as it can to the second."""
+    a = Vector(along).normalized(); b = flat(Vector(to), a); return Matrix((a, b, a.cross(b))).transposed()
+
+
+def reach(q, side, want, direction, table):
+    """Shoulder, elbow and wrist for a hand that has to be somewhere: adds their turns to q. Returns by how many metres the arm is too short."""
+    U, L, H = (side + b for b in ('UpperArm', 'LowerArm', 'Hand')); s = -1 if side == 'right' else 1
+    def stands(b):                                                            # turn and place of a joint, carried along by all above it
+        up = table.parent[b]
+        if not up: return q.get(b, Quaternion()), table.at[b]
+        r, p = stands(up); return r @ q.get(b, Quaternion()), p + r @ (table.at[b] - table.at[up])
+    for b in (U, L, H): q.pop(b, None)
+    hips, h0 = stands('hips'); above, S = stands(U); knuckles = [table.at[b] for b in (side + f + 'Proximal' for f in FINGERS) if b in table.at]; way = sum(knuckles, Vector()) / len(knuckles) - table.at[H]
+    a, b = (table.at[L] - table.at[U]).length, (table.at[H] - table.at[L]).length; arm = a + b; palm = inside(side, way.normalized(), knuckles[0], knuckles[-1])
+    hand = (hips.to_matrix() @ basis(want['fingers'], want['palm']) @ basis(way, palm).transposed()).to_quaternion(); W = h0 + hips @ (Vector(want['at']) * arm) - hand @ way * .6
+    far = (W - S).length; d = min(far, .998 * arm); u = (W - S).normalized(); out = flat(hips @ Vector(want.get('elbow', (s, .5, -.1))), u); c = (a * a + d * d - b * b) / (2 * a * d); E = S + (u * c + out * math.sqrt(max(0, 1 - c * c))) * a; W = S + u * d
+    fore = (W - E).normalized(); up = (E - S).normalized(); du, p = table[L]; q[U] = above.inverted() @ (basis(up, fore if fore.cross(up).length > .02 else -out) @ basis(du, p).transposed()).to_quaternion()
+    dl = direction(L).normalized(); R = above @ q[U]; q[L] = dl.rotation_difference(R.inverted() @ fore); rest = (R @ q[L]).inverted() @ hand; q[L] = q[L] @ Quaternion(dl, math.radians(roll_of(rest, dl) * .6)); q[H] = (R @ q[L]).inverted() @ hand
+    return max(0., far - .998 * arm)
 
 
 def rotations(pose, direction, table):
@@ -75,12 +104,25 @@ def rotations(pose, direction, table):
             if r.get('turn'):
                 q = Quaternion(Z, math.radians(r['turn'])) @ q
             out[b] = q
+    for side, want in pose.get('hands', {}).items():
+        short = reach(out, side, want, direction, table)
+        if short > .004: raise SystemExit(f'ERROR the {side} hand can\'t get there, the arm is {short * 1000:.0f} mm too short')
     return out
 
 
+class Table(dict):
+    """The hinges of a skeleton at rest, with the places of its joints and what they hang on."""
+
+
 def table(arm):
-    """The hinges of a skeleton at rest."""
-    turn, way = facing(arm); return hinges({b.name for b in arm.data.bones}, lambda b: turn @ arm.data.bones[b].head_local, way)
+    turn, way = facing(arm); B = arm.data.bones; at = {b.name: turn @ b.head_local for b in B}; t = Table(hinges(set(at), at.get, way)); t.at, t.parent = at, {b.name: b.parent and b.parent.name for b in B}; return t
+
+
+def poses_for(want, poses=None):
+    """The test poses for one character: what `poses` in its character.json says about a pose replaces that part, new names are added."""
+    out = {n: dict(p) for n, p in (POSES if poses is None else poses).items()}
+    for n, p in want.get('poses', {}).items(): out[n] = {'bones': {}, **out.get(n, {}), **p}
+    return out
 
 
 def apply(arm, pose, follow=None):
