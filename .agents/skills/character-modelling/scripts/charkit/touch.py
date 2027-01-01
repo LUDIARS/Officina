@@ -10,6 +10,8 @@ import math
 import numpy as np
 
 SOLID = ('hips', 'spine', 'chest', 'upperChest', 'neck', 'head', *(s + b for s in ('left', 'right') for b in ('Shoulder', 'UpperArm', 'LowerArm', 'UpperLeg', 'LowerLeg')))
+STIFF, BESIDE, SAME = .08, .06, .04                                           # what a turn by a (radians) is worth, in metres of depth in the body: a * a times this. Away from hanging, from the chain beside it, from the frame before
+BY = .15                                                                       # chains whose first joints lie nearer than this belong side by side
 LOOSE = ('hair', 'line', 'eye', 'mouth')                                       # materials that are no part of the body's outside
 
 
@@ -69,11 +71,6 @@ class Touch:
             P = V[top == b]
             if not len(P) or not self.tubes: continue
             D = np.array([t.distance(P)[0] for t in self.tubes.values()]); near = np.argsort(D.min(0))[:max(feelers, len(P) // 2)]; i = near[some(P[near], feelers)]; self.feel[b] = (P[i], np.minimum(D[:, i], gap))
-        self.below = {b: [] for b in self.feel}                                # an upper bone also answers for what hangs on it, or the last one would have to bend like a hook
-        for b in self.feel:
-            up = parent.get(b)
-            while up in self.feel: self.below[up].append(b); up = parent.get(up)
-        self.whole = {b: tuple(np.concatenate([self.feel[q][k] for q in [b, *w]], k) for k in (0, 1)) for b, w in self.below.items() if w}
 
     def depth(self, b, M, pose, feel=None):
         """How much too near the feelers of a bone are in a pose. pose: {bone: 4x4 matrix}, M: that of b. Returns (metres, place, direction away) of the worst."""
@@ -87,34 +84,26 @@ class Touch:
             if lack[i] > worst[0]: worst = (float(lack[i]), X[k[i]], T[:3, :3].T @ g[i])
         return worst
 
-    def free(self, b, M, pose, search=False):
-        """The matrix of a bone, turned about its head until it is out. Between two tubes, where it can't get out, the best place found.
-        search: begin from eight more directions when it stays stuck. For single poses; in motion the bone would jump from one side to the other."""
-        if b not in self.feel: return M
-        out = self._free(b, M, pose)
-        if search and self.depth(b, out, pose, self.whole.get(b))[0] > .003:
-            cost = lambda q: self.depth(b, q, pose, self.whole.get(b))[0] + .01 * between(q, M); found = [out]; d = self.rest[b][:3, 1]; d = M[:3, :3] @ self.rest[b][:3, :3].T @ d
-            x = np.cross(d, [.3, .9, .2]); x /= np.linalg.norm(x); y = np.cross(d, x)
-            for a in (.2, .45):
-                for k in (x, -x, y, -y): q = M.copy(); q[:3, :3] = turn(k / np.linalg.norm(k), a) @ M[:3, :3]; found.append(self._free(b, q, pose, M))
-            out = min(found, key=cost)
-        return out
+    def above(self, b):
+        """The bones a bone hangs on, up to the root."""
+        while self.parent.get(b): b = self.parent[b]; yield b
 
-    def _free(self, b, M, pose, first=None):
-        first = (M if first is None else first)[:3, :3]
-        if b in self.whole: M = self._turn(b, M, pose, self.whole[b], first, .7)
-        return self._turn(b, M, pose, self.feel[b], first, 1.)
+    def free(self, b, M, pose, allow=0., most=None):
+        """The matrix of a bone, turned about its head until it lies no deeper than `allow`, by `most` at most
+        (radians). Between two tubes the best place found."""
+        return self._turn(b, M, pose, self.feel[b], M[:3, :3], 1., near=allow + 3e-4, most=most) if b in self.feel else M
 
-    def _turn(self, b, M, pose, feel, first, share, rounds=8, near=3e-4):
-        best, M = (1e9, M), M.copy()
+    def _turn(self, b, M, pose, feel, first, share, rounds=8, near=3e-4, most=None):
+        most = most or self.most; best, M = (1e9, M), M.copy()
         for k in range(rounds + 1):
             lack, p, n = self.depth(b, M, pose, feel); angle = between(M, first); cost = lack + .01 * angle          # a turn by 57 degrees has to be worth a centimetre
             if cost < best[0]: best = (cost, M.copy())
             if lack < near or k == rounds: break
             arm = p - M[:3, 3]; axis = np.cross(arm, n); lever = np.linalg.norm(axis)
             if lever < .01: break
-            new = turn(axis / lever, min(lack / lever * 1.05, .25) * share) @ M[:3, :3]
-            if between(new, first) > self.most: break
+            left = most - angle
+            if left < .01: break
+            new = turn(axis / lever, min((lack - .5 * near) / lever * 1.05, .25, left) * share) @ M[:3, :3]
             M[:3, :3] = new
         return best[1]
 
@@ -138,10 +127,15 @@ def measure(arm, meshes, first, gap=.004):
     q, way = facing(arm); q = q.inverted(); return Touch({b.name: b.matrix_local for b in B}, {b: q @ way(b) for b in SOLID if b in B}, {b.name: b.parent and b.parent.name for b in B}, np.vstack(V), top, np.concatenate(loose), line, gap)
 
 
+def yaw(R):
+    """How far a rotation turns around the vertical."""
+    return math.atan2(R[1, 0] - R[0, 1], R[0, 0] + R[1, 1])
+
+
 def hanging(carried, rest, head, share):
     """How a bone is turned whose hair or cloth has weight: part of the way from `carried`, stiff along with what it hangs on, to how it hung at
     rest, turned only about the vertical with the head. All 3x3 matrices, head: how far the head is turned from rest. z is up."""
-    yaw = math.atan2(head[1, 0] - head[0, 1], head[0, 0] + head[1, 1]); q = turn((0, 0, 1), yaw) @ rest; d = q @ carried.T; a = math.acos(np.clip((np.trace(d) - 1) / 2, -1, 1))
+    q = turn((0, 0, 1), yaw(head)) @ rest; d = q @ carried.T; a = math.acos(np.clip((np.trace(d) - 1) / 2, -1, 1))
     if a < 1e-4 or a > 3.1: return carried
     return turn(np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]]) / (2 * math.sin(a)), a * share) @ carried
 
@@ -155,17 +149,55 @@ def shares(arm, hang):
     return out
 
 
+def drape(touch, line, pose, place, near=(), was=None):
+    """Lays one chain as a whole: tries directions for its first bone, lets the rest fall from there, and keeps what lies least deep in the body,
+    bends least away from hanging and stays nearest to the chains beside it. Hair may lie a little in a shoulder: pushed out to the last
+    millimetre, bone after bone, the whole chain would stand off like a wing as soon as an arm is in the way.
+    pose: matrices of all bones, changed for the chain. place(b): how b hangs under the pose of its parent. near: the first bones beside it, each
+    as the turn away from its own hanging. was: that turn in the frame before, which keeps a chain in motion on one side of an arm.
+    Returns the turn of the first bone away from hanging."""
+    hung = place(line[0])
+    def fall(q, push=True):
+        found, cost, lack = {}, 0., 0.
+        for b in line:
+            own = place(b) if b != line[0] else hung; M = q if b == line[0] else own
+            if b in touch.feel and push: M = touch._turn(b, M, pose, touch.feel[b], own[:3, :3], 1.)
+            pose[b] = found[b] = M; deep = touch.depth(b, M, pose)[0] if b in touch.feel else 0.; lack = max(lack, deep); cost += deep + STIFF * between(M, own) ** 2
+        away = found[line[0]][:3, :3] @ hung[:3, :3].T
+        return cost + sum(BESIDE * between(away, n) ** 2 for n in near) + (SAME * between(away, was) ** 2 if was is not None else 0.), found, away, lack
+    def turned(R): q = hung.copy(); q[:3, :3] = R @ hung[:3, :3]; return q
+    best = free = fall(hung, False)
+    if free[3] > .002:
+        y = hung[:3, 1]; x = np.cross(y, [.3, .9, .2]); x /= np.linalg.norm(x); z = np.cross(y, x); start = np.eye(3)
+        ways = [(a, k) for a in (0., .12, .24, .36, .5, .65) for k in range(8 if a else 1)]
+        if was is not None: start = was; ways = [(0., 0)] + [(a, k) for a in (.1,) for k in range(8)]                    # only what can be reached from where it was
+        for a, k in ways:
+            for push in (True, False) if was is None or not a else (True,):
+                new = fall(turned(turn(x * math.cos(k * math.pi / 4) + z * math.sin(k * math.pi / 4), a) @ start), push)
+                if new[0] < best[0] and new[3] < .5 * free[3]: best = new                     # a turn that doesn't help much only looks forced: then it hangs
+    pose.update(best[1]); return best[2]
+
+
+def chains_of(touch):
+    """[[first bone, ...], ...] of what may be turned."""
+    return [[a] + [b for b in touch.swinging if b != a and a in touch.above(b)] for a in touch.swinging if touch.parent[a] not in touch.swinging]
+
+
 def settle(arm, touch, hang=None):
     """Lets the swinging bones of the pose the skeleton is in hang and turns them out of the body, from the top down. hang: see `shares`.
     Returns {bone: degrees} of what the body pushed away."""
     import bpy
     from mathutils import Matrix
-    bpy.context.view_layer.update(); pose = {b.name: np.array(b.matrix) for b in arm.pose.bones}; low = shares(arm, hang); out = {}
-    for b in touch.swinging:
-        bone = arm.pose.bones[b]; up = touch.parent[b]; local = np.array(bone.matrix_basis); frame = pose[up] @ touch.back[up] @ touch.rest[b]; M = frame @ local
-        if b in low: M = M.copy(); root = pose['head'] @ touch.back['head'] if 'head' in pose else np.eye(4); M[:3, :3] = hanging(M[:3, :3], touch.rest[b][:3, :3], root[:3, :3], low[b])
-        new = touch.free(b, M, pose, True); pose[b] = new
-        a = math.degrees(between(new, M))
-        if a > .5: out[b] = round(a, 1)
-        if a > .05 or b in low: bone.rotation_mode = 'QUATERNION'; bone.rotation_quaternion = Matrix((np.linalg.inv(frame) @ new).tolist()).to_quaternion()
+    bpy.context.view_layer.update(); pose = {b.name: np.array(b.matrix) for b in arm.pose.bones}; low = shares(arm, hang); out, done = {}, []; root = pose['head'] @ touch.back['head'] if 'head' in pose else np.eye(4); local = {b: np.array(arm.pose.bones[b].matrix_basis) for b in touch.swinging}
+    def frame(b): return pose[touch.parent[b]] @ touch.back[touch.parent[b]] @ touch.rest[b]
+    def place(b):
+        M = frame(b) @ local[b]
+        if b in low: M[:3, :3] = hanging(M[:3, :3], touch.rest[b][:3, :3], root[:3, :3], low[b])
+        return M
+    for line in chains_of(touch):
+        at = touch.rest[line[0]][:3, 3]; away = drape(touch, line, pose, place, [q for p, q in done if np.linalg.norm(p - at) < BY]); done.append((at, away))
+        for b in line:
+            a = math.degrees(between(pose[b], place(b)))
+            if a > .5: out[b] = round(a, 1)
+            bone = arm.pose.bones[b]; bone.rotation_mode = 'QUATERNION'; bone.rotation_quaternion = Matrix((np.linalg.inv(frame(b)) @ pose[b]).tolist()).to_quaternion()
     bpy.context.view_layer.update(); return out

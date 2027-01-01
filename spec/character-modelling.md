@@ -26,14 +26,14 @@ User request (2027-01-01): besides drawing characters, a skill for modelling the
 14. **A clip is data** (key poses, ways between them, delays, swing), not recorded motion, so it survives a new build of the character. Blocking can be looked at before anything is interpolated.
 15. **A tutorial's ideas are taken, its text, pictures and character are not.** The source is named where the method is.
 16. **One table says how joints fold.** Roll of the bones, words of a pose and the check of the posed skeleton all read it, and the check measures the result, not the numbers of the pose, so it also covers handles and other people's files.
-17. **What swings has weight and meets a body, both simple.** Tubes measured per bone from skin and clothes give a distance; bones are turned out along it, never below the depth they have at rest, because close cloth is meant to be close. It is no cloth simulation, covers neither hair in hair nor hands, and is left out where it brings nothing.
+17. **Flow before cleanliness.** What swings has weight that comes late, a spring that knows nothing of the body, and last a small turn out of tubes measured per bone from skin and clothes. Each layer can be left out to see what it does. It is no cloth simulation, covers neither hair in hair nor hands, and is left out where it brings nothing.
 18. **Before and after share one camera.** `versus.py` takes it from the first file and measures the outline, so that a change of paint that moves the form is noticed.
 19. **Notes for what may be meant, errors for what can't be.** Sliding feet, jumps and open loops are notes; an impossible joint stops the clip.
 20. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
 
 ## Acceptance
 
-- `tests/character-modelling.test.mjs`, without Blender: a sound small figure passes; each deliberate defect is noticed by name; damaged files are refused. With numpy and scipy also: the distance to a body follows its clothes, a lock swings out of it and hangs, painters stay within their colours; hair blocks and turned parts are closed for every number of strands, the fold of the lid keeps its curve, clips and limits name only what the recipes make. With Blender also: joints fold one way only; sliding feet, jumps and open loops are named.
+- `tests/character-modelling.test.mjs`, without Blender: a sound small figure passes; each deliberate defect is noticed by name; damaged files are refused. With numpy and scipy also: the distance to a body follows its clothes, a lock swings out of it, flies with the head and then hangs, painters stay within their colours; hair blocks and turned parts are closed for every number of strands, the fold of the lid keeps its curve, clips and limits name only what the recipes make. With Blender also: joints fold one way only; sliding feet, jumps and open loops are named.
 - `example/try.sh`, with Blender: sheet to checked file, pictures and a clip. Run by hand and recorded in `docs/validation.md`; not registered with Augur, since the reviewing machine may not have the 1.3 GB environment.
 - A pass doesn't establish visual quality, engine compatibility or human acceptance.
 

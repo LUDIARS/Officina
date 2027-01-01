@@ -92,17 +92,20 @@ The person asked for further methods for hair, face, motion and for keeping hair
 
 - **Hair in layers** (`hair.layered`): adopted for both. Even bright stripes and the dotted row of lights on the side are gone; the back is no longer one tone. Outline changed in eight views each: 0.00 %.
 - **Mouth** (`soft_mouth`): adopted for the stargazer, clearly better than the thin even line. **Iris** (`wet_eye`): adopted there, but only seen close up. The courier keeps her own eyes and mouth.
-- **Weight and a body** (`hang`, `touch`), new crossings with the test poses, before and after:
+- **Weight and a body** (`hang`, `touch`), new crossings in the test poses, before and after:
 
   | | arms forward | step | bow and look | arms down | sit | arms up |
   |---|---|---|---|---|---|---|
-  | stargazer | 514 → 138 | 966 → 199 | 1,148 → 336 | 24 → 139 | 208 → 323 | 782 → 749 |
+  | stargazer | 514 → 115 | 966 → 169 | 1,148 → 381 | 24 → 128 | 208 → 312 | 782 → 715 |
 
-  In two poses there are more: front locks moved aside by 2 degrees cut the locks beside them, which nobody sees. In her clip, hair cut body and clothes 32,400 times in 21 frames without both, 9,100 with weight alone, 5,500 with both. Courier, braid and scarf: elbows 758 → 678, hands turned 122 → 0, step 237 → 141, bow 493 → 507.
-- **Didn't help:** `touch` on skirt bones. It changed nothing in the clip and made sitting worse (323 → 498), so the examples leave the skirt to `follow`. A front lock between chest and raised arm still lies 24 mm too deep. In the bow the long hair now hangs, but beside one arm it stands out like a wing.
-- **Eyes that jump** (`look`): the first try with 16 degrees showed only white; 8 to the side and 5 up is the most these eyes take. `breeze`: small, adopted.
+  In two poses there are more: front locks moved aside by 2 degrees cut the locks beside them, which nobody sees. Courier, braid and scarf in the clip: the scarf lies 85 → 33 mm too deep at the worst, the braid 41 → 32; one jump of 28 degrees in the braid at take-off stays as a note.
+- **The first version was sent back.** In the clip it cut less, but the person found the hair had moved better before, and was right: the tips came out by 16 to 27 degrees instead of 33 to 39. Left out one at a time: without the body 16 to 23, without the loss of speed at a hit 16 to 28, half as damped 17 to 25, wider limit 16 to 27, without weight 25 to 42. It was the weight. It now comes late, and the body is a layer of its own that the spring doesn't feel: 28 to 38 degrees. A second clip, a quick turn and then nothing, showed one more: the limit of the angle, 15 and then 26 degrees, now 36. There the tips come out by 32 to 34 degrees (before), 21 to 25 (first version), 29 to 35 (now), and rest after 1.6, 1.2 and 2.6 seconds. The price: cuts of hair with body and clothes, in 21 frames of the scene 31,800 → 5,500 → 8,400, in 15 frames of the turn 6,900 → 4,100 → 4,600.
+- **A wing in the bow.** Pushed out bone by bone, the hair beside one arm stood off stiffly. Chains are now laid as a whole, where they lie least deep and bend least, and may sink a little into a shoulder. In a straight bow the wing is gone. In the test pose, where she also looks to the side, the hair that hangs over that shoulder still comes past the arm, in a smoother line than before; crossings 336 → 381. Pulling it in to the trunk was tried: the outline is calm then, but the hair goes through the shoulder, 2,839 crossings. Left out.
+- **Didn't help:** `touch` on skirt bones. It changed nothing in the clip and made sitting worse, so the examples leave the skirt to `follow`. A front lock between chest and raised arm still lies about 30 mm too deep, and one of its strands looks out behind the arm.
+- A walk of eight steps and a slow bow were made to look at the hair (not in the repository). They showed that hair stood out behind a calm walk, that knees turned when a figure walks away from its starting place, and that the note about sliding feet took a foot that lifts off for one that slides. All three corrected.
+- **Eyes that jump** (`look`): the first try with 16 degrees showed only white; 6 to the side and 5 up is the most these eyes take. `breeze`: small, adopted at first, left out again since the longer swing says enough.
 - **Measured motion:** the new notes found feet that slid while they stood, 12 to 53 mm in the stargazer's clip and 15 to 25 mm in the courier's, which had been looked at many times. Both corrected, none left.
-- `example/try.sh` with both: 3 minutes 6 seconds, both files sound, no joint outside its limits in any pose or frame. `tests/character-modelling.test.mjs`: 45 cases, 4 of them with numpy or Blender.
+- `example/try.sh` with both: about 3 minutes, both files sound, no joint outside its limits in any pose or frame. `tests/character-modelling.test.mjs`: 46 cases, 5 of them with numpy or Blender.
 
 Not tested: an engine's colliders, chains of more than three bones, realistic faces and hair, very curly or very short hair.
 

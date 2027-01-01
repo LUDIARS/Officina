@@ -53,7 +53,8 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `touch` | |
 |---|---|
 | `Tube(at, along, P)` | a closed form around a line, measured from points. `.distance(P)` gives distances and the ways out |
-| `measure(arm, meshes, first)`, then `settle(arm, touch, hang)` | tubes of a body in Blender; lets the chains of a pose hang and turns them out |
+| `measure(arm, meshes, first)`, then `settle(arm, touch, hang)` | tubes of a body in Blender; lets the chains of a pose hang and lays them around it |
+| `hanging(...)`, `drape(...)` | how a bone hangs by its weight; where a whole chain lies least deep and bends least |
 
 | `atlas` | |
 |---|---|

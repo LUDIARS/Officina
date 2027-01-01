@@ -277,3 +277,19 @@ test('a foot that slides, a joint that jumps and an open loop are named, and so 
   assert.deepEqual(o.still, []); assert.equal(o.slides.length, 2); assert.match(o.slides[0], /leftFoot slides 50 mm while it stands, frames 0 to 20/); assert.equal(o.jumps.length, 1); assert.match(o.jumps[0], /leftLowerArm jumps by 60 degrees between frames 9 and 10/); assert.ok(o.seam.some((t) => /the loop has a seam/.test(t)), o.seam.join());
   const say = [/out of sight/, /end where they began/, /whole waves/, /has to be in swing too/]; say.forEach((e, i) => assert.match(o.wrong[i].join(), e)); assert.deepEqual(o.wrong[4], []);
 });
+
+const FLOWS = BENDS.slice(0, BENDS.indexOf('def found(')).replace('    return blend.armature(r)', "    r.chain(['hair1', 'hair2', 'hair3'], 'head', [(0, .11, 1.2), (0, .11, 1.05), (0, .11, .9), (0, .11, .75)]); return blend.armature(r)") + `
+def tips(**k):
+    a = sticks(40); s = bpy.context.scene; h = a.pose.bones['head']; h.rotation_mode = 'QUATERNION'
+    for f, d in ((0, 0), (6, 0), (14, -25), (100, -25)):                                   # she looks up quickly and stays so
+        h.rotation_quaternion = a.data.bones['head'].matrix_local.to_quaternion().inverted() @ Quaternion((1, 0, 0), math.radians(d)) @ a.data.bones['head'].matrix_local.to_quaternion(); h.keyframe_insert('rotation_quaternion', frame=f)
+    motion.swing(a, dict(name='x', fps=24, frames=100, keys=[], swing={'hair1': (.07, .22, 30)}, **k), s); out = []
+    for f in range(101):
+        s.frame_set(f); d = a.pose.bones['hair3'].tail - a.pose.bones['hair1'].head; out.append(math.degrees(math.atan2(-d.y, -d.z)))
+    return out
+heavy, light = tips(hang={'hair1': (.9, 1.2)}), tips(); print(json.dumps(dict(peak=[max(map(abs, v)) for v in (heavy, light)], end=[abs(v[-1]) for v in (heavy, light)], half=next(f for f in range(100) if f > 20 and abs(heavy[f]) < .5 * max(map(abs, heavy)))))); blend.leave(0)
+`;
+test('weight comes late: hair first flies with the head, then sinks', { skip: BPY ? false : 'bpy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', FLOWS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  assert.ok(o.peak[0] > 22 && o.peak[0] > .55 * o.peak[1], `weight takes the swing away: ${o.peak}`); assert.ok(o.end[1] > 20, `without weight it goes along for good: ${o.end}`); assert.ok(o.end[0] < 8, `it doesn't sink: ${o.end}`); assert.ok(o.half > 24, `it sinks at once: frame ${o.half}`);
+});

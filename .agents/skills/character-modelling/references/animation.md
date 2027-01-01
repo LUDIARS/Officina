@@ -19,7 +19,7 @@ Without `--blocking` it writes `clip.glb`, `clip.blend` with the keys on the han
 6. **Nothing arrives together.** `late`: head after chest, forearm after upper arm, hand last, one to four frames each. When she looks at something, the eyes and the head go first instead (`-1`).
 7. **Face:** blink when the head turns and before a mood changes; never for longer than 4 frames shut. The expression starts a little before the body.
 8. **Eyes jump.** `look` moves both eyes in about a twelfth of a second and holds them there; eyes that glide look glassy. They go first, the head follows two to six frames later and the eyes come partly back while it turns. Hide a large jump under a blink. Big anime irises stand still at 8 degrees to a side and 5 up; more shows too much white.
-9. **What swings, last.** `swing` lets hair, scarf and hem lag and come to rest later, `follow` keeps the legs out of the cloth, [`hang` and `touch`](#hair-that-hangs-and-doesnt-go-through-her) give it weight and keep it out of the body. Limit the angle (third number): 15 degrees for long hair in a calm scene, 25 to 50 for a jump. It is a light weight on a spring per bone, not a cloth simulation; for a game the engine's physics takes over, and the clip should be exported without `swing`.
+9. **What swings, last.** `swing` lets hair, scarf and hem lag and come to rest later, `follow` keeps the legs out of the cloth, [`hang` and `touch`](#hair-that-hangs-and-doesnt-go-through-her) give it weight and keep it out of the body. Limit the angle (third number): about 36 degrees for long hair, up to 50 for a jump. It is a light weight on a spring per bone, not a cloth simulation; for a game the engine's physics takes over, and the clip should be exported without `swing`.
 
 ## The file
 
@@ -31,8 +31,8 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
     late={'head': 2},                                                      # bone: frames
     faces={'blink': [(0, 0), (10, 0), (12, 1), (15, 0), (48, 0)]},         # expression: [(frame, 0 to 1)], on top of the poses' own
     follow={'leftSkirtFront1': ['leftUpperLeg', .95, 'forward']},          # as in character.json
-    swing={'hairBack1': (.12, .36, 15)},                                   # first bone of a chain: stiff, damped, most degrees
-    hang={'hairBack1': .8}, touch=['hairBack1'],                           # weight, and out of the body. touch=True takes all that swings
+    swing={'hairBack1': (.07, .24, 36)},                                   # first bone of a chain: stiff, damped, most degrees
+    hang={'hairBack1': (.8, 1.7)}, touch=['hairBack1'],                    # weight that comes in 1.7 seconds, and out of the body. touch=True takes all that swings
     breeze={'hairBack1': (5, 2)},                                          # degrees at the tip, whole waves in the clip
     look=[(0, (0, 0)), (12, (6, 4)), (40, (0, 0))])                        # (frame, (left, up)): where the eyes jump to
 ```
@@ -41,14 +41,23 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 
 ## Hair that hangs and doesn't go through her
 
-A spring alone makes hair stand off stiffly behind a bent head and run through back and arms. Two things are missing, and both are wanted in test poses too, so they can stand in `character.json` as well:
+What people like in long hair is the **flow**: she turns, the tips fly out, and they come back when she already stands still. Judge that first, in motion. A count of cuts never justifies hair that sticks to the back. Three layers, each with its own job:
 
-- **Weight, `hang`** (0 to 1 per chain): how far a chain goes back to hanging as it does at rest when the head tips. .8 for long hair, .5 for short or stiff hair. The first bone gets half, since the scalp holds it. This does most of the work.
-- **A body, `touch`**: every bone of the body carries a tube, measured from skin and clothes together, that gives the distance to any point and the way out (`charkit/touch.py`). A swinging bone is turned about its head until none of its vertices lies deeper than `touch` metres (4 mm) or than it lay at rest. What ran into the body stops there, what runs along it goes on.
+1. **Weight, `hang`**: `.8`, or `(.8, 1.7)` with the seconds it takes. Without it hair goes along with a tipped head for good and stands off behind a bow. With weight that acts **at once** the swing is gone: in the stargazer's clip the middle tip came out by 33 degrees without weight and by 16 with it. So it comes late: the tip of the head goes into the hair at once and sinks out of it again, slower towards the ends. .8 for long hair, .5 for short or stiff hair. With `touch` the chain also looks for a place beside an arm or on a shoulder, where it lies least deep and bends least; hair may sink a little into a shoulder, or it stands off like a wing.
+2. **The spring, `swing`**, runs after that place and knows nothing of the body. Long and flowing: `(.07, .24, 36)`. Tight: `(.12, .36, 15)`. Softer than .05 and the hair swims. Only a third of a walk is felt as wind, or hair stands out behind a stroll.
+3. **A body, `touch`**: every bone of the body carries a tube, measured from skin and clothes together, that gives the distance to any point and the way out (`charkit/touch.py`). Where a swinging bone lies more than 8 mm deep it is turned out, by 32 degrees at most, evened out over some frames. The spring isn't told, so nothing is damped.
 
-`animate.py` prints how deep each chain would have been and how deep it still is. In the stargazer's clip hair cut the body 32400 times in 21 frames without both, 9100 times with weight alone and 5500 times with both.
+Which of them takes the swing away? Leave one out at a time and compare the largest angle of the tips and the time until they rest. In the example it was the weight, then, in a quick turn, the limit of the angle; the body, the damping and the stiffness changed it by 1 to 7 degrees. Measure with a clip that turns and then stays: a moving scene hides how long hair goes on.
 
-What it can't do: a front lock between chest and a raised arm has nowhere to go and stays in (24 mm in that clip); hair goes through other hair; hands and the floor are not there; a surface is never bent, only bones are turned. **On skirts it brought nothing** in these clips: `follow` already carries the cloth, and when she sits it pushed the skirt up into her hands. Leave skirt bones out of `touch` unless a picture shows legs through the cloth. An engine has its own colliders; export without `swing` for it.
+| Left, middle and right tips | Scene: come out by | Scene: hair cuts body and clothes | Turn and stay: come out by | Tips at rest after |
+|---|---|---|---|---|
+| spring only | 37, 33, 39 degrees | 31800 | 33, 32, 34 degrees | 1.6 s |
+| weight at once, limit 15 | 27, 16, 18 | 5500 | 23, 21, 25 | 1.2 s |
+| as it is now | 38, 28, 32 | 8400 | 35, 29, 33 | 2.6 s |
+
+`hang` and `touch` also stand in `character.json`, for the test poses; there nothing flies.
+
+What it can't do: a front lock between chest and a raised arm has nowhere to go and stays in (about 30 mm), and a strand of it may look out behind the arm; in a bow with the head turned, hair that hangs over one shoulder comes past the arm; hair goes through other hair; hands and the floor are not there; a surface is never bent, only bones are turned. **On skirts it brought nothing** in these clips: `follow` already carries the cloth, and when she sits it pushed the skirt up into her hands. Leave skirt bones out of `touch` unless a picture shows legs through the cloth. An engine has its own colliders; export without `swing` for it.
 
 `breeze` is a light wind: zero at the root, growing to the tip, the same wave for all with a small delay, and whole waves so that the loop closes. 3 to 6 degrees; more is a storm.
 
@@ -65,7 +74,7 @@ What it can't do: a front lock between chest and a raised arm has nowhere to go 
 | `side`, `turn` | trunk, head; `side` also for a hand | to her left; for a hand towards the thumb |
 | `forward` | upper arm | level to the front |
 
-`hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides. To lift a heel by `a` degrees with the ball staying where it is, the ankle has to go along: forward by `l(1 - cos a) + h sin a`, up by `l sin a + h(cos a - 1)`, where the ankle lies `l` behind and `h` above the ball. For the stargazer (.072, .065) and 24 degrees that is 33 mm forward and 24 mm up.
+`hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides. To lift a heel by `a` degrees with the ball staying where it is, the ankle has to go along: forward by `l(1 - cos a) + h sin a`, up by `l sin a + h(cos a - 1)`, where the ankle lies `l` behind and `h` above the ball. For the stargazer (.084, .065) and 24 degrees that is 34 mm forward and 29 mm up.
 
 **An elbow is a hinge.** It can't go up, out or across by itself: the upper arm has to turn first. This is the mistake that is easiest to make and hardest to see in a small picture.
 

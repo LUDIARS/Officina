@@ -28,4 +28,4 @@ CLIP = dict(name='letter for you', fps=24, frames=66, loop=True, keys=[
     late={'chest': 1, 'neck': 1, 'head': 2, 'leftLowerArm': 1, 'rightLowerArm': 1, 'leftHand': 2, 'rightHand': 2}, faces={'blink': [(0, 0), (6, 0), (9, .6), (12, .6), (14, 0), (58, 0), (60, 1), (63, 0), (66, 0)]},
     follow={f'{s}Coat{k}': [s + 'UpperLeg', v, w] for s in ('left', 'right') for k, v, w in (('Front', .9, 'forward'), ('Side', .5, 'both'), ('Back', .6, 'back'))},
     swing={**{s + b: (.30, .42, 26) for s in ('left', 'right') for b in ('CoatFront', 'CoatSide', 'CoatBack')}, 'leftHair': (.26, .40, 24), 'rightHair': (.26, .40, 24), 'hairBack': (.26, .40, 24), 'hairSide1': (.16, .28, 48), 'scarfTail1': (.14, .26, 55), 'bag': (.20, .30, 30)},
-    hang={'hairSide1': .5, 'scarfTail1': .5}, touch=['hairSide1', 'scarfTail1'], look=[(0, (0, 0)), (11, (0, 5)), (26, (0, 0)), (66, (0, 0))])
+    hang={'hairSide1': (.5, 1.2), 'scarfTail1': (.5, 1.2)}, touch=['hairSide1', 'scarfTail1'], look=[(0, (0, 0)), (11, (0, 5)), (26, (0, 0)), (66, (0, 0))])
