@@ -155,6 +155,11 @@ test('hair: a lock that is combed to a tie can be chosen, changed and taken away
     const item = (k) => P.GROUPS.find((x) => x.id === 'lock')?.items.find((i) => i.k === k) || P.item('lock.x', k); assert.ok(P.shown(m, g, item('wide')) && !P.shown(m, g, item('len')), style);
     assert.equal(b.build(set(m, g, 'off', true, l)).locks.length, n - 1, style); const [add, v] = P.another(m, l); assert.equal(b.build(clean({ ...m, [add]: v })).locks.length, n + 1, style); const w = b.build(set(m, g, 'wide', 1.5, l)); assert.notEqual(vertex(w), vertex(r)); sound(w, style); }
 });
+test('hair: what shows between locks of tied hair is outer hair, and curls turn together', () => {
+  for (const f of ['stargazer.json', 'courier.json']) { const m = clean(read(f)); for (const style of ['pony', 'twin', 'sidetail', 'buns', 'braids', 'ponyLow', 'rolls']) assert.ok(!b.build(set(m, 'hair', 'style', style)).pieces.some((p) => p.name === 'hairInner'), `${f} ${style}`); // the dark inside is a piece of its own
+    const c = set(m, 'hair', 'style', 'curly'), rear = (r) => r.locks.filter((l) => l.area === 'rear'), H = b.build(c).head.H, A = rear(b.build(c)).map((l) => l.mid), B = rear(b.build(set(c, 'hair', 'wave', 0))).map((l) => l.mid), d = A.map((p, i) => Math.hypot(p[0] - B[i][0], p[2] - B[i][2]) / H); assert.ok(Math.max(...d) > .03, `${f} ${d}`);
+    for (let i = 1; i < d.length; i++) assert.ok(Math.abs(d[i] - d[i - 1]) < .06, `${f} ${i} ${d}`); }
+});
 test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });
