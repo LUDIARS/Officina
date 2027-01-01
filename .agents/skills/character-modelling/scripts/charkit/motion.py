@@ -140,18 +140,22 @@ def swing(arm, clip, scene, meshes=()):
         scene.frame_set(f); poses.append({b.name: b.matrix.copy() for b in arm.pose.bones})
     still = resting(arm, clip, S, poses, solid); fly = flying(arm, clip, S, poses)
     def under(now, P, b): up = arm.data.bones[b].parent.name; return (now.get(up) or P[up]) @ rest[up].inverted() @ rest[b]
+    beside = {b: [] for line, _ in S for b in line}; held = [line for line, _ in S if line[0] in clip.get('hang', {})]
+    for a in held:
+        for c in held:
+            if a is not c and len(a) == len(c) and (rest[a[0]].translation - rest[c[0]].translation).length < touch.BY: [beside[x].append(y) for x, y in zip(a, c)]
     for r in range(3 if loop else 1):
         last = r == (2 if loop else 0)
         for f in range(n + 1 if last else n):
-            P, now = poses[f], {}; along = (P['hips'].to_translation() - poses[f - 1]['hips'].to_translation()) * (1 - AIR) if f and 'hips' in P else Vector()
+            P, now, went = poses[f], {}, {}; along = (P['hips'].to_translation() - poses[f - 1]['hips'].to_translation()) * (1 - AIR) if f and 'hips' in P else Vector()
             for line, (stiff, damped, most) in S:
                 for b in line:
                     head = under(now, P, b).to_translation(); q = fly[f][b] @ still[f][b] if line[0] in clip.get('hang', {}) else led(arm, rest, P, clip, b, f) @ under(now, P, b).to_quaternion(); L = arm.data.bones[b].length
                     aim = head + q @ Vector((0, L, 0)); pos, vel = state.get(b, (aim.copy(), Vector()))
                     vel = along + (vel - along + (aim - pos) * stiff) * (1 - damped * .5); pos = pos + vel; d = (pos - head).normalized(); a = (aim - head).normalized(); angle = a.angle(d, 0.); limit = math.radians(most)
                     if angle > limit: d = a.slerp(d, limit / angle); vel *= .5
-                    pos = head + d * L; state[b] = (pos, vel); now[b] = Matrix.LocRotScale(head, a.rotation_difference(d) @ q, None)
-            if last: runs.append(now)
+                    pos = head + d * L; state[b] = (pos, vel); went[b] = (aim, pos, a.rotation_difference(d)); now[b] = Matrix.LocRotScale(head, a.rotation_difference(d) @ q, None)
+            if last: runs.append(facing_back(now, went, beside))
     if solid: runs, depth = clear_of(arm, clip, S, poses, runs, solid, rest, under)
     for f, now in enumerate(runs):
         for b in now: out.setdefault(b, []).append((f, under(now, poses[f], b).to_quaternion().inverted() @ now[b].to_quaternion()))
@@ -160,6 +164,20 @@ def swing(arm, clip, scene, meshes=()):
         for f, q in line:
             q = -q if old and old.dot(q) < 0 else q; old = q; bone.rotation_quaternion = q; bone.keyframe_insert('rotation_quaternion', frame=f)
     return sorted(out), depth
+
+
+def facing_back(now, went, beside):
+    """A lock turns with the row of hair it belongs to. When the head turns quickly, the tips stay behind and the whole row still stands across the old
+    direction, while the bones already face the new one: every strand would stand edgewise in the row and be pressed through itself, inside out.
+    So each bone is turned about its own line until its neighbours are again where they are at rest, seen from it."""
+    for b, others in beside.items():
+        if b not in went: continue
+        aim, pos, lean = went[b]; d = (pos - now[b].to_translation()).normalized(); x = y = 0.
+        for o in others:
+            was, has = (v - d * v.dot(d) for v in (lean @ (went[o][0] - aim), went[o][1] - pos))
+            if was.length > .01 and has.length > .01: y += was.normalized().cross(has.normalized()).dot(d); x += was.normalized().dot(has.normalized())
+        if x or y: q = Quaternion(d, math.atan2(y, x)); now[b] = Matrix.LocRotScale(now[b].to_translation(), q @ now[b].to_quaternion(), None)
+    return now
 
 
 def evened(line, loop, width):

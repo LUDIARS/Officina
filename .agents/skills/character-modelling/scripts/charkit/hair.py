@@ -13,6 +13,10 @@ class Guide:
         self.h, self.puff, self.hang, self.flare, self.part = head, puff, hang, flare, part
         self.back, self.front = (curve(t) if t else None for t in (back, front)); self.start = [max(z for z, _ in t) if t else 0 for t in (back, front)]
 
+    def falls(self, path):
+        """Whether a strand with these control points falls to the front: where its lower half lies decides for all of it."""
+        a = np.array([p[0] for p in path[len(path) // 2:]], float); return bool(np.median(np.abs((a + 180) % 360 - 180)) <= self.part)
+
     def run(self, z):
         """Height -> way along the hair from eye height, upwards positive. Equal steps of it are equal lengths of hair, also over the crown."""
         s = self.h.s; h = s['crown_z'] + self.puff - s['eye_z']; d = np.asarray(z, float) - s['eye_z']
@@ -22,7 +26,9 @@ class Guide:
         s = self.h.s; h = s['crown_z'] + self.puff - s['eye_z']
         return s['eye_z'] + np.where(np.asarray(run) > 0, h * np.sin(np.minimum(np.pi / 2, np.maximum(run, 0) / h)), run)
 
-    def at(self, deg, z, lift=0.):
+    def at(self, deg, z, lift=0., ahead=None):
+        """ahead: True falls over the breast, False down the back, None: each place by its own angle, which is right for a surface around the head. A strand
+        stays on one side of the shoulder from root to tip, or it runs straight across the shoulder from front to back."""
         deg, z, lift = np.broadcast_arrays(np.asarray(deg, float), np.asarray(z, float), np.asarray(lift, float)); s = self.h.s; ez = s['eye_z']
         top = s['crown_z'] + self.puff; r = np.arcsin(np.clip((z - ez) / (top - ez), 0, 1)) * 2 / np.pi
         mid = np.array([0, s['middle'], ez]); grow = 1 + self.puff / s['half']
@@ -30,7 +36,7 @@ class Guide:
         below = np.maximum(0, ez - z); k = np.where(below > 0, self.hang + self.flare * below, 1); d[..., 0] *= k; d[..., 1] *= k
         out = unit(d * [1, 1, .9]); out[..., 2] = np.where(below > 0, 0, out[..., 2]); out = unit(out)
         q = mid + d; q[..., 2] = np.where(below > 0, z, q[..., 2])
-        q = q + out * lift[..., None]; ahead = np.abs((deg + 180) % 360 - 180) <= self.part; soft = lambda a, b: np.logaddexp(a / .01, b / .01) * .01
+        q = q + out * lift[..., None]; ahead = np.abs((deg + 180) % 360 - 180) <= self.part if ahead is None else np.full(deg.shape, bool(ahead)); soft = lambda a, b: np.logaddexp(a / .01, b / .01) * .01
         for on, table, top, s in ((~ahead, self.back, self.start[0], 1), (ahead, self.front, self.start[1], -1)):
             if table is None:
                 continue
@@ -40,12 +46,13 @@ class Guide:
         return q, out
 
 
-def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False):
+def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False, ahead=None):
     """One lock. path: control points (degrees, height, lift) from root to tip. width, thick: tables over 0..1, half sizes in metres.
     The section is a lens with six corners, bent around the head by `hollow`. The tip closes in a point, or is cut off if blunt
-    (then pass sharp=rim(net) to the part). Returns the net and its centre line."""
+    (then pass sharp=rim(net) to the part). ahead: falls over the breast or down the back, see `Guide.falls`. Returns the net and its centre line."""
+    ahead = guide.falls(path) if ahead is None else ahead
     way = lambda t: curve([(i / (len(path) - 1), a, float(guide.run(z)), k) for i, (a, z, k) in enumerate(path)])(t)
-    spot = lambda t: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2]))(way(t))
+    spot = lambda t: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2], ahead))(way(t))
     fine = np.linspace(0, 1, 120); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spot(fine)[0], axis=0), axis=1))]
     t = np.linspace(0, 1, rows); C, N = spot(np.interp(t, d / d[-1], fine))                   # rows at equal distances along the lock
     T = unit(np.gradient(C, axis=0)); S = unit(np.cross(N, T)); N = unit(np.cross(T, S))
@@ -57,17 +64,18 @@ def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False):
     return net, C
 
 
-def block(guide, strands, width, thick, rows=12, split=.55, hollow=.35, mark=0.):
+def block(guide, strands, width, thick, rows=12, split=.55, hollow=.35, mark=0., ahead=None):
     """Several strands in one piece: joined from the root to `split`, free from there to their tips. First think of every strand as a bent,
     tapering tube that follows the flow from the crown; this joins neighbours, so that no lines and holes show where they would overlap.
     strands: list of (path, share of the width) from one side to the other, paths as for `lock`. width, thick: tables over 0..1.
+    ahead: all strands fall over the breast (True) or down the back (False). None: each on the side where its lower half lies.
     The painter's second number counts on across the block: strand i lies between 2i - 1 and 2i + 1. Returns the net and the centre lines."""
     k = len(strands); t = np.linspace(0, 1, rows); cut = int(np.clip(round(split * (rows - 1)), 1, rows - 2)); fine = np.linspace(0, 1, 120); Q = []
     for path, wide in strands:
-        way = curve([(i / (len(path) - 1), a, float(guide.run(z)), b) for i, (a, z, b) in enumerate(path)]); spot = lambda u: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2]))(way(u))
+        way = curve([(i / (len(path) - 1), a, float(guide.run(z)), b) for i, (a, z, b) in enumerate(path)]); on = guide.falls(path) if ahead is None else ahead; spot = lambda u: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2], on))(way(u))
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spot(fine)[0], axis=0), axis=1))]; C, N = spot(np.interp(t, d / d[-1], fine)); T = unit(np.gradient(C, axis=0)); S = unit(np.cross(N, T)); Q.append((C, S, unit(np.cross(T, S)), T, curve(width)(t) * wide, curve(thick)(t)))
     if k > 1 and (Q[1][0][0] - Q[0][0][0]) @ Q[0][1][0] < 0 and (Q[1][0][cut] - Q[0][0][cut]) @ Q[0][1][cut] < 0:
-        return block(guide, strands[::-1], width, thick, rows, split, hollow, mark)
+        return block(guide, strands[::-1], width, thick, rows, split, hollow, mark, ahead)
     def at(i, r, x, y):
         C, S, N, _, w, h = Q[i]; return C[r] + S[r] * w[r] * x + N[r] * (h[r] * y - hollow * w[r] * x * x)
     def seam(i, r, y):                                                          # between strand i and i + 1, a little lower than the backs of both

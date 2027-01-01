@@ -293,3 +293,21 @@ test('weight comes late: hair first flies with the head, then sinks', { skip: BP
   const r = spawnSync(PYTHON, ['-I', '-c', FLOWS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
   assert.ok(o.peak[0] > 22 && o.peak[0] > .55 * o.peak[1], `weight takes the swing away: ${o.peak}`); assert.ok(o.end[1] > 20, `without weight it goes along for good: ${o.end}`); assert.ok(o.end[0] < 8, `it doesn't sink: ${o.end}`); assert.ok(o.half > 24, `it sinks at once: frame ${o.half}`);
 });
+
+const ROWS = FLOWS.slice(0, FLOWS.indexOf('def tips(')) + `
+import numpy as np
+from mathutils import Matrix
+from charkit.hair import Guide, lock
+from charkit.head import Head
+g = Guide(Head(), flare=.9, back=[(1.245, -.02), (1.18, .084), (1.07, .104), (.95, .10)], front=[(1.24, .05), (1.20, -.04), (1.10, -.094), (1.0, -.09)])
+path = [(40, 1.45, .004), (76, 1.33, .01), (77, 1.22, .01), (68, 1.12, .01), (66, 1.03, .01)]; _, C = lock(g, path, [(0, .01), (1, .002)], [(0, .008), (1, .001)], rows=15); step = np.diff(C, axis=0)
+flat = float((np.hypot(step[:, 0], step[:, 1]) / np.maximum(-step[:, 2], 1e-6))[3:].max())          # way sideways for each bit of way down
+# three locks in a row; the head has turned by 60 degrees, the tips are still where they were
+from mathutils import Vector as V; aims = {b: V((x, 0, -1)) for b, x in (('l', .1), ('m', 0), ('r', -.1))}; turn = Quaternion((0, 0, 1), math.radians(60)); now = {b: Matrix.LocRotScale(turn @ V((p.x, 0, 0)), turn, None) for b, p in aims.items()}
+went = {b: (turn @ p, p.copy(), Quaternion()) for b, p in aims.items()}; out = motion.facing_back(now, went, {'l': ['m'], 'm': ['l', 'r'], 'r': ['m']}); x = out['m'].to_quaternion() @ V((1, 0, 0))
+print(json.dumps(dict(flat=flat, row=math.degrees(math.atan2(x.y, x.x)), turned=abs((out['m'].to_translation() - now['m'].to_translation()).length)))); blend.leave(0)
+`;
+test('a strand keeps to one side of the shoulder, and locks turn with their row', { skip: BPY ? false : 'bpy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', ROWS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  assert.ok(o.flat < 2.5, `a strand runs straight across the shoulder: ${o.flat}`); assert.ok(Math.abs(o.row) < 12, `the lock stands edgewise in its row: ${o.row} degrees`); assert.ok(o.turned < 1e-6);
+});

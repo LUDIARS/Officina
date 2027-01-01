@@ -43,9 +43,11 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 
 What people like in long hair is the **flow**: she turns, the tips fly out, and they come back when she already stands still. Judge that first, in motion. A count of cuts never justifies hair that sticks to the back. Three layers, each with its own job:
 
-1. **Weight, `hang`**: `.8`, or `(.8, 1.7)` with the seconds it takes. Without it hair goes along with a tipped head for good and stands off behind a bow. With weight that acts **at once** the swing is gone: in the stargazer's clip the middle tip came out by 33 degrees without weight and by 16 with it. So it comes late: the tip of the head goes into the hair at once and sinks out of it again, slower towards the ends. .8 for long hair, .5 for short or stiff hair. With `touch` the chain also looks for a place beside an arm or on a shoulder, where it lies least deep and bends least; hair may sink a little into a shoulder, or it stands off like a wing.
+1. **Weight, `hang`**: `.8`, or `(.8, 1.7)` with the seconds it takes. Without it hair goes along with a tipped head for good and stands off behind a bow. With weight that acts **at once** the swing is gone: in the stargazer's clip the middle tip came out by 33 degrees without weight and by 16 with it. So it comes late: the tip of the head goes into the hair at once and sinks out of it again, slower towards the ends. .8 for long hair, .5 for short or stiff hair. With `touch` the chain also looks for a place beside an arm or on a shoulder, where it lies least deep and bends least; hair may sink a little into a shoulder, or it stands off like a wing. When she leans **and** turns her head, hair of the back stays half on the back instead of falling over one shoulder.
 2. **The spring, `swing`**, runs after that place and knows nothing of the body. Long and flowing: `(.07, .24, 36)`. Tight: `(.12, .36, 15)`. Softer than .05 and the hair swims. Only a third of a walk is felt as wind, or hair stands out behind a stroll.
 3. **A body, `touch`**: every bone of the body carries a tube, measured from skin and clothes together, that gives the distance to any point and the way out (`charkit/touch.py`). Where a swinging bone lies more than 8 mm deep it is turned out, by 32 degrees at most, evened out over some frames. The spring isn't told, so nothing is damped.
+
+**Dark patches inside the hair in a quick turn** are no shadow. The tips stay behind, so the row of locks still stands across the old direction, while every bone already faces the new one; strands stand edgewise, get pressed through themselves and show the inside of the drawn line. Chains with `hang` that hang side by side and have the same number of bones therefore turn about their own line with the row. Test: switch the line off; if the hole has the colour of hair then, strands are inside out.
 
 Which of them takes the swing away? Leave one out at a time and compare the largest angle of the tips and the time until they rest. In the example it was the weight, then, in a quick turn, the limit of the angle; the body, the damping and the stiffness changed it by 1 to 7 degrees. Measure with a clip that turns and then stays: a moving scene hides how long hair goes on.
 
@@ -53,11 +55,11 @@ Which of them takes the swing away? Leave one out at a time and compare the larg
 |---|---|---|---|---|
 | spring only | 37, 33, 39 degrees | 31800 | 33, 32, 34 degrees | 1.6 s |
 | weight at once, limit 15 | 27, 16, 18 | 5500 | 23, 21, 25 | 1.2 s |
-| as it is now | 38, 28, 32 | 8400 | 35, 29, 33 | 2.6 s |
+| as it is now | 39, 28, 31 | 5000 | 34, 29, 34 | 2.6 s |
 
 `hang` and `touch` also stand in `character.json`, for the test poses; there nothing flies.
 
-What it can't do: a front lock between chest and a raised arm has nowhere to go and stays in (about 30 mm), and a strand of it may look out behind the arm; in a bow with the head turned, hair that hangs over one shoulder comes past the arm; hair goes through other hair; hands and the floor are not there; a surface is never bent, only bones are turned. **On skirts it brought nothing** in these clips: `follow` already carries the cloth, and when she sits it pushed the skirt up into her hands. Leave skirt bones out of `touch` unless a picture shows legs through the cloth. An engine has its own colliders; export without `swing` for it.
+What it can't do: a front lock between chest and a raised arm has nowhere to go and stays in a little (about 10 mm); hair goes through other hair; hands and the floor are not there; a surface is never bent, only bones are turned. **On skirts it brought nothing** in these clips: `follow` already carries the cloth, and when she sits it pushed the skirt up into her hands. Leave skirt bones out of `touch` unless a picture shows legs through the cloth. An engine has its own colliders; export without `swing` for it.
 
 `breeze` is a light wind: zero at the root, growing to the tip, the same wave for all with a small delay, and whole waves so that the loop closes. 3 to 6 degrees; more is a storm.
 
