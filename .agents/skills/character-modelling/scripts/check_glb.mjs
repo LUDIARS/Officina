@@ -127,7 +127,7 @@ export function check(bytes, want = {}) {
       const face = [0, 0, 0]; let against = 0;
       for (let e = 0; e < I.length; e += 3) { const [a, b, c] = [at(I[e]), at(I[e + 1]), at(I[e + 2])], u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]); const f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
         if (Math.hypot(...f) < 1e-12) count.flat++; else if (N && [0, 1, 2].reduce((s, c) => s + f[c] * (face[c] = [0, 1, 2].reduce((q, k) => q + M[c + 4 * k] * (N[I[e] * 3 + k] + N[I[e + 1] * 3 + k] + N[I[e + 2] * 3 + k]), 0)), 0) < 0) against++; }
-      if (against > I.length / 6) bad(`mesh "${n.name}", material "${g.materials?.[p.material]?.name ?? '-'}": ${against} of ${I.length / 3} triangles are turned inside out`);
+      if (against > I.length / 6) (g.materials?.[p.material]?.doubleSided ? (t) => notes.push(`${t}; it is seen from both sides, so that may be meant`) : bad)(`mesh "${n.name}", material "${g.materials?.[p.material]?.name ?? '-'}": ${against} of ${I.length / 3} triangles are turned inside out`);
       const rim = borders(P, I); open += rim.open; count.turned += rim.turned;
       if (p.attributes.TEXCOORD_0 !== undefined) { const U = accessor(p.attributes.TEXCOORD_0); finite(U); for (const v of U) if (v < -.001 || v > 1.001) { count.uv++; } } else if (g.materials?.[p.material]?.pbrMetallicRoughness?.baseColorTexture) bad(`mesh "${n.name}" has a texture but no texture coordinates`);
       if (p.attributes.JOINTS_1 !== undefined) bad(`mesh "${n.name}": more than four bones per vertex`);

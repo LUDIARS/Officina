@@ -59,3 +59,12 @@ Run in one hosted Linux container (4 cores, no GPU, no display) with Blender 4.3
 Known faults of the examples: both faces are plain anime faces of the same family; hair goes into raised sleeves and, in a deep bow, into the back, which is left to physics; cloth has few folds; seen from the side the inner corner of the eye shows a broad rim; fingers have no nails.
 
 Not tested: any game engine and its import of the expressions, physics, VRM files and the change to a T pose, a sheet drawn by hand or by an image tool, compressed files, bodies other than anime-like humans, sharp pleats, other Blender versions, a GPU, Windows and macOS. Nobody but agents has judged the looks.
+
+### Made again with the tutorial's method (2027-01-01, later)
+
+- All six parts of the series named in the skill were read, pictures included. Recipes, sheets and kit were changed: joined hair, eye zone with lid fold and pointed lashes, profile, folds, baked soft shade, handles, clips.
+- `example/try.sh`, both characters side by side: the files are sound. Courier 80,536 triangles, 71 bones, overlap with its sheet front 93 %, side 90 %, back 92 %. Stargazer 76,748 triangles, 84 bones, overlap 93 %, 91 %, 93 %. Both sheets were drawn again together with the models, so the overlap says less than in the first round, and it is lower: hair in blocks differs more from the drawn outline.
+- Poses and expressions of both were looked at again. Found and fixed there: eyes with a broad rim from the side, hair that flipped to the front, the fold of the lid shaking by 3.5 mm when the eye is shut, clip files that rested with an expression switched on.
+- Two clips, 2.75 and 3.5 seconds, were looked at as film, as key poses and as black shapes.
+- Not better than before: the arms of the stargazer are long and plain; the courier's legs are still rather straight from the front; hair goes into raised sleeves; in the coat's `sit` and `bow and look` a button stands off by up to 2.4 mm, which the example now allows; fingers have no nails. New: twice the triangles of the first round are no help on a phone.
+- Only the person who did the work and its session compared before and after. Nobody independent has judged whether the characters are more likeable.

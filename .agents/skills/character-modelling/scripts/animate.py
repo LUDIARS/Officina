@@ -1,0 +1,22 @@
+"""Gives a built character a clip of motion, from key poses. Writes clip.blend, with the keys on the handles, and clip.glb for an engine.
+    animate.py --blend out/character.blend --clip clip.py --out out/motion [--blocking]
+clip.py holds CLIP, a dictionary (see charkit/motion.py). --blocking stops after the key poses: each stands still until the next. Judge those
+first, with pictures.py --only film, before spending time on what lies between them."""
+import argparse
+import importlib.util
+import json
+import os
+import sys
+import bpy
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from charkit import blend, motion
+
+a = argparse.ArgumentParser(); a.add_argument('--blend', required=True); a.add_argument('--clip', required=True); a.add_argument('--out', required=True); a.add_argument('--blocking', action='store_true'); o = a.parse_args()
+s = importlib.util.spec_from_file_location('clip', o.clip); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); clip = m.CLIP; os.makedirs(o.out, exist_ok=True)
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(o.blend)); scene = bpy.context.scene; arm = next(x for x in bpy.data.objects if x.type == 'ARMATURE'); meshes = [x for x in bpy.data.objects if x.type == 'MESH' and x.parent == arm]
+if 'leftFootIK' not in arm.pose.bones: sys.exit('This .blend has no handles. Build it again with build.py.')
+scene.render.fps = clip['fps']; scene.frame_start, scene.frame_end = 0, clip['frames']; frames = motion.keys(arm, meshes, clip, o.blocking); late = [] if o.blocking else motion.swing(arm, clip, scene)
+for x, n in [(arm, clip['name'])] + [(q.data.shape_keys, clip['name'] + ' face') for q in meshes if q.data.shape_keys and q.data.shape_keys.animation_data]: x.animation_data.action.name = n
+scene.frame_set(0); stem = os.path.join(o.out, 'blocking' if o.blocking else 'clip'); blend.export(stem + '.glb', clip=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(stem + '.blend'), compress=True)
+json.dump(dict(name=clip['name'], fps=clip['fps'], frames=clip['frames'], loop=bool(clip.get('loop')), keys=frames, swinging=late), open(stem + '.json', 'w'), indent=1); print(json.dumps(dict(clip=clip['name'], seconds=round(clip['frames'] / clip['fps'], 2), key_poses=len(frames), swinging=len(late))))
+blend.leave(0)

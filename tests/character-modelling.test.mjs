@@ -132,3 +132,40 @@ for (const name of ['courier', 'stargazer']) test(`the limits of ${name} name bo
   for (const e of want.expressions) assert.ok(recipe.includes(`'${e}'`), e);
   for (const b of want.bones.filter((x) => /^(hair|scarf)/.test(x))) assert.ok(recipe.includes(b.replace(/\d$/, '')), b);
 });
+
+test('a sheet that is seen from both sides may be turned over, and is named', () => {
+  const f = figure(); for (let i = 0; i < f.I.length; i += 3) [f.I[i], f.I[i + 1]] = [f.I[i + 1], f.I[i]];
+  f.change = (g) => { g.materials = [{ name: 'line', doubleSided: true }]; g.meshes[0].primitives[0].material = 0; return g; };
+  const r = check(glb(f), WANT); assert.ok(!r.errors.some((e) => /inside out/.test(e))); assert.ok(r.notes.some((e) => /inside out.*both sides/.test(e)), r.notes.join(' | '));
+});
+
+// The recipes and the nets need numpy and scipy, not Blender. Skipped where they are missing.
+const PYTHON = [process.env.LOD_VENV && join(process.env.LOD_VENV, 'bin/python'), join(SKILL, '../../../work/lod-venv/bin/python'), 'python3'].find((p) => p && spawnSync(p, ['-I', '-c', 'import numpy, scipy'], { stdio: 'ignore' }).status === 0);
+const NETS = `
+import importlib.util, json, re, sys
+import numpy as np
+sys.path.insert(0, sys.argv[1] + '/scripts')
+from charkit.body import lathe, repeat
+from charkit.hair import Guide, block, strands_of
+from charkit.head import Head
+from charkit.mesh import edges_of
+from charkit.rig import REQUIRED
+def closed(net):
+    F = np.array(net.f); E = np.concatenate([np.sort(F[:, [i, (i + 1) % 4]], 1) for i in range(4)]); E = E[E[:, 0] != E[:, 1]]; _, n = np.unique(E, axis=0, return_counts=True); return bool((n == 2).all())
+h = Head(); net = h.build(); moves = h.expressions() if hasattr(h, 'expressions') else {}; out = {}
+g = Guide(h); w, t = [(0, .020), (1, .002)], [(0, .008), (1, .001)]
+out['block'] = [closed(block(g, [([(20 * i, 1.36, 0), (20 * i + 4, 1.22, 0), (20 * i + 6, 1.10, 0)], 1) for i in range(k)], w, t)[0]) for k in (1, 2, 3, 5)]
+out['lathe'] = closed(lathe([(0, 0), (.01, 0), (.01, .004), (0, .005)])); i, x = strands_of(np.array([-.5, .5, 1.5, 3.4])); out['strands'] = [i.tolist(), x.round(3).tolist()]; out['repeat'] = len(repeat([(0, 0, 0), (1, 0, 0)], 7))
+c, k = h.crease(moves); at = c.points(); M = np.array(k['blink']).reshape(-1, 3); o = np.argsort(at[:, 0]); fit = np.polyfit(at[o, 0], M[o, 2], 2); out['even'] = float(np.abs(np.polyval(fit, at[:, 0]) - M[:, 2]).max())
+for who in ('courier', 'stargazer'):
+    def load(name):
+        s = importlib.util.spec_from_file_location(name, f'{sys.argv[1]}/example/{name}.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+    c = load(who).make(); clip = load(who + '_clip').CLIP; want = json.load(open(f'{sys.argv[1]}/example/{who}.json')); bones = {b[0] for b in c.rig.bones}; parts = {p.name for p in c.parts}; used = set(clip['late']) | set(clip['swing']) | set(clip['follow']) | {b for _, p, _ in clip['keys'] for n in p['bones'] for b in ([n.replace('both', s, 1) for s in ('left', 'right')] if n.startswith('both') else [n])}
+    out[who] = dict(missing=sorted((used | set(want['follow']) | set(want['bones']) | set(REQUIRED)) - bones), parts=sorted((set(want['attached']) | set(want['attached'].values())) - parts), expressions=sorted({e for _, p, _ in clip['keys'] for e in p.get('expressions', {})} - set(c.expressions)), ends=clip['keys'][-1][0] < clip['frames'])
+print(json.dumps(out))
+`;
+test('hair blocks and turned parts are closed, and clips and limits name only what the recipes make', { skip: PYTHON ? false : 'numpy or scipy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', NETS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  assert.deepEqual(o.block, [true, true, true, true]); assert.equal(o.lathe, true); assert.deepEqual(o.strands, [[0, 0, 1, 2], [-.5, .5, -.5, -.6]]); assert.equal(o.repeat, 7); assert.ok(o.even < .0012, `the fold of the lid shakes by ${o.even}`);
+  for (const who of ['courier', 'stargazer']) assert.deepEqual(o[who], { missing: [], parts: [], expressions: [], ends: true }, who);
+});

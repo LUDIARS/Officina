@@ -1,10 +1,10 @@
 # A 3D character from a three-view sheet
 
-User request (2027-01-01): besides drawing characters, a skill for modelling them in 3D. It holds the method, a kit for anime-like humans, checks, and two made-up examples. It holds no project characters, sheets, names or links.
+User request (2027-01-01): besides drawing characters, a skill for modelling them in 3D. Later the same day: take the method of a published tutorial series (named in the skill) into it, make the examples again and let them move. It holds the method, a kit for anime-like humans, checks, and two made-up examples. It holds no project characters, sheets, names or links.
 
 ## Boundaries
 
-- `character-modelling` owns: measuring a sheet, shape, topology, UVs and texture, skeleton, weights, expressions, export, and the checks of the exported file.
+- `character-modelling` owns: measuring a sheet, shape, topology, UVs and texture, skeleton, weights, expressions, handles and short clips, export, and the checks of the exported file.
 - It doesn't own: what counts as a reference (`model-reference`), brief and approvals (`production-workflow`), criticism (`adversarial-review`), transfer (`artifact-exchange`), levels of detail (`lod-remodel`), drawing, and the engine's shader and physics.
 - Recipes, sheets and results are job data under ignored `work/`.
 
@@ -20,12 +20,17 @@ User request (2027-01-01): besides drawing characters, a skill for modelling the
 8. **The sheet is compared by outline.** Overlap is a guide for the blockout. It can't see the face, and the text says so.
 9. **A doubtful reading stops.** `views.py` prints what it assumed about order and facing, and ends with an error when the views contradict each other, because wrong measures without a word cost the most.
 10. **Weights are judged by where they are.** Each limb must have a piece of body near itself that hangs mainly on it. A file whose limbs can't move otherwise has the best movement counts of all.
-11. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
+11. **Hair is joined blocks, not single locks.** Two to five strands share one closed form down to a split; every strand keeps its own number across, so the painter can treat each alone.
+12. **Shade without direction is baked, light is not.** Covered places get a colour factor in the texture; eyes and lines that move over the skin are left out.
+13. **Handles live in the `.blend` only.** An engine gets deform bones and sampled motion.
+14. **A clip is data** (key poses, ways between them, delays, swing), not recorded motion, so it survives a new build of the character. Blocking can be looked at before anything is interpolated.
+15. **A tutorial's ideas are taken, its text, pictures and character are not.** The source is named where the method is.
+16. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
 
 ## Acceptance
 
-- `tests/character-modelling.test.mjs`, without Blender: a sound small figure passes; each deliberate defect is noticed by name; damaged files are refused.
-- `example/try.sh`, with Blender: sheet to checked file and pictures. Run by hand and recorded in `docs/validation.md`; not registered with Augur, since the reviewing machine may not have the 1.3 GB environment.
+- `tests/character-modelling.test.mjs`, without Blender: a sound small figure passes; each deliberate defect is noticed by name; damaged files are refused. With numpy and scipy also: hair blocks and turned parts are closed for every number of strands, the fold of the lid keeps its curve, clips and limits name only what the recipes make.
+- `example/try.sh`, with Blender: sheet to checked file, pictures and a clip. Run by hand and recorded in `docs/validation.md`; not registered with Augur, since the reviewing machine may not have the 1.3 GB environment.
 - A pass doesn't establish visual quality, engine compatibility or human acceptance.
 
 Rollback: remove the skill folder, its pointer, template, tests, domain and registration, and set the package check back to seven skills.

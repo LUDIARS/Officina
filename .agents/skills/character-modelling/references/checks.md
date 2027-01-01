@@ -38,6 +38,8 @@ It opens the `.glb`, sets each pose and each expression and compares with rest. 
 
 ## Look
 
+`pictures.py --only outline` writes flat colours and black shapes, `--only film` a clip as `film.gif`, `film.mp4` and its key poses with their shapes (`keys.png`).
+
 Nothing replaces this list. Each entry is there because a model that had passed the numbers failed it.
 
 1. Front, side, back **beside the sheet**: proportions, shoulder height, hem, ears visible or not as drawn.
@@ -50,7 +52,7 @@ Nothing replaces this list. Each entry is there because a model that had passed 
 
 ## Export
 
-`build.py` writes `.glb` with these settings; use the same when you export by hand from Blender: +Y up, skins, all shape keys **without** normals of their own (Blender would compute them and lose the calm ones of the face), no animations, at most four bones per vertex, images inside, no compression, **no sparse accessors for shape keys** (some importers skip them), the character facing +Z in the file (−Y in Blender), rest pose as bound.
+`build.py` writes `.glb` with these settings; use the same when you export by hand from Blender: +Y up, skins, all shape keys **without** normals of their own (Blender would compute them and lose the calm ones of the face), no animations (a clip goes into a file of its own, [animation.md](animation.md)), at most four bones per vertex, images inside, no compression, **no sparse accessors for shape keys** (some importers skip them), the character facing +Z in the file (−Y in Blender), rest pose as bound.
 
 - Apply modifiers and transforms before. Shape keys forbid applying modifiers later.
 - Open the file again with the scripts here, not the `.blend`: names of expressions, seams and bound pose get lost in the export, not before.

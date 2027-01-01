@@ -10,13 +10,15 @@ DEFAULT = dict(
     half=.104, front=.098, back=.118, middle=.010,                                          # at eye height; middle = y of the head's axis
     jaw=[(0, 0, -.088, 1.100), (14, .0100, -.086, 1.1005), (30, .0270, -.077, 1.1040), (48, .0510, -.056, 1.1130), (66, .0725, -.028, 1.1280), (84, .0860, .000, 1.1490),
          (105, .084, .038, 1.158), (140, .052, .086, 1.150), (180, 0, .100, 1.146)],         # angle from the front, half width, y, z of the lower edge
-    cheek=2.3, flat=.80,                                                                     # cheek: higher is rounder; flat: lower is a flatter face front
-    nose=(1.163, .0115, .0065), nose_w=.0055,                                                # z of the tip, how far out, height of the bump
+    cheek=2.3, flat=.88,                                                                     # cheek: higher is rounder; flat: lower is a flatter face front
+    nose=(1.163, .0135, .0065), nose_w=.0055,                                                # z of the tip, how far out, height of the bump
+    bridge=.0045, cheekbone=.0036, temple=.0035, chin_out=.0030,                              # the profile: root of the nose in, cheek out, side of the eye in, chin out
     eye=(.0455, 1.198, .0255, .0225, .0200), tilt=.06,                                       # x, z, half width, up, down
-    socket=.0035, eye_radius=.050, eye_depth=.0032,
+    lids=(.92, .80, .95), peak=0.,                                                           # roundness of corner, upper and lower lid (lower is squarer); peak: + puts the highest point outwards
+    socket=.0035, eye_radius=.060, eye_depth=.0027,
     iris=(.0185, .0240), iris_shift=(-.0010, .0030),
     mouth=(1.1345, .0150, .0012), lip=.0016,                                                 # z, half width, how far the corners rise
-    brow=(.0455, 1.243, .025, .004, .0021),                                                  # x, z, half width, arch, half thickness
+    brow=(.0455, 1.243, .025, .004, .0021), brow_form=(.55, 1., .9, .3),                     # x, z, half width, arch, half thickness; share of the thickness from the inner to the outer end
     ear=(1.185, .024, .014),                                                                 # z, half height, half depth
 )
 # three faces to start from. Copying one of them unchanged gives sisters: move jaw, eyes and mouth away from it
@@ -26,7 +28,7 @@ FACES = dict(
               eye=(.0435, 1.202, .0245, .0165, .0155), tilt=.17, iris=(.0165, .0188), iris_shift=(-.0008, .0025), nose=(1.161, .0130, .0070), mouth=(1.1300, .0165, .0006), brow=(.0440, 1.2365, .0250, .0025, .0019), eye_depth=.0042),
     round=dict(cheek=3.0, half=.108, jaw=[(0, 0, -.087, 1.107), (14, .0135, -.0855, 1.1073), (30, .0345, -.075, 1.1095), (48, .0590, -.053, 1.1165), (66, .0790, -.025, 1.1300), (84, .0900, .002, 1.1490), (105, .086, .038, 1.158), (140, .053, .086, 1.150), (180, 0, .100, 1.146)],
                eye=(.0490, 1.190, .0255, .0250, .0215), tilt=-.05, iris=(.0200, .0262), iris_shift=(-.0015, .0032), nose=(1.160, .0090, .0055), mouth=(1.1365, .0125, .0016), brow=(.0490, 1.240, .0220, .0050, .0024)))
-HEIGHTS = dict(eye_z=None, crown_z=None, neck_z=(0, 1), nose=(0,), eye=(1,), mouth=(0,), brow=(1,), ear=(0,)); PURE = ('cheek', 'flat', 'tilt')
+HEIGHTS = dict(eye_z=None, crown_z=None, neck_z=(0, 1), nose=(0,), eye=(1,), mouth=(0,), brow=(1,), ear=(0,)); PURE = ('cheek', 'flat', 'tilt', 'lids', 'peak', 'brow_form')
 
 
 def scaled(size, eye_z, face='even', **change):
@@ -47,7 +49,7 @@ def scaled(size, eye_z, face='even', **change):
 
 # columns of the head, degrees from the front: close together where the face is
 COLUMNS = [0, 7, 14.5, 23, 32, 41.5, 51, 62, 74, 87, 100, 114, 128, 142, 156, 168, 180]
-EYE_LOOPS = ((1.42, 0, .18), (1.16, 0, .62), (1.0, -.0006, 1), (.985, .0030, 1), (1.06, .0160, 1))           # size, depth, share of a lid's movement
+EYE_LOOPS = ((1.42, 0, .18), (1.16, 0, .62), (1.0, -.0006, 1), (.985, .0017, 1), (1.06, .0075, 1))           # size, depth, share of a lid's movement
 LIP_LOOPS = ((1.45, .0075, .0080, 0, .45), (1.16, .0032, .0034, 0, .93), (1., .00015, .00015, -.0002, 1), (.97, .0001, .0001, .003, 1),
              (.90, .0040, .0040, .009, 1), (.88, .0060, .0070, .022, 1))                                      # width, up, down, depth, share
 # mouth shapes: half width, up, down (metres, at a mouth of 15 mm half width), corners up, lips forward, chin follows
@@ -91,7 +93,10 @@ class Head:
         f = f - s['socket'] * bump(ax - ex * .88, rx * .95) * bump(z - ez, (up + dn) * .55)
         f = f + .0017 * bump(ax - ex * 1.15, .020) * bump(z - (ez - .036), .012)
         f = f + s['lip'] * bump(x, mw * .9) * (bump(z - mz - .0035, .0030) + .8 * bump(z - mz + .0045, .0032))
-        return f + .0010 * bump(x, .012) * bump(z - (mz - .0165), .007)
+        low = s['jaw'][0][3]; k = s['half'] / .104
+        f = f - s['bridge'] * bump(x, .0135 * k) * bump(z - (ez + .002), .013 * k) + s['cheekbone'] * bump(ax - .054 * k, .019 * k) * bump(z - (ez - .037 * k), .015 * k)
+        f = f - s['temple'] * bump(ax - .083 * k, .016 * k) * bump(z - (ez + .004), .015 * k) - .0016 * bump(x, .011) * bump(z - (mz - .0085), .0042)
+        return f + s['chin_out'] * bump(x, .013 * k) * bump(z - (low + .011 * k), .0085 * k)
 
     def at(self, x, z, lift=0.):
         """Point on the face seen from the front at (x, z), moved out by lift."""
@@ -101,9 +106,9 @@ class Head:
 
     def lid(self, a, grow=1.):
         """Edge of the left eye opening at angle a (0 outer corner, 90 top, 180 inner corner). Returns x, z."""
-        ex, ez, rx, up, dn = self.s['eye']; c, s = np.cos(a), np.sin(a)
-        x = rx * grow * np.sign(c) * np.abs(c) ** .92
-        h = np.where(s > 0, up, -dn) * np.abs(s) ** np.where(s > 0, .80, .95) * grow
+        ex, ez, rx, up, dn = self.s['eye']; (pc, pu, pd), lean = self.s['lids'], self.s['peak']; c, s = np.cos(a), np.sin(a)
+        x = rx * grow * np.sign(c) * np.abs(c) ** pc
+        h = np.where(s > 0, up, -dn) * np.abs(s) ** np.where(s > 0, pu, pd) * grow * np.where(s > 0, 1 + lean * c * np.abs(s), 1)
         return ex + x, ez + h + self.s['tilt'] * x
 
     def lips(self, a, half, up, down, corner):
@@ -149,7 +154,7 @@ class Head:
         for side, sign, loop in (('left', 1, el), ('right', -1, er)):
             L = [loop]
             for grow, deep, _ in EYE_LOOPS[1:]:
-                x, z = self.lid(ea, grow); p = self.at(x, z, -deep); p[:, 0] *= sign; L.append(net.add(p, np.c_[np.sin(ea), np.cos(ea), np.full(16, float(deep != 0))]))
+                x, z = self.lid(ea, grow); p = self.at(x, z, -deep); p[:, 0] *= sign; L.append(net.add(p, np.c_[np.sin(ea), np.cos(ea), np.full(16, {-.0006: 1., .0017: 1.3}.get(deep, 1.45 if deep else 0.))]))
             net.skin(np.array(L), uv0=(.72 + .2 * (sign < 0), .30)); self.loops[side] = L
         L = [ml]
         for i, (w, u, d, deep, _) in enumerate(LIP_LOOPS[1:]):
@@ -219,24 +224,27 @@ class Head:
         return self.at(ex, ez) - out * (R + self.s['eye_depth']), R, out
 
     def eyeballs(self):
-        """White and iris as two shallow bowls around one centre, so that the eye bone can turn them."""
-        c, R, out = self.eye_centre(); ex, ez, rx, up, dn = self.s['eye']; side = unit(np.cross(out, [0, 0, 1.])); side = side if side[0] > 0 else -side
-        iw, ih = self.s['iris']; sx, sz = self.s['iris_shift']
-        def bowl(radius, w, h, dx, dz, rings, n=20):
-            net = Net(); a = np.arange(n) * 2 * np.pi / n
-            on = lambda u, v: c + np.multiply.outer(u, side) + np.multiply.outer(v, [0, 0, 1.]) + np.multiply.outer(np.sqrt(radius ** 2 - u ** 2 - v ** 2), out)
-            rows = [net.add(on(dx + w * k * np.cos(a), dz + h * k * np.sin(a)), np.c_[k * np.cos(a), k * np.sin(a)]) for k in rings]
-            m = net.add(on(np.array([dx]), np.array([dz])))[0]; f = lambda k, j: (k * w * np.cos(a[j % n]), -k * h * np.sin(a[j % n]))
+        """White and iris. Both follow the curve of the face just behind the lids, so no deep wall shows from the side. The white keeps still,
+        the iris turns with the eye bone."""
+        ex, ez, rx, up, dn = self.s['eye']; iw, ih = self.s['iris']; sx, sz = self.s['iris_shift']; deep = self.s['eye_depth']
+        def bowl(depth, w, h, dx, dz, rings, n=20):
+            net = Net(); a = np.arange(n) * 2 * np.pi / n; on = lambda u, v: self.at(ex + dx + u, ez + dz + v, -depth)
+            rows = [net.add(on(w * k * np.cos(a), h * k * np.sin(a)), np.c_[k * np.cos(a), k * np.sin(a)]) for k in rings]
+            m = net.add(on(np.zeros(1), np.zeros(1)))[0]; f = lambda k, j: (k * w * np.cos(a[j % n]), -k * h * np.sin(a[j % n]))
             for j in range(n):
                 i = (j + 1) % n; net.f.append([m, rows[0][j], rows[0][i], rows[0][i]]); net.t.append([(0, 0), f(rings[0], j), f(rings[0], j + 1), f(rings[0], j + 1)])
                 for r in range(len(rings) - 1):
                     net.f.append([rows[r][j], rows[r + 1][j], rows[r + 1][i], rows[r][i]]); net.t.append([f(rings[r], j), f(rings[r + 1], j), f(rings[r + 1], j + 1), f(rings[r], j + 1)])
             return net
-        # a shut lid has to pass in front of the iris: measured where the lids meet
-        z = ez - .5 * dn; p = self.at(np.array([ex]), np.array([z]), -EYE_LOOPS[3][1])[0] - c; room = np.linalg.norm(p) - R - .0009
+        room = deep - EYE_LOOPS[3][1]                                       # a shut lid has to pass in front of the iris
         if room < .0004:
-            print(f'note: the shut lid and the iris are only {room * 1000:.1f} mm apart. Raise eye_depth or lower eye_radius.')
-        return bowl(R, rx * 1.30, (up + dn) / 2 * 1.35, 0, (up - dn) / 2, (.35, .7, 1)), bowl(R + .0009, iw, ih, sx, sz, (.3, .62, .9, 1))
+            print(f'note: the shut lid and the iris are only {room * 1000:.1f} mm apart. Raise eye_depth.')
+        return bowl(deep + .0019, rx * 1.10, (up + dn) / 2 * 1.10, 0, (up - dn) / 2, (.35, .7, 1)), bowl(deep, iw, ih, sx, sz, (.3, .62, .9, 1))
+
+    def masks(self, P, A):
+        """Where the painter of the face finds things, each from 0 to 1: edge (the rim of the lids), wall (between rim and eyeball), lip, inside."""
+        eye = P[:, 2] > (self.s['eye'][1] + self.s['mouth'][0]) / 2; a = A[:, 2]; near = P[:, 1] < self.s['middle']
+        return dict(edge=step(.72, .95, a) * step(1.18, 1.05, a) * eye * near, wall=step(1.05, 1.2, a) * eye * near, lip=step(.70, .92, a) * (a < 1.5) * ~eye, inside=step(1.2, 1.9, a) * ~eye)
 
     def strip(self, base, moves, half, lift, rise, turn=None):
         """Flat tube on a row of points that brings its own movements: lashes and brows. half: half height per point. rise: direction of its
@@ -256,6 +264,33 @@ class Head:
         rise = unit(np.c_[np.interp(t, [0, 1], [-.1, .45]), np.zeros(n), np.ones(n)])
         return self.strip(base, {k: d[ids] for k, d in moves.items()}, half * np.interp(t, [0, .2, .6, .9, 1], [.25, .75, 1., 1.1, .35]), .0013, rise, dict(blink=1.9, blinkLeft=1.9, happy=.6, relaxed=.4, sad=.3))
 
+    def carry(self, points, moves, near=4):
+        """Movements of the face at places that are no vertices of it, for lines that lie on the skin."""
+        d, i = cKDTree(self.net.points()).query(points, near); k = 1 / (d + 1e-5) ** 2; k /= k.sum(1, keepdims=True)
+        return {n: (m[i] * k[..., None]).sum(1) for n, m in moves.items()}
+
+    def flicks(self, moves, where=(.72, .84, .95), length=.0085, half=.0013, lean=.35):
+        """Pointed lashes at the outer end of the upper lash line. where: 0 inner, 1 outer corner. They turn down with the lid."""
+        out = []; top = np.radians(180 * (1 - np.asarray(where)))
+        for i, a in enumerate(top):
+            x, z = self.lid(a); root = self.at(x, z + half * .6, .0008); d = unit([np.cos(a) * .9 + .35, .10, np.sin(a) * .55 + lean]); k = self.carry(root[None], moves); t = np.array([0, .5, 1.])[:, None]
+            base = root + d * length * (.75 + .25 * i / max(1, len(top) - 1)) * t; down = np.array([0, 0, -2 * d[2] * length]) * t
+            shut = dict(blink=.95, blinkLeft=.95, happy=.9, relaxed=.3, sad=.25)
+            out.append(self.strip(base, {n: m + down * shut.get(n, 0) for n, m in k.items()}, half * np.array([1, .8, .12]), .0009, [-d[2], 0, d[0]]))
+        return out
+
+    def crease(self, moves, grow=1.30, span=(28, 150), half=.0007, n=9):
+        """The line of the folded upper lid, a thin form of its own, so that it stays sharp and can move."""
+        a = np.radians(np.linspace(span[1], span[0], n)); x, z = self.lid(a, grow); base = self.at(x, z, .0001); u = np.linspace(-1, 1, n); calm = {}
+        for name, m in self.carry(base, moves).items():                          # a fold keeps one even curve whatever single vertices of the lid do
+            dx, dz = (np.polyval(np.polyfit(u, m[:, c], 2), u) for c in (0, 2)); calm[name] = self.at(x + dx, z + dz, .0001) - base if np.abs(m).max() > 1e-6 else m * 0
+        return self.strip(base, calm, half * np.interp(np.linspace(0, 1, n), [0, .3, .8, 1], [.2, 1, .9, .2]), .0006, [0, 0, 1.])
+
+    def lower_lash(self, moves, span=(-12, -78), half=.0009, n=7):
+        """A short dark line under the outer half of the eye."""
+        a = np.radians(np.linspace(span[1], span[0], n)); x, z = self.lid(a, 1.02); base = self.at(x, z, .0005)
+        return self.strip(base, self.carry(base, moves), half * np.interp(np.linspace(0, 1, n), [0, .6, 1], [.2, 1, .5]), .0006, [0, 0, -1.])
+
     BROWS = dict(happy=(.0035, 0, 1), angry=(-.0055, .38, .2), sad=(-.0005, -.38, .3), surprised=(.0085, 0, 1.4), relaxed=(.0015, -.05, 1), blink=(-.001, 0, 1))  # up, tilt, arch
 
     def brow(self, n=7):
@@ -266,7 +301,7 @@ class Head:
                 rest = p
             else:
                 moves[k] = p - rest
-        return self.strip(rest, moves, th * np.interp(u, [-1, -.6, .3, 1], [.55, 1., .9, .3]), .0010, [0, 0, 1.])
+        return self.strip(rest, moves, th * np.interp(u, [-1, -.6, .3, 1], self.s['brow_form']), .0010, [0, 0, 1.])
 
     TEETH = dict(ou=.0045, oh=.0028, ih=.0010)                              # the lip covers them when the mouth is small; the skull doesn't move, this is a cheat
 

@@ -11,6 +11,10 @@ Names and hierarchy follow the humanoid of VRM 1.0, because other programs can m
 
 **Extra bones** for what swings: chains of 2 to 4 bones per long lock, scarf or tail, starting where it comes loose. Name them by what they are (`hairSide1`). Skirts and long coats need bones from the belt line down: 4 for the short coat, 8 chains of 2 for the knee-length skirt of the examples; a longer one needs 3 per chain (not tried). The bone hinges where the cloth starts to hang free, here the widest place of the hips. With hinges lower down, or with thigh weights only, the hem stands out like a board when the character sits. In both examples the best place was 70 to 85 mm above the hip joint. The second hinge of a skirt lies just above the knee and follows the **lower** leg, so that the front falls over the knee.
 
+**Handles.** The `.blend` has more than the `.glb`: one thing to grab per place, each with its own form and colour (her left blue, her right red, the middle yellow), and everything that must not be touched locked. Feet are led by their goal (IK), arms follow their bones (FK) until `ik` on the hand's handle is 1. An engine gets only the bones they move. `scripts/charkit/controls.py` makes them for every recipe.
+
+**Bones for the brows** and for the eyes turn them beyond what the expressions hold. Large soft movements of the face are shape keys, small stiff pieces are bones; both together give more looks with fewer keys.
+
 ## Weights
 
 Weights come from place, not from a brush, so they are the same after every change of the net.

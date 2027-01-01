@@ -7,6 +7,7 @@ Decide on them before the head's net: every expression needs loops to move. Expr
 - Loops around the eye: the edge of the lid, one 16 % outside, one 42 % outside. The lid's edge has an inner rim that reaches 16 mm back, past the eyeball; a shorter one lets one look past the eye into the head from the side. Paint it light, nearly like the white of the eye.
 - The eyeball is a separate shallow bowl behind the opening, turned by its bone. The lid slides over it.
 - Loops around the lips, a mouth slit that is closed at rest, a cavity of 22 mm depth, upper teeth, tongue. The teeth rise behind the lip for `ou`, `oh` and `ih`, or every vowel shows the same white bar.
+- Lines on the lid keep an even curve of their own (`crease` does). When they follow single vertices they shake in `blink` and `happy`, and nobody sees it with open eyes.
 - Lashes and brows are own meshes that carry **the same expression names**. A name that exists in several meshes has to be set in all of them at once.
 
 ## The set
