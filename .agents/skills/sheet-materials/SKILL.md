@@ -55,8 +55,8 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Python with numpy, scipy
 
 - Don't put sheets, maps or names of a job into this repository. They stay in `work/`.
 - Don't make up a skill or a step. If nothing here makes a part, say so in the entry's `why` and name the nearest step.
-- Don't change the drawn colours to make a material clearer. `bake` fails when the mean colour of a part moves.
-- Don't bake twice onto the same file; start from the untextured one.
+- Don't change the drawn colours to make a material clearer. `bake` puts the mean colour of every part back to what it was.
+- Don't bake twice onto the same file; start from the untextured one. `bake` stops when it finds a normal map.
 - Don't enlarge a drawing's detail into a claim: a 4-pixel line says that there is a line, not what it is sewn with.
 
 ## Tried and not tried
@@ -67,4 +67,4 @@ With both examples of `character-modelling` built, this runs all of it in about 
 bash $M/example/try.sh work/try-character work/try-materials
 ```
 
-Tried: two character sheets drawn by this repository's own recipes, 30 and 29 entries, on the drawing and baked into `.glb`; the split of a shaded sheet with height lines and an uneven background; a real shaded sheet of a job with enlarged details, 62 entries, map only, by another session. **Not tried:** buildings and props, photographs, models with several textures or with UVs that overlap on purpose, how an engine shows the three textures, and metal under a cel shader.
+Tried: two character sheets drawn by this repository's own recipes, 30 and 29 entries, on the drawing and baked into `.glb`; the split of a shaded sheet with height lines and an uneven background; a real shaded sheet of a job with enlarged details, 62 entries, map only, by another session; a shaded lantern of wood, brass, glass and leather, 19 entries, on the drawing only, by an independent agent that had nothing but this text. **Not tried:** buildings, photographs, models with several textures or with UVs that overlap on purpose, how an engine shows the three textures, and metal under a cel shader.

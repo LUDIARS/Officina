@@ -145,14 +145,16 @@ const NETS = `
 import importlib.util, json, re, sys
 import numpy as np
 sys.path.insert(0, sys.argv[1] + '/scripts')
-from charkit.body import lathe, repeat
+from charkit.body import extend, lathe, repeat, ring
 from charkit.hair import Guide, block, strands_of
 from charkit.head import Head
-from charkit.mesh import edges_of
+from charkit.mesh import Net
 from charkit.rig import REQUIRED
 def closed(net):
     F = np.array(net.f); E = np.concatenate([np.sort(F[:, [i, (i + 1) % 4]], 1) for i in range(4)]); E = E[E[:, 0] != E[:, 1]]; _, n = np.unique(E, axis=0, return_counts=True); return bool((n == 2).all())
-h = Head(); net = h.build(); moves = h.expressions() if hasattr(h, 'expressions') else {}; out = {}
+n_ = Net(); top = n_.add(ring(0, 0, 1, .05, .05, .05, 12)); e = extend(n_, top, [(0, 0, .9), (0, 0, .8), (0, 0, .7), (0, 0, .702), (0, 0, .75)], [.05, .05, .05, .047, .046], (0, 0, -1)); Q = n_.points()[e]
+hem = float(np.linalg.norm(Q[-1][:, :2] - Q[-3][:, :2], axis=1).max())
+h = Head(); net = h.build(); moves = h.expressions() if hasattr(h, 'expressions') else {}; out = {'hem': hem}
 g = Guide(h); w, t = [(0, .020), (1, .002)], [(0, .008), (1, .001)]
 out['block'] = [closed(block(g, [([(20 * i, 1.36, 0), (20 * i + 4, 1.22, 0), (20 * i + 6, 1.10, 0)], 1) for i in range(k)], w, t)[0]) for k in (1, 2, 3, 5)]
 out['lathe'] = closed(lathe([(0, 0), (.01, 0), (.01, .004), (0, .005)])); i, x = strands_of(np.array([-.5, .5, 1.5, 3.4])); out['strands'] = [i.tolist(), x.round(3).tolist()]; out['repeat'] = len(repeat([(0, 0, 0), (1, 0, 0)], 7))
@@ -166,6 +168,6 @@ print(json.dumps(out))
 `;
 test('hair blocks and turned parts are closed, and clips and limits name only what the recipes make', { skip: PYTHON ? false : 'numpy or scipy is missing' }, () => {
   const r = spawnSync(PYTHON, ['-I', '-c', NETS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
-  assert.deepEqual(o.block, [true, true, true, true]); assert.equal(o.lathe, true); assert.deepEqual(o.strands, [[0, 0, 1, 2], [-.5, .5, -.5, -.6]]); assert.equal(o.repeat, 7); assert.ok(o.even < .0012, `the fold of the lid shakes by ${o.even}`);
+  assert.deepEqual(o.block, [true, true, true, true]); assert.equal(o.lathe, true); assert.ok(o.hem < .006, `a hem led back inside is turned over: ${o.hem}`); assert.deepEqual(o.strands, [[0, 0, 1, 2], [-.5, .5, -.5, -.6]]); assert.equal(o.repeat, 7); assert.ok(o.even < .0012, `the fold of the lid shakes by ${o.even}`);
   for (const who of ['courier', 'stargazer']) assert.deepEqual(o[who], { missing: [], parts: [], expressions: [], ends: true }, who);
 });

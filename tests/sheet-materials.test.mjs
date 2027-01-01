@@ -85,6 +85,12 @@ test('check names what is wrong, draw writes every picture', need, () => room((d
   wrong((e) => { e[0].form = 'no-such-skill'; }, /there is no skill/);
   wrong((e) => { delete e[0].why; }, /why missing/);
   wrong((e) => { e[0].sure = 7; }, /from 0 to 1/);
+  wrong((e) => { e[0].peices = []; }, /there is no field "peices"/);
+  wrong((e) => { e[2].surface = { rings: 3 }; }, /the surface wood has no "rings", it has ring/);
+  wrong((e) => { e[2].surface = { along: 'sideways' }; }, /along is down, long or across/);
+  wrong((e) => { e[3].areas = [{ circle: [200, 264] }]; }, /this circle is not complete: \[x, y, radius\]/);
+  wrong((e) => { e[3].areas.push({ box: [3, 3, 9, 9] }); }, /lies in no view/);
+  writeFileSync(map, '{'); r = py(regions, 'check', map); assert.equal(r.code, 1); assert.match(r.text, /no valid JSON/); assert.doesNotMatch(r.text, /Traceback/);
 }));
 
 // Two squares with one flat texture, one of them half wall, half door
@@ -108,6 +114,8 @@ test('the map becomes texture: on the drawing, and in a model whose shape stays 
   const a = open(readFileSync(glb)), b = open(readFileSync(out)); assert.equal(b.g.images.length, 3);
   for (const i of [0, 1, 2, 3, 4]) assert.deepEqual(b.part(b.g.accessors[i].bufferView), a.part(a.g.accessors[i].bufferView));
   for (const t of b.g.materials) { assert.ok(t.normalTexture); assert.ok(t.pbrMetallicRoughness.metallicRoughnessTexture); assert.notEqual(t.normalTexture.index, t.pbrMetallicRoughness.baseColorTexture.index); }
+  r = py(texture, 'bake', map, '--glb', out, '--out', join(d, 'twice.glb'), '--size', '128', '--jobs', '1'); assert.equal(r.code, 1); assert.match(r.text, /has a normal map already/);
+  const turned = structuredClone(m); turned.entries[2].surface = { along: 'across' }; const pic = () => readFileSync(join(d, 'map/sheet_textured.png')), one = pic(); put(d, turned); assert.equal(py(texture, 'sheet', map, '--jobs', '1').code, 0); assert.notDeepEqual(pic(), one);
   m.entries[0].model = ['*/chimney']; put(d, m); r = py(texture, 'bake', map, '--glb', glb, '--out', out, '--size', '128', '--jobs', '1'); assert.equal(r.code, 1); assert.match(r.text, /no entry names these parts.*roof/); assert.match(r.text, /no part called \*\/chimney/);
 }));
 

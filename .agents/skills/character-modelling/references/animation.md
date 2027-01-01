@@ -20,9 +20,24 @@ Without `--blocking` it writes `clip.glb`, `clip.blend` with the keys on the han
 7. **Face:** blink when the head turns and before a mood changes; never for longer than 4 frames shut. The expression starts a little before the body.
 8. **What swings, last.** `swing` lets hair, scarf and hem lag and come to rest later, `follow` keeps the legs out of the cloth. Limit the angle (third number): 15 degrees for long hair in a calm scene, 25 to 50 for a jump. It is a light weight on a spring per bone, not a cloth simulation; for a game the engine's physics takes over, and the clip should be exported without `swing`.
 
+## The file
+
+```python
+REST = dict(hips=(0, 0, 0), bones={'bothUpperArm': {'lift': -30}})
+BOW = dict(hips=(0, .03, -.02), leftFoot=(0, 0, 0, 0), expressions={'happy': .6}, bones={'spine': {'bend': 20}, 'head': {'bend': 12, 'side': 5}, 'rightUpperArm': {'lift': 20}})
+CLIP = dict(name='hello', fps=24, frames=48, loop=True,
+    keys=[(0, REST, 'slow'), (14, BOW, 'soft'), (30, BOW, 'slow')],       # (frame, pose, how the motion leaves it). A loop goes back to the first by itself
+    late={'head': 2},                                                      # bone: frames
+    faces={'blink': [(0, 0), (10, 0), (12, 1), (15, 0), (48, 0)]},         # expression: [(frame, 0 to 1)], on top of the poses' own
+    follow={'leftSkirtFront1': ['leftUpperLeg', .95, 'forward']},          # as in character.json
+    swing={'hairBack1': (.12, .36, 15)})                                   # first bone of a chain: stiff, damped, most degrees
+```
+
+`stiff` .05 comes back very slowly, .6 is tight; `damped` .25 swings for long, .6 hardly at all. The ways are `hold`, `even`, `soft`, `slow`, `gather`, `burst`, `over`. A word or a bone that doesn't exist is named and nothing is written. `scripts/charkit/motion.py` has the details.
+
 ## Numbers of a pose
 
-`{'leftUpperArm': {'lift': 88}}`: words and directions are those of `scripts/charkit/pose.py` (`lift`, `bend`, `turn`, `side`, `twist`, `curl`), degrees from the resting pose, which is an A pose. `hips` and the feet are metres from their resting place. A foot that stands keeps its numbers from key to key, or it slides.
+`{'leftUpperArm': {'lift': 88}}`: words and directions are those of `scripts/charkit/pose.py` (`lift` away from the body, `bend` and `forward`, `turn` and `side` for trunk and head, `twist` around the bone, `curl` for fingers), degrees from the resting pose, which is an A pose. `hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides.
 
 ## Look for
 

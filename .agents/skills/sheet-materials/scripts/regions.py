@@ -9,6 +9,7 @@ What a piece is made of is decided by whoever looks at the drawing, not here: th
 --painted: for sheets with shading. --height: the tallest view in metres, or --width for things that lie. boxes.json: {"front": [x0, y0, x1, y1],
 ...} if the views are not found. Views called detail, detail2 ... are enlarged parts of the same thing."""
 import argparse
+import inspect
 import json
 import os
 import re
@@ -27,6 +28,14 @@ def lab(rgb):
     """sRGB 0..255 -> CIE Lab, where a distance of 2 is just visible."""
     c = np.asarray(rgb, float) / 255; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); x = c @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / [.9505, 1, 1.089]; f = np.where(x > .008856, np.cbrt(x), 7.787 * x + 16 / 116)
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def opened(path):
+    """A picture on white paper; transparent sheets would turn black."""
+    try: p = Image.open(path)
+    except (OSError, ValueError): sys.exit(f'{path} is no picture that can be read.')
+    if 'A' in p.getbands() or 'transparency' in p.info: p = p.convert('RGBA'); q = Image.new('RGBA', p.size, 'white'); q.alpha_composite(p); p = q
+    return p.convert('RGB')
 
 
 def views(im, names, boxes=None):
@@ -94,14 +103,14 @@ def flattened(im, mask, colours):
 
 
 def read(o):
-    paper = Image.open(o.sheet).convert('RGB'); im = np.array(paper).astype(float); names = o.views.split(','); boxes = json.load(open(o.boxes)) if o.boxes else None; at, mask = views(im, names, boxes); tall = max(b[3] - b[1] for b in at.values()); wide = max(b[2] - b[0] for b in at.values()); names = [n for n in names if n in at]; details = [n for n in names if n.startswith('detail')]; tall = max(b[3] - b[1] for n, b in at.items() if n not in details); wide = max(b[2] - b[0] for n, b in at.items() if n not in details); scale = o.height / tall if o.height else o.width / wide
+    paper = opened(o.sheet); im = np.array(paper).astype(float); names = o.views.split(','); boxes = json.load(open(o.boxes)) if o.boxes else None; at, mask = views(im, names, boxes); tall = max(b[3] - b[1] for b in at.values()); wide = max(b[2] - b[0] for b in at.values()); names = [n for n in names if n in at]; details = [n for n in names if n.startswith('detail')]; tall = max(b[3] - b[1] for n, b in at.items() if n not in details); wide = max(b[2] - b[0] for n, b in at.items() if n not in details); scale = o.height / tall if o.height else o.width / wide
     drawn = np.zeros_like(mask)
     for x0, y0, x1, y1 in at.values(): drawn[y0:y1, x0:x1] = mask[y0:y1, x0:x1]
     if not o.all:                                                              # lettering and arrows beside the figure
         part, n = label(binary_dilation(drawn, np.ones((3, 3)))); size = np.bincount(part[drawn], minlength=n + 1); small = [k for k in range(1, n + 1) if size[k] < .004 * size[1:].max()]
         if small: drawn &= ~np.isin(part, small); print(f'{len(small)} small loose marks were taken for lettering and left out; --all keeps them.')
     if o.flat:
-        im = np.asarray(Image.open(o.flat).convert('RGB')).astype(float)
+        im = np.asarray(opened(o.flat)).astype(float)
         if im.shape[:2] != (paper.height, paper.width): sys.exit(f'{o.flat} is not as large as the sheet')
     elif o.painted: im = flattened(im, drawn, o.painted)
     L = lab(im)
@@ -141,7 +150,7 @@ def read(o):
     order = sorted(group.values(), key=lambda g: -max(areas[i]['high'] for i in g)); whole = sum(a['size'] for a in areas); pieces, number = [], np.zeros(len(areas) + 1, int)
     for k, g in enumerate(order, 1):
         for i in g: number[i + 1] = k
-        q = [areas[i] for i in g]; m = np.isin(ids, [i + 1 for i in g]) & known & (tone == q[0]['tone']); rgb = np.median(im[m], 0) if m.any() else np.zeros(3)
+        q = [areas[i] for i in g]; m = np.isin(ids, [i + 1 for i in g]) & known & (tone == q[0]['tone']); rgb = np.median(im[m if m.any() else np.isin(ids, [i + 1 for i in g])], 0)
         pieces.append(dict(piece=f'p{k}', colour='#%02X%02X%02X' % tuple(int(round(v)) for v in rgb), views=sorted({a['view'] for a in q}, key=names.index), areas=len(q), share=round(sum(a['size'] for a in q) / whole, 4), low=round(min(a['low'] for a in q), 3), high=round(max(a['high'] for a in q), 3)))
     N = number[ids]; gap = (N == 0) & mask; i = distance_transform_edt(N == 0, return_distances=False, return_indices=True); N[gap] = N[tuple(i[:, gap])]; near = {p['piece']: set() for p in pieces}
     for a, b in ((N[:, :-3], N[:, 3:]), (N[:-3], N[3:])):
@@ -175,7 +184,12 @@ def numbered(im, N, pieces, at, path):
 
 # ---- the map -----------------------------------------------------------------------------------------------------------------------------
 def load(path):
-    job = os.path.dirname(os.path.abspath(path)); m = json.load(open(path, encoding='utf-8')); r = json.load(open(os.path.join(job, 'regions.json'))); return job, m, r
+    job = os.path.dirname(os.path.abspath(path)); 
+    try: m = json.load(open(path, encoding='utf-8'))
+    except FileNotFoundError: sys.exit(f'There is no {path}. Write it next to regions.json.')
+    except json.JSONDecodeError as e: sys.exit(f'{path} is no valid JSON: {e}')
+    if not os.path.exists(os.path.join(job, 'regions.json')): sys.exit(f'{job} has no regions.json. Run regions.py read with --out {job} first.')
+    r = json.load(open(os.path.join(job, 'regions.json'))); return job, m, r
 
 
 def laid(job, m, r):
@@ -211,15 +225,31 @@ def place(target):
     if anchor and anchor not in [heading(h[1]) for h in re.finditer(r'^#+ (.+)$', open(f, encoding='utf-8').read(), re.M)]: return f'{path} has no heading "{anchor}"'
 
 
+FIELDS = ('name', 'say', 'pieces', 'areas', 'material', 'why', 'sure', 'ask', 'form', 'also', 'surface', 'model', 'unseen', 'colours')
+
+
+def shape(a, r):
+    """What is wrong with an area, or nothing."""
+    k = next((k for k in ('polygon', 'line', 'box', 'circle') if k in a), None)
+    if not k: return 'an area needs a polygon, line, box or circle, in pixels of sheet.png'
+    v = a[k]; flat = [q for p in v for q in (p if isinstance(p, list) else [p])] if isinstance(v, list) else []
+    if not all(isinstance(q, (int, float)) for q in flat) or dict(box=len(flat) != 4, circle=len(flat) != 3, polygon=len(v) < 3 or any(not isinstance(p, list) or len(p) != 2 for p in v), line=len(v) < 2 or any(not isinstance(p, list) or len(p) != 2 for p in v))[k]: return f'this {k} is not complete: ' + dict(polygon='[[x, y], ...] with three places at least', line='[[x, y], ...] with two places at least', box='[x0, y0, x1, y1]', circle='[x, y, radius]')[k]
+    spot = [(v[0], v[1])] if k == 'circle' else [((v[0] + v[2]) / 2, (v[1] + v[3]) / 2)] if k == 'box' else v
+    if not any(x0 - 2 <= x <= x1 + 2 and y0 - 2 <= y <= y1 + 2 for x, y in spot for x0, y0, x1, y1 in r['views'].values()): return f'the {k} at {[round(q) for q in spot[0]]} lies in no view'
+
+
 def check(path, quiet=False):
     """Errors, what a person should be asked, and what was noticed."""
-    job, m, r = load(path); have = {p['piece']: p for p in r['pieces']}; said, errors, ask, notes = {}, [], [], []; names, half = {}, []; said.update({p: 'ignore' for p in m.get('ignore', [])}); errors += [f'ignore: the drawing has no piece {p}' for p in said if p not in have]
+    job, m, r = load(path); top = [f'there is no field "{k}" at the top' for k in m if k not in ('language', 'height', 'steps', 'entries', 'ignore')]; have = {p['piece']: p for p in r['pieces']}; said, errors, ask, notes = {}, [], [], []; names, half = {}, []; said.update({p: 'ignore' for p in m.get('ignore', [])}); errors += top; errors += [f'ignore: the drawing has no piece {p}' for p in said if p not in have]
     for e in m.get('entries', []):
         n = e.get('name', '?'); lost = [k for k in ('name', 'material', 'why', 'sure', 'form') if k not in e] + ([] if e.get('pieces') or e.get('areas') or e.get('model') and e.get('unseen') else ['pieces or areas'])
         if lost: errors.append(f'{n}: {", ".join(lost)} missing'); continue
         if n in names: errors.append(f'{n}: two entries of this name')
         names[n] = e
         if e['material'] not in MATERIALS: errors.append(f'{n}: no material "{e["material"]}", there are {", ".join(MATERIALS)}')
+        errors += [f'{n}: there is no field "{k}"' for k in e if k not in FIELDS]; extra = e.get('surface', {}); kind = extra.get('kind') or (MATERIALS[e['material']][0] if e['material'] in MATERIALS else 'none')
+        if kind in KINDS: takes = [k for k in inspect.signature(KINDS[kind]).parameters if k not in ('q', 'P', 'px')]; errors += [f'{n}: the surface {kind} has no "{k}", it has {", ".join(takes)}' for k in extra if k not in ('kind', 'along') and k not in takes]
+        if extra.get('along', 'down') not in ('down', 'long', 'across'): errors.append(f'{n}: along is down, long or across')
         if 'kind' in e.get('surface', {}) and e['surface']['kind'] not in KINDS: errors.append(f'{n}: no surface "{e["surface"]["kind"]}"')
         if sum(2 if ord(c) > 255 else 1 for c in str(e['why'])) < 12: errors.append(f'{n}: the reason is too short to be one')
         if not 0 <= e['sure'] <= 1: errors.append(f'{n}: sure is from 0 to 1')
@@ -232,7 +262,8 @@ def check(path, quiet=False):
             elif p in said: errors.append(f'{p} is in "{said[p]}" and in "{n}"')
             else: said[p] = n
         for a in e.get('areas', []):
-            if not any(k in a for k in ('polygon', 'line', 'box', 'circle')): errors.append(f'{n}: an area needs a polygon, line, box or circle, in pixels of sheet.png')
+            w = shape(a, r)
+            if w: errors.append(f'{n}: {w}')
         seen = {v for p in e.get('pieces', []) if p in have for v in have[p]['views']} | {v for a in e.get('areas', []) for v, (x0, y0, x1, y1) in r['views'].items() for x, y in [(a.get('polygon') or a.get('line') or [a['box'][:2] if 'box' in a else a.get('circle', [-1, -1])[:2]])[0]] if x0 <= x < x1 and y0 <= y < y1}; away = [v for v in r['views'] if v not in seen and not v.startswith('detail')]
         if away and 'unseen' not in e: half.append(f'{n} ({", ".join(away)})')
         if away and 'unseen' not in e: ask.append(f'{n}: nothing is drawn of it in {", ".join(away)}') if e['sure'] < .75 else None
@@ -244,7 +275,7 @@ def check(path, quiet=False):
     if not errors:                                                             # areas lie on top of pieces, later ones on earlier ones
         N = laid(job, m, r); raw = np.load(os.path.join(job, 'regions.npz'))['pieces']
         for i, e in enumerate(m['entries'], 1):
-            own = np.isin(raw, [int(p[1:]) for p in e.get('pieces', [])]); kept = int((N == i).sum()); over = np.bincount(N[own & (N != i)], minlength=len(m['entries']) + 1)[1:] if own.any() else []; by = ', '.join(m['entries'][k]['name'] for k in np.argsort(-np.asarray(over))[:2] if over[k]) if len(over) else 'an area further down'
+            own = np.isin(raw, [int(p[1:]) for p in e.get('pieces', [])]); kept = int((N == i).sum()); over = np.bincount(N[own & (N != i)], minlength=len(m['entries']) + 1)[1:] if own.any() else []; by = ', '.join(m['entries'][k]['name'] for k in np.argsort(-np.asarray(over))[:2] if over[k]) if len(over) else 'something outside the drawn parts or an area further down'
             if (e.get('pieces') or e.get('areas')) and kept < 4: errors.append(f'{e["name"]}: nothing of it is left to see, {by} covers it. What lies on top comes later in the list')
             elif own.any() and (N == i)[own].sum() < .4 * own.sum(): notes.append(f'{e["name"]}: more than half of it is covered by {by}. Meant?')
     by = {}

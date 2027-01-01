@@ -52,7 +52,7 @@ def sheet(o):
             for k, sl in enumerate(find_objects(part)):
                 a = part[sl] == k + 1
                 if a.sum() < 12: continue
-                y, x = np.nonzero(a); q = np.stack([x, y], 1) * px; c = q - q.mean(0); w, v = np.linalg.eigh(c.T @ c / len(c)); d = v[:, 1] if w[1] > 5 * w[0] else np.array([0., 1.]); d = d * np.sign(d[1] + 1e-9); q = np.stack([c @ [d[1], -d[0]], c @ d], 1)
+                y, x = np.nonzero(a); q = np.stack([x, y], 1) * px; c = q - q.mean(0); w, v = np.linalg.eigh(c.T @ c / len(c)); kind = e.get('surface', {}).get('kind') or MATERIALS[e['material']][0]; way = e.get('surface', {}).get('along') or ('down' if kind in ('hair', 'satin', 'weave', 'knit') else 'long'); d = v[:, 1] if w[1] > (5 if kind == 'hair' else 1.5) * w[0] and (way != 'down' or kind == 'hair') else np.array([0., 1.]); d = np.array([d[1], -d[0]]) if way == 'across' else d; d = d * np.sign(d[1] + 1e-9); q = np.stack([c @ [d[1], -d[0]], c @ d], 1)
                 if (e.get('surface', {}).get('kind') or MATERIALS[e['material']][0]) == 'hair' and w[1] <= 5 * w[0]:      # strands follow the outline: every row is stretched to the same width
                     lo = np.where(a.any(1), a.argmax(1), 0).astype(float); hi = np.where(a.any(1), a.shape[1] - 1 - a[:, ::-1].argmax(1), 1).astype(float); s = max(1, a.shape[0] / 40); lo, hi = gaussian_filter1d(lo, s, mode='nearest'), gaussian_filter1d(hi, s, mode='nearest'); q[:, 0] = ((x - lo[y]) / np.maximum(hi[y] - lo[y], 4)) * a.shape[1] * px * .9
                 ys.append(y + sl[0].start); xs.append(x + sl[1].start); qs.append(q + k * .37)
@@ -65,7 +65,8 @@ def sheet(o):
 
 # ---- .glb --------------------------------------------------------------------------------------------------------------------------------
 def unpack(path):
-    b = open(path, 'rb').read()
+    try: b = open(path, 'rb').read()
+    except OSError: sys.exit(f'There is no {path}.')
     if b[:4] != b'glTF': sys.exit(f'{path} is no .glb')
     n = int.from_bytes(b[12:16], 'little'); g = json.loads(b[20:20 + n]); raw = b[28 + n:]
     return g, [raw[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in g['bufferViews']]
@@ -121,7 +122,9 @@ def triangles(g, views, parts):
     if len(base) > 1: sys.exit('This model has more than one colour texture. Put them on one first; several are not supported.')
     V, N, U, F, who = np.vstack(V), np.vstack(N), np.vstack(U), np.vstack(F), np.concatenate(who)
     if parts:
-        z = np.load(parts, allow_pickle=True); P = z['place']; names = [str(s) for s in z['names']]; d, i = cKDTree(np.c_[P[:, 0], P[:, 2], -P[:, 1]]).query(V); q = np.sort(z['part'][i][F], 1); who = np.where(q[:, 0] == q[:, 1], q[:, 0], q[:, 1])
+        z = np.load(parts, allow_pickle=True)
+        if not {'names', 'part', 'place'} <= set(z.files): sys.exit(f'{parts} is no parts.npz of a build.')
+        P = z['place']; names = [str(s) for s in z['names']]; d, i = cKDTree(np.c_[P[:, 0], P[:, 2], -P[:, 1]]).query(V); q = np.sort(z['part'][i][F], 1); who = np.where(q[:, 0] == q[:, 1], q[:, 0], q[:, 1])
         if np.quantile(d, .99) > 1e-3: sys.exit(f'{parts} does not belong to this model: its places are up to {d.max() * 1000:.0f} mm away.')
     return V, N, U, F, who, names, base.pop()
 
@@ -231,6 +234,10 @@ def bake(o):
     for e in m['entries']:
         bad = [k for k in e.get('model', []) if not any(fnmatch.fnmatchcase(names[i], k) for i in seen)]
         if bad: errors.append(f'{e["name"]}: the model has no part called {", ".join(bad)}')
+    if errors:
+        for t in errors: print('ERROR', t)
+        print('Nothing was written.'); return 1
+    if any('normalTexture' in t for t in g['materials']) and not o.again: sys.exit(f'{o.glb} has a normal map already. Start from the file without surfaces, or say --again if that map is another one and may go.')
     way = np.array([ways['down']] + [along(e, ways) for e in m['entries']])[entry, c]; q = np.stack([x, y], 1) - lo[c]; turn, move, rest = joined(V, Nn, U, F, chart, who, ways, px, lo, size); base = way == ways['down'][c]; q = np.where(way[:, None], q, q[:, ::-1]) * px[c][:, None]; q = bent(q, c, base, turn, move, rest); height = np.zeros((size, size), 'f4'); orm = np.zeros((size, size, 3), 'f4'); orm[..., 1] = .8; out = flat.copy(); scale = np.zeros((size, size), 'f4'); scale[y, x] = px[c]; print(f'{"part of the drawing":<22}{"material":<10}{"texels":>9}{"mm each":>9}{"enlarged":>9}{"colour moved":>13}')
     with ProcessPoolExecutor(o.jobs) as pool:
         for i, e in enumerate(m['entries'], 1):
@@ -241,7 +248,12 @@ def bake(o):
     got = np.zeros((size, size), bool); got[y, x] = True; near = tuple(distance_transform_edt(~got, return_distances=False, return_indices=True)); height, scale, out, orm = height[near], scale[near], out[near], orm[near]; owner = np.zeros((size, size), 'i4'); owner[y, x] = entry + 1000 * (c + 1); owner = owner[near]
     gy, gx = np.gradient(height); gx, gy = (np.where((np.roll(owner, 1, k) == owner) & (np.roll(owner, -1, k) == owner), v, 0) / scale for v, k in ((gx, 1), (gy, 0))); n = np.dstack([-gx, gy, np.ones_like(gx)]); n /= np.linalg.norm(n, axis=-1, keepdims=True); byte = lambda a: (np.clip(a, 0, 1) * 255).round().astype('u1')
     pictures = {'colour': picture(byte(out), o.format), 'normal': picture(byte(n * .5 + .5), o.format, 95), 'roughness and metal': picture(byte(orm), o.format, 90)}
-    for a, b in [(o.glb, o.out), *(o.also or [])]: gg, vv = unpack(a); dress(gg, vv, pictures); pack(gg, vv, b); print(f'{b}  {os.path.getsize(b) / 1e6:.1f} MB')
+    for a, b in [(o.glb, o.out), *(o.also or [])]:
+        gg, vv = unpack(a)
+        if a != o.glb:
+            other = triangles(gg, vv, None)[2]
+            if other.shape != U.shape or np.abs(other - U).max() > 1e-4: errors.append(f'{a} has other UVs than {o.glb}; the textures don\'t fit and it was not written'); continue
+        dress(gg, vv, pictures); pack(gg, vv, b); print(f'{b}  {os.path.getsize(b) / 1e6:.1f} MB')
     if o.keep:
         os.makedirs(o.keep, exist_ok=True)
         for k, (d, kind) in pictures.items(): open(os.path.join(o.keep, k.replace(' ', '_') + '.' + kind[6:].replace('jpeg', 'jpg')), 'wb').write(d)
@@ -250,7 +262,7 @@ def bake(o):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); b = a.add_subparsers(dest='do', required=True); s = b.add_parser('sheet'); s.add_argument('map'); s.add_argument('--zoom', type=int, default=2); k = b.add_parser('bake'); k.add_argument('map'); k.add_argument('--glb', required=True); k.add_argument('--out', required=True); k.add_argument('--parts'); k.add_argument('--size', type=int, default=4096); k.add_argument('--also', nargs=2, action='append', metavar=('IN', 'OUT')); k.add_argument('--format', choices=('jpeg', 'png'), default='jpeg'); k.add_argument('--keep', metavar='FOLDER', help='also write the three pictures there')
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); b = a.add_subparsers(dest='do', required=True); s = b.add_parser('sheet'); s.add_argument('map'); s.add_argument('--zoom', type=int, default=2); k = b.add_parser('bake'); k.add_argument('map'); k.add_argument('--glb', required=True); k.add_argument('--out', required=True); k.add_argument('--parts'); k.add_argument('--size', type=int, default=4096); k.add_argument('--also', nargs=2, action='append', metavar=('IN', 'OUT')); k.add_argument('--format', choices=('jpeg', 'png'), default='jpeg'); k.add_argument('--again', action='store_true', help='bake onto a file that has a normal map, and replace it'); k.add_argument('--keep', metavar='FOLDER', help='also write the three pictures there')
     for q in (s, k): q.add_argument('--strength', type=float, default=1., help='relief and light and dark of all surfaces; 0.5 for a flat, drawn look'); q.add_argument('--jobs', type=int, default=min(4, os.cpu_count() or 1))
     o = a.parse_args(); return sheet(o) if o.do == 'sheet' else bake(o)
 

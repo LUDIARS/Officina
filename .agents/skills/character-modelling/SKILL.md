@@ -38,7 +38,7 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    Aim for 93 % overlap in every view, and explain each gap wider than 2 % of the height; only tips and gaps of hair may stay. The examples lie at 90 to 93 %, most of the rest is hair. A model laid over its own outline reaches 99 %. Show the person front, side, back and face **now**. When words about a shape can be read two ways ("egg-shaped", "softer"), build two or three variants side by side and let them choose; guessing costs a round each time.
 5. **Go through every stage once, roughly, before you finish any.** Face, hair, clothes, texture, bones and one pose in a first round of an hour, then a second round with what the first one showed. A perfect face on a body that can't sit is thrown away. Body, face, hair and clothes: [references/shape.md](references/shape.md). Give the character a face of its own: change jaw, eyes and mouth, or all your characters look like sisters. UVs, soft shade, painting and the look: [references/surface.md](references/surface.md).
 6. **Bones, weights, expressions.** [references/rig.md](references/rig.md) and [references/expressions.md](references/expressions.md).
-7. **Surfaces from the map**: cloth, leather, hair and metal, computed and baked into the `.glb`, with `texture.py bake` of `sheet-materials`.
+7. **Surfaces from the map**: cloth, leather, hair and metal, computed and baked into the `.glb`, with `texture.py bake` of `sheet-materials`. It writes a second file, `textured.glb`: from here on check, picture and hand over **that** one.
 8. **Check the exported file**, not the scene it came from. Write the limits into `$JOB/character.json`, starting from the example's (`example/courier.json`, `example/stargazer.json`); [references/checks.md](references/checks.md) explains fields and numbers.
    ```bash
    node $S/scripts/check_glb.mjs $JOB/outputs/r1/character.glb $JOB/character.json
@@ -47,7 +47,7 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    ```
 9. **Look.** Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
 10. **Let it move.** A short clip of five or six key poses shows more than nine test poses: [references/animation.md](references/animation.md).
-11. **Try it in the target** and hand over `.blend`, `.glb`, `atlas.png`, the recipe, the pictures and the list of what was not tested.
+11. **Try it in the target** and hand over `.blend`, `.glb` (the textured one, when there is one), the textures, the recipe, the pictures and the list of what was not tested.
 
 ## What "sound" means
 

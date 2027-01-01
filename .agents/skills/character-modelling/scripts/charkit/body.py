@@ -33,7 +33,7 @@ def extend(net, loop, centres, radii, axis0, even=3, depth=None, marks=None, uv0
     rows = [np.asarray(loop)]
     r = np.broadcast_to(radii, len(C)); d = r if depth is None else np.broadcast_to(depth, len(C))
     for i in range(len(C)):
-        u = unit(ref - t[i] * (ref @ t[i])); v = np.cross(t[i], u)
+        u = unit(ref - t[i] * (ref @ t[i])); v = np.cross(t[i], u); v, last = (-v if i and v @ last < 0 else v,) * 2          # a hem that is led back inside turns the path around, not the ring
         a = ang + (flat - ang) * min(1, (i + 1) / even)
         m = (i / max(1, len(C) - 1), 0, 0) if marks is None else marks[i]
         rows.append(net.add(C[i] + u * (r[i] * np.cos(a))[:, None] + v * (d[i] * np.sin(a))[:, None], np.broadcast_to(m, (n, 3))))

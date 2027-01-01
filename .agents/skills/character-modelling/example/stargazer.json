@@ -12,6 +12,7 @@
     "leftSkirtBack1": ["leftUpperLeg", 0.8, "back"], "rightSkirtBack1": ["rightUpperLeg", 0.8, "back"]
   },
   "attached": { "lash": "face", "brow": "face" }, "attached_mm": 1.5,
+  "apart": [["dress", "leg"], ["dress", "leg right"], ["sock", "leg"], ["sock right", "leg right"]],
   "max_open_edges": 1500,
   "max_new_crossings": {"T pose": 30, "arms up": 900, "arms down": 40, "arms forward": 580, "elbows": 710, "hands turned": 20, "sit": 240, "step": 950, "bow and look": 1580}
 }

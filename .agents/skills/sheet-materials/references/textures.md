@@ -18,7 +18,7 @@ The file grows to 10 to 13 MB with `--size 4096`. `--size 2048` is enough for a 
 
 ## Direction
 
-Threads and strands run down the body for hair, weaves, knits and satin, and along the longer side for everything else. Where that is wrong, `"surface": {"along": "across"}`, `"long"` or `"down"`. Patterns are carried across the cuts of the UVs; a strand that crosses a cut goes on behind it.
+Threads and strands run down the body for hair, weaves, knits and satin, and along the longer side for everything else. On the drawing one connected area has one direction: a frame of upright and lying bars needs an entry for each (`box` areas with `within`). Where the direction is wrong, `"surface": {"along": "across"}`, `"long"` or `"down"`. Patterns are carried across the cuts of the UVs; a strand that crosses a cut goes on behind it.
 
 ## Numbers worth changing
 

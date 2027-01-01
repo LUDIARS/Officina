@@ -15,6 +15,8 @@ a = argparse.ArgumentParser(); a.add_argument('--blend', required=True); a.add_a
 s = importlib.util.spec_from_file_location('clip', o.clip); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); clip = m.CLIP; os.makedirs(o.out, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(o.blend)); scene = bpy.context.scene; arm = next(x for x in bpy.data.objects if x.type == 'ARMATURE'); meshes = [x for x in bpy.data.objects if x.type == 'MESH' and x.parent == arm]
 if 'leftFootIK' not in arm.pose.bones: sys.exit('This .blend has no handles. Build it again with build.py.')
+bad = motion.wrong(clip, {b.name for b in arm.data.bones}, {k.name for q in meshes if q.data.shape_keys for k in q.data.shape_keys.key_blocks[1:]})
+if bad: sys.exit('\n'.join('ERROR ' + t for t in bad))
 scene.render.fps = clip['fps']; scene.frame_start, scene.frame_end = 0, clip['frames']; frames = motion.keys(arm, meshes, clip, o.blocking); late = [] if o.blocking else motion.swing(arm, clip, scene)
 for x, n in [(arm, clip['name'])] + [(q.data.shape_keys, clip['name'] + ' face') for q in meshes if q.data.shape_keys and q.data.shape_keys.animation_data]: x.animation_data.action.name = n
 scene.frame_set(0); stem = os.path.join(o.out, 'blocking' if o.blocking else 'clip'); blend.export(stem + '.glb', clip=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(stem + '.blend'), compress=True)

@@ -27,10 +27,11 @@ One file holds the reading of the sheet and the assignment. It lies next to what
 | `why` | needed | what in the drawing says so |
 | `sure` | needed | 0 to 1. Under .6 it goes on the list of questions |
 | `ask` | | the question, in words the person can answer without this file |
-| `form` | needed | who makes the form: `skill`, or `skill/references/file.md#heading`. It has to exist |
+| `form` | needed | who makes the form: `skill`, or `skill/references/file.md#heading`. It has to exist. For props and buildings there is only `model-reference` so far, so `skills.png` says little there; use `steps` and `say` for the order of work |
 | `also` | | further skills or steps for the same part |
 | `surface` | | changed numbers for the texture, for instance `{"stitch": 0.0035}`, another `kind`, or `"along": "across"` to turn threads: [textures.md](textures.md) |
 | `model` | | names of the parts in the 3D model that this entry covers; `*` stands for anything |
+| `colours` | | further colours of the part on the model, `["#C0A030"]`, where several entries share one part |
 | `unseen` | | views in which the part is hidden, or what nobody can know |
 
 At the top level `language` (`ja` or nothing) sets the words on the pictures, `steps` gives the steps short names, and `"ignore": ["p34"]` names pieces that are no part of the thing: background between the legs, a shadow on the ground, a caption.

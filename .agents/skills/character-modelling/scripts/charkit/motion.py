@@ -8,7 +8,7 @@ A clip is a dictionary:
     late: {bone: frames}: this bone reaches its poses later than the rest. Head after chest, hand after forearm, or everything stops at once
     follow: the rules of character.json for cloth that is pushed by a leg
     swing: {first bone of a chain: (stiff, damped, most degrees)} for hair, scarf, hem: no simulation of cloth, one light weight per bone that
-           lags behind and swings out. stiff .05 very slow to .6 tight, damped .6 long swinging to .95 nearly none"""
+           lags behind and swings out. stiff .05 very slow to .6 tight, damped .25 long swinging to .6 nearly none"""
 import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
@@ -16,6 +16,26 @@ from .pose import facing, rotations
 
 WAYS = dict(hold=('CONSTANT', 'AUTO'), even=('LINEAR', 'AUTO'), soft=('SINE', 'EASE_IN_OUT'), slow=('CUBIC', 'EASE_IN_OUT'), burst=('CUBIC', 'EASE_OUT'), gather=('QUAD', 'EASE_IN'), over=('BACK', 'EASE_OUT'))
 FEET = ('leftFoot', 'rightFoot')
+
+
+WORDS = ('bend', 'side', 'turn', 'twist', 'lift', 'forward', 'curl')
+
+
+def wrong(clip, bones, faces):
+    """Everything in a clip that means nothing, in plain words: a misspelt bone or word would only stand still."""
+    out = [f'"{k}" is missing' for k in ('name', 'fps', 'frames', 'keys') if k not in clip]; both = lambda b: [b.replace('both', s, 1) for s in ('left', 'right')] if b.startswith('both') else [b]
+    if out: return out
+    if len(clip['keys']) < 2: out.append('there have to be two key poses at least')
+    for k in clip['keys']:
+        if len(k) != 3: out.append(f'key {k[0] if k else "?"}: a key is (frame, pose, way)'); continue
+        f, p, way = k; out += [f'key {f}: no way "{way}", there are {", ".join(WAYS)}'] if way not in WAYS else []; out += [f'key {f}: lies outside 0 to {clip["frames"]}'] if not 0 <= f <= clip['frames'] else []
+        out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'expressions')]
+        for b, r in p.get('bones', {}).items(): out += [f'key {f}: no bone "{x}"' for x in both(b) if x not in bones] + [f'key {f}: {b} has no "{w}", there are {", ".join(WORDS)}' for w in r if w not in WORDS]
+        out += [f'key {f}: no expression "{e}"' for e in p.get('expressions', {}) if e not in faces]
+    for part in ('late', 'swing', 'follow'): out += [f'{part}: no bone "{b}"' for b in clip.get(part, {}) if b not in bones]
+    out += [f'faces: no expression "{e}"' for e in clip.get('faces', {}) if e not in faces]
+    for b, r in clip.get('follow', {}).items(): out += [f'follow: {b} follows "{q[0]}", no such bone' for q in (r if isinstance(r[0], (list, tuple)) else [r]) if q[0] not in bones]
+    return out
 
 
 def _key(target, path, frame, way):

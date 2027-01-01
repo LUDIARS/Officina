@@ -11,6 +11,7 @@
     "leftCoatBack": ["leftUpperLeg", 0.6, "back"], "rightCoatBack": ["rightUpperLeg", 0.6, "back"]
   },
   "attached": { "hair ring": "side lock", "button 0": "coat", "button 3": "coat", "lash": "face", "brow": "face" }, "attached_mm": 2.5,
+  "apart": [["shorts", "leg"], ["shorts", "leg right"], ["coat", "leg"], ["coat", "leg right"], ["boot", "leg"], ["boot right", "leg right"]],
   "max_open_edges": 1400,
   "max_new_crossings": {"T pose": 20, "arms up": 2040, "arms down": 2790, "arms forward": 100, "elbows": 820, "hands turned": 150, "sit": 2310, "step": 320, "bow and look": 1680}
 }
