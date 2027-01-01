@@ -1,0 +1,31 @@
+# A 3D character from a three-view sheet
+
+User request (2027-01-01): besides drawing characters, a skill for modelling them in 3D. It holds the method, a kit for anime-like humans, checks, and two made-up examples. It holds no project characters, sheets, names or links.
+
+## Boundaries
+
+- `character-modelling` owns: measuring a sheet, shape, topology, UVs and texture, skeleton, weights, expressions, export, and the checks of the exported file.
+- It doesn't own: what counts as a reference (`model-reference`), brief and approvals (`production-workflow`), criticism (`adversarial-review`), transfer (`artifact-exchange`), levels of detail (`lod-remodel`), drawing, and the engine's shader and physics.
+- Recipes, sheets and results are job data under ignored `work/`.
+
+## Decisions
+
+1. **A recipe, not a scene, is the source.** Shape, weights and expressions are functions of place. A change of the net keeps them, and every build is the same.
+2. **One solver for three jobs.** Spreading values evenly between known vertices makes loops settle around eyes and mouth, lets skin follow a moving lip, and blends arm into body weights.
+3. **One smoothing matrix** carries positions, weights, expressions and painter's numbers alike, so nothing has to be transferred after smoothing.
+4. **Bone and expression names of VRM 1.0,** the one public set that covers both. The file itself is plain glTF 2.0; no VRM extension is written, because it couldn't be tried.
+5. **The exported file is judged,** not the scene. `check_glb.mjs` has no dependencies and runs without Blender. Pictures and movement come from the reopened file.
+6. **Movement is measured against rest.** Locks lie in locks on purpose, so only what a pose adds is counted. Counts compare revisions; they fail only against a limit that the job sets.
+7. **Bones that physics moves follow a written rule in the tests** (`follow`). Otherwise every skirt would fail, or its faults would be excused.
+8. **The sheet is compared by outline.** Overlap is a guide for the blockout. It can't see the face, and the text says so.
+9. **A doubtful reading stops.** `views.py` prints what it assumed about order and facing, and ends with an error when the views contradict each other, because wrong measures without a word cost the most.
+10. **Weights are judged by where they are.** Each limb must have a piece of body near itself that hangs mainly on it. A file whose limbs can't move otherwise has the best movement counts of all.
+11. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
+
+## Acceptance
+
+- `tests/character-modelling.test.mjs`, without Blender: a sound small figure passes; each deliberate defect is noticed by name; damaged files are refused.
+- `example/try.sh`, with Blender: sheet to checked file and pictures. Run by hand and recorded in `docs/validation.md`; not registered with Augur, since the reviewing machine may not have the 1.3 GB environment.
+- A pass doesn't establish visual quality, engine compatibility or human acceptance.
+
+Rollback: remove the skill folder, its pointer, template, tests, domain and registration, and set the package check back to seven skills.

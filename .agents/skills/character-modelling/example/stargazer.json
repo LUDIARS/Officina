@@ -1,0 +1,17 @@
+{
+  "height_m": [1.48, 1.52], "max_triangles": 60000, "max_bones": 80, "max_draws": 12,
+  "bones": ["leftEye", "rightEye", "leftToes", "rightToes", "leftThumbMetacarpal", "leftIndexProximal", "leftLittleDistal", "hairBack2", "leftHairBack2", "leftHairFront2", "leftSkirtFront2", "leftSkirtBack2"],
+  "expressions": ["blink", "blinkLeft", "blinkRight", "aa", "ih", "ou", "ee", "oh", "happy", "angry", "sad", "relaxed", "surprised"],
+  "follow": {
+    "hairBack1": ["spine", 0.9, "back"], "leftHairBack1": ["spine", 0.9, "back"], "rightHairBack1": ["spine", 0.9, "back"],
+    "leftSkirtFront1": ["leftUpperLeg", 0.95, "forward"], "rightSkirtFront1": ["rightUpperLeg", 0.95, "forward"],
+    "leftSkirtSideFront1": ["leftUpperLeg", 0.8, "forward"], "rightSkirtSideFront1": ["rightUpperLeg", 0.8, "forward"],
+    "leftSkirtSideBack1": ["leftUpperLeg", 0.5, "both"], "rightSkirtSideBack1": ["rightUpperLeg", 0.5, "both"],
+    "leftSkirtFront2": ["leftLowerLeg", 0.7, "back"], "rightSkirtFront2": ["rightLowerLeg", 0.7, "back"],
+    "leftSkirtSideFront2": ["leftLowerLeg", 0.5, "back"], "rightSkirtSideFront2": ["rightLowerLeg", 0.5, "back"],
+    "leftSkirtBack1": ["leftUpperLeg", 0.8, "back"], "rightSkirtBack1": ["rightUpperLeg", 0.8, "back"]
+  },
+  "attached": { "lash": "face", "brow": "face" },
+  "max_open_edges": 1320,
+  "max_new_crossings": {"T pose": 20, "arms up": 600, "arms down": 230, "arms forward": 180, "elbows": 710, "sit": 560, "step": 580, "bow and look": 2700}
+}

@@ -1,6 +1,6 @@
 # Officina — Codex制作工房
 
-ゲーム本体を丸ごと持ち込まず、必要な資料だけで制作・検証・受け渡しを行うためのスキル集です。Blenderモデリング、重いレンダリング、効果音、ビルド・テスト、学習を対象にします。
+ゲーム本体を丸ごと持ち込まず、必要な資料だけで制作・検証・受け渡しを行うためのスキル集です。Blenderモデリング、3Dキャラ、重いレンダリング、効果音、ビルド・テスト、学習を対象にします。
 
 ## 使い方
 
@@ -23,6 +23,7 @@
 | `discord-coordination` | 作業専用フォーラムスレッドでの進捗・画像・確認事項 |
 | `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
 | `sonus-se` | 録音を使わない効果音作り。WAVで音を決め、数式に直し、Sonusで鳴ることを確かめる |
+| `character-modelling` | 三面図から動かせる3Dキャラを作る。体・顔・髪・服の形、UVとテクスチャ、骨、ウェイト、表情、書き出しと検査 |
 
 ### 近・中・遠の作り直しを並列で進める
 
@@ -42,6 +43,21 @@ bash .agents/skills/lod-remodel/example/try.sh work/try
 > $lod-remodel work/<job-id>/order.md のとおり、サンプルを手本に残りを改修して。まず種類ごとに1件ずつ見せて。
 
 手順は[サンプルからの改修指示書](.agents/skills/lod-remodel/references/from-samples.md)にあります。今のモデルを遠にするか近にするかの決め方、光る看板の扱い、別の作業者と分担するときの受け渡しの形、よそで作った近・中・遠の受け取り方まで書いてあります。分担の一覧は `templates/refit-ledger.tsv` を写して使います。
+
+### 3Dキャラを作る
+
+> $character-modelling work/<job-id>/order.md のキャラを作って。三面図は inputs/sheet.png。まず粗い形を見せて。
+
+依頼は `templates/character-order.md`（作業票）を写して書きます。三面図を測る道具、形と骨と表情を組み立てる部品、できた `.glb` を開き直して調べる検査、正面・横・後ろ・表情・ポーズの画像を作る道具が入っています。作るのはアニメ調の人型です。ほかの道具で作ったキャラの `.glb` を検査だけすることもできます。
+
+架空のキャラ2人（コートの配達人、長い髪とスカートの星見の子）で全工程を試すには、次を実行します（4コアで約1分）。
+
+```bash
+bash .agents/skills/lod-remodel/scripts/setup.sh
+bash .agents/skills/character-modelling/example/try.sh work/try-character
+```
+
+ゲームエンジンへの読み込みと、髪や布の揺れの計算はまだ試していません。
 
 ### 効果音を作る
 

@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { check, read, REQUIRED } from '../.agents/skills/character-modelling/scripts/check_glb.mjs';
+
+// Without Blender: a tiny figure of a few triangles is written here and then damaged on purpose. The real path is run by the skill's example/try.sh.
+const SKILL = join(dirname(fileURLToPath(import.meta.url)), '../.agents/skills/character-modelling');
+const AT = { hips: [0, .7, 0], spine: [0, .8, 0], chest: [0, .9, 0], neck: [0, 1.05, 0], head: [0, 1.1, 0], Shoulder: [.03, 1.03, 0], UpperArm: [.11, 1.01, 0], LowerArm: [.22, .9, 0], Hand: [.33, .8, 0], UpperLeg: [.06, .7, 0], LowerLeg: [.06, .4, 0], Foot: [.06, .08, 0], Toes: [.06, .02, .06] };
+const UP = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', Shoulder: 'chest', UpperArm: 'Shoulder', LowerArm: 'UpperArm', Hand: 'LowerArm', UpperLeg: 'hips', LowerLeg: 'UpperLeg', Foot: 'LowerLeg', Toes: 'Foot' };
+
+function figure() {
+  const bones = [...REQUIRED, 'leftToes', 'rightToes'].map((name) => {
+    const side = /^(left|right)/.exec(name)?.[0], plain = side ? name.slice(side.length) : name, up = UP[plain], [x, y, z] = AT[plain];
+    return { name, at: [side === 'right' ? -x : x, y, z], parent: up && (/^[A-Z]/.test(up) ? side + up : up) };
+  });
+  // one triangle on every bone, two from the ground to the crown, and one more whose last corner shares a place with another, as at a texture seam
+  const P = [[.1, 0, 0], [.2, 0, 0], [.1, 1.4, 0], [-.1, 0, 0], [-.2, 0, 0], [-.1, 1.4, 0], [.1, 1.4, 0], [.3, 0, 0]], J = P.map(() => [0, 0, 0, 0]), I = [0, 1, 2, 3, 5, 4, 1, 7, 6];
+  bones.forEach((b, i) => { const [x, y, z] = b.at, n = P.length; P.push([x - .01, y, z], [x + .01, y, z], [x, y + .01, z]); I.push(n, n + 1, n + 2); J.push([i, 0, 0, 0], [i, 0, 0, 0], [i, 0, 0, 0]); });
+  P.slice(0, 8).forEach((_, e) => { J[e] = [bones.findIndex((b) => b.name === (P[e][1] > 1 ? 'head' : P[e][0] > 0 ? 'leftFoot' : 'rightFoot')), 0, 0, 0]; });
+  const key = (on) => P.map((p) => (on(p) ? [0, -.01, 0] : [0, 0, 0]));
+  return {
+    bones, P, N: P.map(() => [0, 0, 1]), U: P.map(() => [.5, .5]), J, W: P.map(() => [1, 0, 0, 0]), I,
+    keys: { blink: key((p) => p[1] > 1.2), blinkLeft: key((p) => p[1] > 1.2 && p[0] > 0), blinkRight: key((p) => p[1] > 1.2 && p[0] < 0) }, bind: (m) => m, change: (g) => g,
+  };
+}
+function glb(f) {
+  const parts = [], views = [], accessors = []; let size = 0;
+  const put = (rows, type, Kind, code) => {
+    const a = Kind.from(rows.flat()), b = Buffer.from(a.buffer), pad = Buffer.alloc((4 - (b.length % 4)) % 4); views.push({ buffer: 0, byteOffset: size, byteLength: b.length }); parts.push(b, pad); size += b.length + pad.length;
+    const extra = type === 'VEC3' ? { min: [0, 1, 2].map((c) => Math.min(...rows.map((r) => r[c]))), max: [0, 1, 2].map((c) => Math.max(...rows.map((r) => r[c]))) } : {};
+    return accessors.push({ bufferView: views.length - 1, componentType: code, count: rows.length, type, ...extra }) - 1;
+  };
+  const f32 = (rows, type) => put(rows, type, Float32Array, 5126), index = Object.fromEntries(f.bones.map((b, i) => [b.name, i]));
+  const nodes = f.bones.map((b) => { const p = b.parent ? f.bones[index[b.parent]].at : [0, 0, 0]; return { name: b.name, translation: b.at.map((v, k) => v - p[k]), ...(b.scale && { scale: b.scale }) }; });
+  f.bones.forEach((b, i) => { if (b.parent) (nodes[index[b.parent]].children ??= []).push(i); });
+  const attributes = { POSITION: f32(f.P, 'VEC3'), NORMAL: f32(f.N, 'VEC3'), TEXCOORD_0: f32(f.U, 'VEC2'), JOINTS_0: put(f.J, 'VEC4', Uint8Array, 5121), WEIGHTS_0: f32(f.W, 'VEC4') }, indices = put(f.I.map((i) => [i]), 'SCALAR', Uint16Array, 5123);
+  const targets = Object.values(f.keys).map((k) => ({ POSITION: f32(k, 'VEC3') })), inverse = f32(f.bones.map((b) => f.bind([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...b.at.map((v) => -v), 1], b)), 'MAT4');
+  nodes.push({ name: 'Body', mesh: 0, skin: 0 });
+  const g = f.change({ asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [index.hips, nodes.length - 1] }], nodes, skins: [{ joints: f.bones.map((_, i) => i), inverseBindMatrices: inverse }], meshes: [{ primitives: [{ attributes, indices, targets }], extras: { targetNames: Object.keys(f.keys) } }], accessors, bufferViews: views, buffers: [{ byteLength: size }] });
+  let j = Buffer.from(JSON.stringify(g)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, ' ')]); const head = Buffer.alloc(20), mid = Buffer.alloc(8), bin = Buffer.concat(parts);
+  head.write('glTF', 0, 'latin1'); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + j.length + bin.length, 8); head.writeUInt32LE(j.length, 12); head.writeUInt32LE(0x4e4f534a, 16); mid.writeUInt32LE(bin.length, 0); mid.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([head, j, mid, bin]);
+}
+const WANT = { height_m: [1.35, 1.45], max_triangles: 30, max_bones: 30, max_draws: 1, max_open_edges: 90, bones: ['leftToes'], expressions: ['blink', 'blinkLeft', 'blinkRight'] };
+
+test('a sound figure passes, and what was not limited is named', () => {
+  const r = check(glb(figure()), WANT);
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual([r.facts.triangles, r.facts.bones, r.facts.draws, r.facts.height_m], [3 + REQUIRED.length + 2, REQUIRED.length + 2, 1, 1.4]);
+  assert.equal(r.facts.expressions.blink.most_mm, 10);
+  assert.deepEqual(r.not_checked, []);
+  assert.ok(check(glb(figure())).not_checked.includes('max_triangles'));
+});
+
+const FAULTS = {
+  'a bone is missing': [(f) => { f.bones = f.bones.filter((b) => b.name !== 'rightToes').map((b) => (b.name === 'neck' ? { ...b, name: 'Neck1' } : b.parent === 'neck' ? { ...b, parent: 'Neck1' } : b)); }, /bones missing: neck/, /leftToes has no partner/],
+  'left and right are exchanged': [(f) => { for (const b of f.bones) b.at[0] *= -1; }, /left is on the wrong side/],
+  'it faces the wrong way': [(f) => { for (const b of f.bones) b.at[2] *= -1; }, /has to face \+Z/],
+  'the resting pose is not the bound pose': [(f) => { f.bind = (m, b) => (b.name === 'leftHand' ? m.with(12, m[12] + .05) : m); }, /resting pose of the skeleton/],
+  'a bone has a scale': [(f) => { const b = f.bones.find((x) => x.name === 'head'); b.scale = [2, 2, 2]; }, /scale of their own: head/],
+  'a vertex hangs on no bone': [(f) => { f.W[1] = [0, 0, 0, 0]; }, /1 vertices without a bone/],
+  'a weight is negative': [(f) => { f.W[1] = [1.5, -.5, 0, 0]; }, /1 negative weights/],
+  'a weight is not a number': [(f) => { f.W[1] = [NaN, 0, 0, 0]; }, /not numbers/],
+  'an expression is not a number': [(f) => { f.keys.blink[3] = [0, NaN, 0]; }, /not numbers/],
+  'everything hangs on the hips': [(f) => { const h = f.bones.findIndex((b) => b.name === 'hips'); f.J = f.J.map(() => [h, 0, 0, 0]); }, /nothing hangs mainly on: head, leftUpperArm/],
+  'the weights of left and right are exchanged': [(f) => { const o = (i) => f.bones.findIndex((b) => b.name === f.bones[i].name.replace(/^(left|right)/, (x) => (x === 'left' ? 'right' : 'left'))); f.J = f.J.map(([i]) => [o(i), 0, 0, 0]); }, /lies somewhere else: .*leftHand/],
+  'a hand hangs on the hips': [(f) => { f.bones.find((b) => b.name === 'leftHand').parent = 'hips'; }, /leftHand doesn't hang on leftLowerArm/],
+  'one elbow sits elsewhere': [(f) => { f.bones.find((b) => b.name === 'leftLowerArm').at[2] += .05; }, /not the mirror image of the other side: leftLowerArm \(50/],
+  'the surface is turned inside out': [(f) => { for (let i = 0; i < f.I.length; i += 3) [f.I[i], f.I[i + 1]] = [f.I[i + 1], f.I[i]]; }, /turned inside out/],
+  'one face is turned': [(f) => { f.P.push([.3, 0, 0], [.4, 0, 0], [.35, .1, 0], [.35, -.0005, 0]); for (let i = 0; i < 4; i++) { f.N.push([0, 0, 1]); f.U.push([0, 0]); f.J.push([11, 0, 0, 0]); f.W.push([1, 0, 0, 0]); for (const k of Object.values(f.keys)) k.push([0, 0, 0]); } const n = f.P.length; f.I.push(n - 4, n - 3, n - 2, n - 4, n - 3, n - 1); }, /one face looks out and its neighbour looks in/],
+  'there is a hole': [(f) => { f.want = { max_open_edges: 60 }; }, /open edges, allowed are 60/],
+  'the units are centimetres': [(f) => { for (const b of f.bones) b.at = b.at.map((v) => v * 100); f.P = f.P.map((p) => p.map((v) => v * 100)); }, /glTF counts in metres/],
+  'the texture is damaged': [(f) => { f.change = (g) => { g.images = [{ bufferView: 0, mimeType: 'image/png' }]; return g; }; }, /image 0 is damaged/],
+  'weights do not add up': [(f) => { f.W[1] = [.5, .2, 0, 0]; }, /don't add up/],
+  'a seam tears': [(f) => { f.J[6] = [0, 0, 0, 0]; }, /it tears there/],
+  'an expression tears a seam': [(f) => { f.keys.blink[6] = [0, 0, 0]; }, /it tears there/],
+  'it floats': [(f) => { for (const p of f.P) p[1] += .05; }, /not on the ground/, /height 1\.450|height/],
+  'a normal is missing': [(f) => { f.N[2] = [0, 0, 0]; }, /normals without length one/],
+  'a triangle has no area': [(f) => { f.I[1] = 0; }, /triangles without area/],
+  'an expression is missing': [(f) => { delete f.keys.blinkRight; }, /expression missing: blinkRight/],
+  'an expression does nothing': [(f) => { f.keys.blink = f.keys.blink.map(() => [0, 0, 0]); }, /"blink" moves nothing/],
+  'an expression throws a vertex away': [(f) => { f.keys.blink[2] = f.keys.blink[6] = [0, 0, .5]; }, /throws a vertex/],
+  'a left expression moves the right side': [(f) => { f.keys.blinkLeft[5] = [0, -.01, 0]; }, /also moves the right side/],
+  'too many triangles': [(f) => { f.I.push(...f.I, ...f.I, ...f.I); }, /96 triangles, allowed are 30/],
+  'an expression is switched on': [(f) => { f.change = (g) => { g.meshes[0].weights = [0, 1, 0]; return g; }; }, /rests with an expression/],
+  'the texture lies outside': [(f) => { f.change = (g) => ({ ...g, images: [{ uri: 'skin.png' }] }); }, /refers to a file outside/],
+  'the mesh is not bound': [(f) => { f.change = (g) => { delete g.nodes.at(-1).skin; return g; }; }, /isn't bound to the skeleton/],
+};
+for (const [name, [damage, ...expected]] of Object.entries(FAULTS)) test(`noticed: ${name}`, () => {
+  const f = figure(); damage(f); const r = check(glb(f), { ...WANT, height_m: [1.35, 1.44], ...f.want });
+  assert.equal(r.ok, false);
+  for (const e of expected) assert.ok(r.errors.some((x) => e.test(x)), `${e} not in: ${r.errors.join(' | ')}`);
+});
+
+test('a skeleton that lies on its back in the file and is turned and scaled upright passes all the same', () => {
+  const f = figure(), c = Math.SQRT1_2;
+  f.change = (g) => { const root = g.scenes[0].nodes[0]; g.nodes.push({ name: 'Armature', rotation: [-c, 0, 0, c], scale: [.01, .01, .01], children: [root] }); g.scenes[0].nodes[0] = g.nodes.length - 1; return g; };
+  // the same figure, written in centimetres with the height along z
+  const lie = ([x, y, z]) => [x * 100, -z * 100, y * 100]; f.P = f.P.map(lie); for (const b of f.bones) b.at = lie(b.at); f.N = f.N.map(([x, y, z]) => [x, -z, y]); for (const k of Object.keys(f.keys)) f.keys[k] = f.keys[k].map(lie);
+  const r = check(glb(f), WANT); assert.deepEqual(r.errors, []); assert.equal(r.facts.height_m, 1.4); assert.equal(r.facts.expressions.blink.most_mm, 10);
+});
+
+test('a skin without bind matrices, and several skins on one skeleton, are read', () => {
+  const f = figure(); f.change = (g) => { g.skins.push({ ...g.skins[0], joints: [...g.skins[0].joints] }); g.nodes.push({ name: 'Copy', mesh: 0, skin: 1 }); g.scenes[0].nodes.push(g.nodes.length - 1); return g; };
+  assert.deepEqual(check(glb(f), { ...WANT, max_triangles: 99, max_draws: 2, max_open_edges: 200 }).errors, []);
+  const q = figure(); q.change = (g) => { delete g.skins[0].inverseBindMatrices; return g; }; assert.ok(check(glb(q), WANT).errors.some((e) => /resting pose/.test(e)));
+});
+
+test('other bone names can be given', () => {
+  const f = figure(); for (const b of f.bones) { b.name = `rig_${b.name}`; if (b.parent) b.parent = `rig_${b.parent}`; }
+  const bytes = (() => { const hips = f.bones.find((b) => b.name === 'rig_hips'); hips.name = 'hips'; for (const b of f.bones) if (b.parent === 'rig_hips') b.parent = 'hips'; return glb(f); })();
+  const names = Object.fromEntries([...REQUIRED, 'leftToes', 'rightToes'].filter((n) => n !== 'hips').map((n) => [n, `rig_${n}`]));
+  assert.ok(check(bytes, WANT).errors.some((e) => /bones missing/.test(e)));
+  assert.deepEqual(check(bytes, { ...WANT, bone_names: names }).errors, []);
+});
+
+test('a file that was cut off on the way is refused, and the command line says so with its exit code', (t) => {
+  const bytes = glb(figure()); assert.throws(() => read(bytes.subarray(0, bytes.length - 8)), /cut off/); assert.throws(() => read(Buffer.from('not a model at all')), /not a glTF/);
+  const dir = mkdtempSync(join(tmpdir(), 'character-test-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'a.glb'), bytes); writeFileSync(join(dir, 'want.json'), JSON.stringify({ ...WANT, max_bones: 3 }));
+  const run = (...a) => spawnSync(process.execPath, [join(SKILL, 'scripts/check_glb.mjs'), ...a], { cwd: dir, encoding: 'utf8' });
+  assert.equal(run('a.glb').status, 0); const r = run('a.glb', 'want.json', '--json', 'report.json'); assert.equal(r.status, 1); assert.match(r.stdout, /ERROR .* bones, allowed are 3/);
+  assert.equal(JSON.parse(readFileSync(join(dir, 'report.json'), 'utf8')).ok, false);
+});
+
+for (const name of ['courier', 'stargazer']) test(`the limits of ${name} name bones and expressions that its recipe makes`, () => {
+  const want = JSON.parse(readFileSync(join(SKILL, `example/${name}.json`), 'utf8')), recipe = readFileSync(join(SKILL, `example/${name}.py`), 'utf8');
+  for (const e of want.expressions) assert.ok(recipe.includes(`'${e}'`), e);
+  for (const b of want.bones.filter((x) => /^(hair|scarf)/.test(x))) assert.ok(recipe.includes(b.replace(/\d$/, '')), b);
+});

@@ -45,3 +45,17 @@ Run in one hosted Linux container (4 cores, no sound output).
 - A second agent looked for faults, read-only. Among them: the comparison let a wrong pitch and a wrong start pass, a "variation" could be the same sound, recipes could hang the renderer, bars were too quiet at one end, and the header broke beside Windows macros and under a locale with decimal commas. All of these were corrected and have tests; the corrected version was not given to an independent agent again.
 
 Not tested: ChatGPT or Codex itself, macOS, Windows and MSVC, a finished game using `se.hpp`, and how anything sounds.
+
+## 2027-01-01: `character-modelling`
+
+Run in one hosted Linux container (4 cores, no GPU, no display) with Blender 4.3.0 from `lod-remodel/scripts/setup.sh`.
+
+- `example/try.sh`: two made-up characters went from a drawn sheet to a checked `.glb` and pictures in about a minute. Courier: 53,012 triangles, 63 bones, 13 expressions, overlap with its sheet front 94 %, side 94 %, back 94 %. Stargazer: 59,640 triangles, 79 bones, 13 expressions, overlap front 95 %, side 95 %, back 95 %. The courier's sheet was drawn while the model existed already; the stargazer's came first.
+- The files were opened again, posed in nine poses, and every picture was looked at: front, side, back, above, below, the face from six sides, all expressions from two sides. What was found and fixed on the way is now in the text, among it a hem that stood out like a board, eyes with white all round, lids with slivers, buttons that came off.
+- The stargazer was made by an independent agent that had only this skill and five lines of description. It finished in eight builds. It had to write its own helpers for long hair, cloth on skin, cut hair ends and the size of the head, found a hole beside the eye, and noted that every face looked the same. The helpers moved into the kit; the corrected text was not given to an independent agent again.
+- A second independent agent looked for faults, read-only, with more than 40 damaged or unusual files and about 25 awkward sheets. Its first verdict was "not ready": a figure whose limbs all hung on the hips passed, so did weights that weren't numbers; turned skeletons were posed wrongly; sheets in another order, with lettering, or with the side view looking right gave wrong numbers without a word; a model laid over its own outline scored only 92 %. All of these were corrected, tried again with the same files by the author, and most have a test now. A model over its own outline now scores 99 %.
+- `tests/character-modelling.test.mjs`: 39 cases without Blender.
+
+Known faults of the examples: both faces are plain anime faces of the same family; hair goes into raised sleeves and, in a deep bow, into the back, which is left to physics; cloth has few folds; seen from the side the inner corner of the eye shows a broad rim; fingers have no nails.
+
+Not tested: any game engine and its import of the expressions, physics, VRM files and the change to a T pose, a sheet drawn by hand or by an image tool, compressed files, bodies other than anime-like humans, sharp pleats, other Blender versions, a GPU, Windows and macOS. Nobody but agents has judged the looks.

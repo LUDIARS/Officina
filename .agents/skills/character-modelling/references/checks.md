@@ -1,0 +1,59 @@
+# Checks and export
+
+`check_glb.mjs` shows every vertex through its bones first, as an engine does, so files whose skeleton is turned or scaled inside are judged by what one would see.
+
+## character.json
+
+| Field | Meaning | Example |
+|---|---|---|
+| `height_m` | lowest and highest allowed height, hair included | `[1.38, 1.44]` |
+| `ground_mm` | how far the lowest point may be off z = 0. Default 2 | |
+| `max_triangles`, `max_bones`, `max_draws` | limits of the target | 60000, 80, 12 |
+| `bones` | bones beyond the required ones | `["leftEye", "hairSide1"]` |
+| `bone_names` | for files with other names: `{"hips": "Hips", "leftUpperArm": "LeftArm"}`. Left side our name, right side the file's. All three tools use it | |
+| `one_sided` | left bones that have no partner, or one in another place, on purpose | |
+| `max_open_edges` | edges with a face on one side only. Every open rim counts (collar, neck, hem), so set it once the model is right; a rise means a new hole | 1200 |
+| `max_stretch` | how many times its length skin may stretch in a pose. Default 6 | |
+| `expressions` | which have to be there | |
+| `expression_reach_m` | longest way a vertex may go. Default 0.06 | |
+| `follow` | rule for bones that physics moves in the game, see [rig.md](rig.md) | |
+| `attached`, `attached_mm` | which small piece has to stay on which, and how far it may come off, at rest too. Default 1 mm | `{"button 0": "coat"}` |
+| `max_new_crossings` | fails when a pose adds more crossings than this. Set it once you know a good value | |
+
+What `check_glb.mjs` didn't check for want of a limit is printed. Repeat that in the report, and add the fields of `movement.py` that you left out.
+
+Other poses go into a file for `--poses`, in the form of `POSES` in `scripts/charkit/pose.py`. Take two or three from the game, above all the most extreme one. With `yaw`, `pitch`, `zoom`, `up` and `expressions` the same file is a close-up camera for `pictures.py`: `{"left eye, shut": {"bones": {}, "expressions": {"blink": 1}, "yaw": 45, "zoom": 0.16, "up": 0.55}}`, with `up` counted from half the height.
+
+## Reading movement.py
+
+It opens the `.glb`, sets each pose and each expression and compares with rest. `--parts` has to come from the same build.
+
+- **At rest**: what cuts already, by pieces. Locks in locks and collars in scarves are meant; skin in cloth shows at once.
+- **new**: pairs of triangles that cut each other now and didn't at rest. `itself` means a piece that cuts its own surface, as in every bent elbow. Zero isn't the aim: hair on a raised sleeve (about 470 in the first example) is for physics. Skin that comes **visibly** through cloth is a fault even at 20; the count says where to look, the picture decides. Compare revisions.
+- In expressions: `face / iris` up to about 80 per side is the lid passing in front; look at the side picture whether anything sticks out. `face / tongue` lies inside the mouth.
+- **stretch**: longest edge against rest. Up to 3 in an armpit or under a seat is normal, up to 4.5 in a lid that shuts; more on cloth shows in the texture.
+- **squashed**: triangles that lost nearly all their area. In the inner bend of an elbow a few are normal.
+- **loose**: how far an attached piece came off.
+- **layers closer than 0.3 mm**: candidates for flicker. Between two locks of the same colour nobody sees it; cloth on skin is a fault.
+
+## Look
+
+Nothing replaces this list. Each entry is there because a model that had passed the numbers failed it.
+
+1. Front, side, back **beside the sheet**: proportions, shoulder height, hem, ears visible or not as drawn.
+2. From above and below, back three-quarter: crown, parting, under the chin, into sleeves and under the hem (holes are only seen there).
+3. Face at 0, 20, 45, 90 degrees: white round the iris, kinks in the jaw, far cheek, hair through the forehead.
+4. Each expression at its full value, from two sides: slivers, teeth, lashes.
+5. Each pose: armpit, elbow, wrist, crotch, knee, hem, collar, and every small attached piece.
+6. At the size it has in the game: can the face be read? Does anything flicker?
+7. Clay light: dents and normals that colour hides.
+
+## Export
+
+`build.py` writes `.glb` with these settings; use the same when you export by hand from Blender: +Y up, skins, all shape keys **without** normals of their own (Blender would compute them and lose the calm ones of the face), no animations, at most four bones per vertex, images inside, no compression, **no sparse accessors for shape keys** (some importers skip them), the character facing +Z in the file (−Y in Blender), rest pose as bound.
+
+- Apply modifiers and transforms before. Shape keys forbid applying modifiers later.
+- Open the file again with the scripts here, not the `.blend`: names of expressions, seams and bound pose get lost in the export, not before.
+- Keep file names without spaces and outside the repository.
+
+Next step in the target: import, check scale and facing, set one bone, one expression and one combination by hand, then the shader. None of it was tried here; note what you find in the job's report.

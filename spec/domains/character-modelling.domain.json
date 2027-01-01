@@ -1,0 +1,17 @@
+{
+  "name": "character-modelling",
+  "description": "Support boundary measuring character sheets, building rigged characters with expressions from recipes, and checking and picturing exported .glb files. Does not own references, approvals, transfer, engine shaders or visual acceptance.",
+  "membership": [
+    {
+      "pathPattern": "(^|/)\\.agents/skills/character-modelling/(scripts|example)/.*\\.(mjs|py|sh|json)$"
+    },
+    {
+      "pathPattern": "(^|/)tests/character-modelling\\.test\\.mjs$"
+    }
+  ],
+  "specRefs": [
+    "spec/character-modelling.md"
+  ],
+  "presetRules": [],
+  "templateRules": []
+}
