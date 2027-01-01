@@ -9,6 +9,7 @@ What gives a material away in a drawing, and what it becomes. The number of cert
 | `wool` | thick, few and wide folds, stands away from the body, round edges | felt, coat leather (shine) | felted fibres |
 | `cotton` | many thin folds where it is gathered, sharp pressed edges | linen | plain weave |
 | `linen` | like cotton, angular creases | cotton | coarse uneven weave |
+| `serge` | suits, uniforms: thin and stiff, pressed creases, dull | wool (thicker), cotton | fine slanting ribs |
 | `denim` | blue, double seams, stiff | cotton | twill |
 | `knit` | rolls and bulges, ribbed edges, clings to limbs, stripes, fringe | wool | rows of stitches |
 | `fleece` | the outline is round or jagged and thicker than what it edges | knit, folded cotton | short fur |
@@ -24,6 +25,8 @@ What gives a material away in a drawing, and what it becomes. The number of cert
 | `plaster` | large quiet faces, soft corners | paper, paint | fine roughness |
 | `paper` | thin, sharp folds, white edges | cloth | fibres, flat |
 | `paint` | even colour, hard edges, one light | patent, enamel | smooth |
+| `plastic` | glasses' frames, toys, casings: even colour, rounded edges, one soft light | paint, metal | smooth |
+| `lens` | see-through, a reflection in one corner | water | none; transparency is set in the model |
 | `eye` | iris, white of the eye | | wet, no texture |
 | `ink` | lashes, brows, drawn lines | | none |
 | `glow` | lamps, screens, magic | | none |

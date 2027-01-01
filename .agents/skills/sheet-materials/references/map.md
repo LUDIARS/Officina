@@ -22,14 +22,14 @@ One file holds the reading of the sheet and the assignment. It lies next to what
 | `name` | needed | short, unique, for programs |
 | `say` | | the name on the pictures, in the person's language |
 | `pieces` | this or `areas` | numbers from `pieces.png` |
-| `areas` | this or `pieces` | places you draw yourself, in pixels of `sheet.png`, all views in one list |
+| `areas` | this or `pieces` | places you draw yourself, in pixels of `sheet.png`, all views in one list. An entry for something the sheet doesn't show at all needs neither, but `model` and `unseen` |
 | `material` | needed | a name from [materials.md](materials.md) |
 | `why` | needed | what in the drawing says so |
 | `sure` | needed | 0 to 1. Under .6 it goes on the list of questions |
 | `ask` | | the question, in words the person can answer without this file |
 | `form` | needed | who makes the form: `skill`, or `skill/references/file.md#heading`. It has to exist |
 | `also` | | further skills or steps for the same part |
-| `surface` | | changed numbers for the texture, for instance `{"stitch": 0.0035}`, or another `kind` |
+| `surface` | | changed numbers for the texture, for instance `{"stitch": 0.0035}`, another `kind`, or `"along": "across"` to turn threads: [textures.md](textures.md) |
 | `model` | | names of the parts in the 3D model that this entry covers; `*` stands for anything |
 | `unseen` | | views in which the part is hidden, or what nobody can know |
 
@@ -44,7 +44,10 @@ To find pixels, crop and enlarge `sheet.png` around the part. Don't estimate the
 | What you see | What to do |
 |---|---|
 | Two views counted as one, or one as two | `--boxes boxes.json` with `{"front": [x0, y0, x1, y1], ...}`; `--views front,back` when there are other ones |
-| Hundreds of little pieces | painted or shaded sheet: `--soft 8` to `12`. Still more: reduce it to flat colours first, and say that you did |
+| Hundreds of little pieces | the sheet is shaded or painted: `--painted`, or `--painted 10` for fewer colours. It reduces the drawing to flat colours for the split; the pictures are still drawn over the original. Raising `--soft` makes more pieces of a shaded sheet, not fewer |
+| Still too many, or the wrong ones | flatten the sheet yourself, in any way, and give the result with `--flat flat.png`; it has to be as large as the sheet |
+| Lines for the height, a background that changes from top to bottom | found and left out when they run across the whole sheet; otherwise `--boxes` |
+| Enlarged heads, hands or shoes beside the views | `--views front,side,back,detail,detail2` with `--boxes`. A view whose name begins with `detail` has no height of its own, its pieces get their own numbers, and every part seen in it is written onto it once more |
 | One piece with two things in it (sole and boot in one brown) | leave the piece with the larger one and cut the other out as an area |
 | The same part as several numbers | list all of them in one entry |
 | A thin line is missing | lines under about 4 mm count as outline. Draw it as a `line` area |

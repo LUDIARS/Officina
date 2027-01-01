@@ -70,7 +70,7 @@ def fur(q, P, px, hair=.0030, depth=.0011, tone=.22, rough=.97):
 
 def satin(q, P, px, thread=.0007, depth=.00003, tone=.08, rough=.42):
     """Smooth cloth with a sheen: threads only as the finest stripes along the piece, long soft clouds of light."""
-    t, g = seen(thread, px, 3.); s = noise(np.stack([q[:, 0], q[:, 1] / 26], 1), t, 1); return dict(height=depth * s, tone=tone * .55 * s + tone * 1.2 * noise(np.stack([q[:, 0], q[:, 1] / 3.5], 1), .020, 2), rough=rough, metal=0., grown=g)
+    t, g = seen(thread, px, 3.); s = noise(np.stack([q[:, 0], q[:, 1] / 26], 1), t, 1); return dict(height=depth * s, tone=tone * .55 * s + tone * .6 * noise(np.stack([q[:, 0], q[:, 1] / 6], 1), .016, 2), rough=rough, metal=0., grown=g)
 
 
 def leather(q, P, px, grain=.0024, depth=.00022, tone=.20, rough=.52, worn=.5):
@@ -126,6 +126,7 @@ KINDS = dict(weave=weave, knit=knit, felt=felt, fur=fur, satin=satin, leather=le
 MATERIALS = dict(
     skin=('skin', {}, '肌', 'F2A98E'), hair=('hair', {}, '髪', 'C2543C'), wool=('felt', {}, 'ウール(厚手の布)', '2E8B8B'), cotton=('weave', {}, '綿の布', '6C8EBF'), linen=('weave', dict(thread=.0022, depth=.00026, tone=.17), '麻', 'B8A070'), denim=('weave', dict(thread=.0016, twill=2, tone=.20), 'デニム、綾織り', '3E4A86'),
     knit=('knit', {}, 'ニット', 'E0A030'), fleece=('fur', {}, 'ボア、起毛', 'D9C9A0'), silk=('satin', {}, 'サテン、絹', '9B6FD0'), leather=('leather', {}, '革', '8A4B2A'), suede=('felt', dict(fibre=.0016, depth=.00008, tone=.10), 'スエード', 'A9805A'), patent=('polished', {}, 'エナメル革', '5A3A78'), rubber=('rubber', {}, 'ゴム', '3A3A3A'),
+    serge=('weave', dict(thread=.0011, twill=2, depth=.00012, tone=.13), 'サージ、綾織り', '4F6D8F'), plastic=('polished', dict(tone=.03, rough=.30), '樹脂', '4FB7A0'), lens=('none', dict(rough=.04), 'レンズ、ガラス', 'A8E0F0'),
     brass=('metal', {}, '真鍮、金', 'E8C030'), iron=('metal', dict(tone=.14, rough=.48), '鉄、鋼', '7A8894'), wood=('wood', {}, '木', 'A66A35'), stone=('stone', {}, '石', '8C8C80'), paper=('paper', {}, '紙', 'E8E4D0'), plaster=('stone', dict(grain=.0025, depth=.0003, tone=.08), '漆喰、陶', 'D8D0C4'), paint=('polished', dict(rough=.35), '塗装、樹脂', '40A060'),
     eye=('none', dict(rough=.08), '目', '30B0E0'), ink=('none', dict(rough=.9), '線、まつ毛', '202028'), glow=('none', dict(rough=.9), '光るもの', 'FFF080'))
 
@@ -138,5 +139,5 @@ def surface(material, q, P, px, **change):
 
 
 def colour(rgb, tone):
-    """Light and dark on a colour (0..1, as on screen). Dark places get richer, not grey."""
-    t = np.asarray(tone)[:, None]; rgb = np.asarray(rgb, float); grey = rgb.mean(1, keepdims=True); return np.clip(np.where(t < 0, rgb * (1 + t) + (rgb - grey) * -t * .35, rgb + (1 - rgb) * t * .55 + rgb * t * .25), 0, 1)
+    """Light and dark on a colour (0..1, as on screen). Dark places get richer in colour, light ones paler; never grey."""
+    t = np.asarray(tone)[:, None]; rgb = np.clip(np.asarray(rgb, float), 1e-4, 1); return np.clip(np.where(t < 0, rgb ** (1 - 1.5 * np.minimum(t, 0)) * (1 + .6 * t), rgb + (1 - rgb) * t * .45 + rgb * t * .25), 0, 1)
