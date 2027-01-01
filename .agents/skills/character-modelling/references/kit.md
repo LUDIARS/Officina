@@ -12,6 +12,7 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `spread(n, F, known, values)` | values for all vertices, evenly between the known ones |
 | `curve(table)`, `resample(points, n)`, `step(a, b, x)`, `bump(x, width)` | smooth function from measured points; equal steps along a path; soft edge; soft spot |
 | `Part(name, net, material, group, weights, paint, keys, levels=1, sharp=(), density=1, proxy=None, ambient=1)` | a finished piece. Parts of one `group` become one mesh. `weights`: bone name, `{bone: array}`, or a function of the positions. `.mirrored(name)` makes the other side, bones and expressions included |
+| `sided(paint)` | the painter of a mirrored part gets places as if it were the left one |
 
 | `body` | |
 |---|---|
@@ -49,4 +50,5 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 
 | `atlas` | |
 |---|---|
+| `pack(parts, size)` | puts all charts into one square; `build.py` calls it |
 | `rgb('RRGGBB')`, `blend(a, b, t)` | colours as seen on the screen |

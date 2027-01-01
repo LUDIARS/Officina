@@ -86,6 +86,10 @@ def main():
         mine, host = (np.unique(f.T[f.face == idx[q]]) for q in (p, h)); hold.append((p, h, gap(f, R, idx[p], idx[h]), mine, host[cKDTree(R[host]).query(R[mine])[1]]))
         if hold[-1][2][0] * 1000 > want.get('attached_mm', 1.):
             errors.append(f'at rest "{p}" is {hold[-1][2][0] * 1000:.1f} mm away from "{h}"')
+    for p, h in want.get('apart', []):
+        if p not in idx or h not in idx: errors.append(f'apart: no piece called "{p if p not in idx else h}"'); continue
+        k = tuple(sorted((idx[p], idx[h])))
+        if base.get(k): errors.append(f'at rest "{h}" comes through "{p}" in {base[k]} places')
     pair = lambda x, y: f'{f.name[x]} / {"itself" if x == y else f.name[y]}'; alike = lambda x, y: x != y and f.name[x].split()[0] == f.name[y].split()[0]
     report['at_rest'] = [[f.name[x], f.name[y], int(v)] for (x, y), v in sorted(base.items(), key=lambda x: -x[1])]
     print(f'{len(f.name)} pieces, {len(f.T)} triangles. At rest {sum(base.values())} triangle pairs cut each other: ' + '; '.join(f'{pair(*k)} {v}' for k, v in [(k, v) for k, v in sorted(base.items(), key=lambda x: -x[1]) if not alike(*k)][:8]) + '. Counted below is what is added.')
