@@ -2,8 +2,8 @@
 
 A clip is a dictionary:
     name, fps, frames, loop: with loop the last frame is the first one again and is left out of a player's cycle
-    keys: [(frame, pose, way)]. pose: {'bones': {...} in the language of pose.py, 'hips': (left, back, up) in metres, 'leftFoot': (left, back, up, toe)
-          for feet that stand or step on their own, in metres and degrees from the resting place, 'expressions': {name: 0..1}}.
+    keys: [(frame, pose, way)]. pose: {'bones': {...} in the language of pose.py, 'hips': (left, back, up) in metres, 'leftFoot': (left, back, up, toe, out)
+          for feet that stand or step on their own, in metres and degrees (toes up, toes outward) from the resting place, 'knees': degrees both knees point outward (negative: inward), 'expressions': {name: 0..1}}.
           What a pose leaves out rests. way: how the motion leaves this pose, one of WAYS
     late: {bone: frames}: this bone reaches its poses later than the rest. Head after chest, hand after forearm, or everything stops at once
     follow: the rules of character.json for cloth that is pushed by a leg
@@ -35,7 +35,7 @@ def wrong(clip, bones, faces):
     for k in clip['keys']:
         if len(k) != 3: out.append(f'key {k[0] if k else "?"}: a key is (frame, pose, way)'); continue
         f, p, way = k; out += [f'key {f}: no way "{way}", there are {", ".join(WAYS)}'] if way not in WAYS else []; out += [f'key {f}: lies outside 0 to {clip["frames"]}'] if not 0 <= f <= clip['frames'] else []
-        out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'expressions', 'hands')]
+        out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'knees', 'expressions', 'hands')]
         for b, r in p.get('bones', {}).items(): out += [f'key {f}: no bone "{x}"' for x in both(b) if x not in bones] + [f'key {f}: {x}' for x in refused({b: r})]
         out += [f'key {f}: no expression "{e}"' for e in p.get('expressions', {}) if e not in faces]
     for part in ('late', 'swing', 'follow', 'hang', 'breeze'): out += [f'{part}: no bone "{b}"' for b in clip.get(part, {}) if b not in bones]
@@ -79,8 +79,8 @@ def keys(arm, meshes, clip, blocking=False):
         for foot in FEET:
             k = arm.pose.bones.get(foot + 'IK')
             if k:
-                x, y, z, toe = (*p.get(foot, (0, 0, 0, 0)), 0)[:4]; k.rotation_mode = 'QUATERNION'; k.location = rest[foot].inverted() @ Vector((x, y, z)); k.rotation_quaternion = rest[foot].inverted() @ Quaternion((1, 0, 0), math.radians(-toe)) @ rest[foot]
-                pole = arm.pose.bones[foot + 'Pole']; pole.location = rest_of(arm, pole).inverted() @ Vector((x + .5 * p.get('hips', (0, 0, 0))[0], .5 * (y + p.get('hips', (0, 0, 0))[1]), 0)); k.keyframe_insert('location', frame=f); k.keyframe_insert('rotation_quaternion', frame=f); pole.keyframe_insert('location', frame=f)
+                x, y, z, toe, out = (*p.get(foot, (0, 0, 0, 0)), 0, 0)[:5]; side = 1 if foot == 'left' + 'Foot' else -1; k.rotation_mode = 'QUATERNION'; k.location = rest[foot].inverted() @ Vector((x, y, z)); k.rotation_quaternion = rest[foot].inverted() @ Quaternion((0, 0, 1), math.radians(out * side)) @ Quaternion((1, 0, 0), math.radians(-toe)) @ rest[foot]
+                pole = arm.pose.bones[foot + 'Pole']; pole.location = rest_of(arm, pole).inverted() @ Vector((x + .5 * p.get('hips', (0, 0, 0))[0] + side * .33 * math.tan(math.radians(p.get('knees', 0))), .5 * (y + p.get('hips', (0, 0, 0))[1]), 0)); k.keyframe_insert('location', frame=f); k.keyframe_insert('rotation_quaternion', frame=f); pole.keyframe_insert('location', frame=f)
                 for w in (f'pose.bones["{foot}IK"].location', f'pose.bones["{foot}IK"].rotation_quaternion', f'pose.bones["{foot}Pole"].location'): marks[w, f] = way
         for m in meshes:
             for e in faces:
@@ -270,14 +270,14 @@ def rough(arm, clip, scene):
     n = clip['frames']; names = [b.name for b in arm.pose.bones if not b.name.endswith(('IK', 'Pole'))]; at, turn = [], []; out = []
     for f in range(n + 1):
         scene.frame_set(f); bpy.context.view_layer.update(); at.append([arm.pose.bones[b].head[:] for b in names]); turn.append([arm.pose.bones[b].matrix_basis.to_quaternion() for b in names])
-    at = np.array(at); rest = np.array([arm.data.bones[b].head_local for b in names])
+    at = np.array(at); rest = np.array([arm.data.bones[b].head_local for b in names]); still = at - np.arange(n + 1)[:, None, None] * np.array([0, clip.get('ground', 0.), 0])          # on the spot the ground runs back
     for b in ('leftToes', 'rightToes'):
         if b not in names: continue
         i = names.index(b); low = (at[:, i, 2] < rest[i, 2] + .004) & (np.abs(np.gradient(at[:, i, 2])) < .002); start = None
         for f in range(n + 2):
             if f <= n and low[f]: start = f if start is None else start; continue
             if start is not None:
-                way = np.linalg.norm(at[start:f, i, :2] - at[start, i, :2], axis=1)
+                way = np.linalg.norm(still[start:f, i, :2] - still[start, i, :2], axis=1)
                 if way.max() > .012: out.append(f'{b[:-4]}Foot slides {way.max() * 1000:.0f} mm while it stands, frames {start} to {f - 1}')
             start = None
     for i, b in enumerate(names):
@@ -286,7 +286,7 @@ def rough(arm, clip, scene):
         for f in range(1, n - 1):
             if a[f] > 20 and a[f] > 4 * max(a[f - 1], a[f + 1]): out.append(f'{b} jumps by {a[f]:.0f} degrees between frames {f} and {f + 1}')
     if clip.get('loop'):
-        gap = np.linalg.norm(at[-1] - at[0], axis=1); v = np.linalg.norm((at[-1] - at[-2]) - (at[1] - at[0]), axis=1)
+        gap = np.linalg.norm(at[-1] - at[0], axis=1); v = np.linalg.norm((at[-1] - at[-2]) - (at[1] - at[0]), axis=1); v = np.where(v > 1.3 * np.linalg.norm(np.diff(at, 2, axis=0), axis=2).max(0), v, 0)          # a leg in mid stride changes its speed as much elsewhere
         if gap.max() > .005: out.append(f'the loop has a seam: {names[int(gap.argmax())]} ends {gap.max() * 1000:.0f} mm from where it starts')
         elif v.max() > .008: out.append(f'the loop has a kink: {names[int(v.argmax())]} changes its speed by {v.max() * 1000:.0f} mm per frame at the seam')
     return out

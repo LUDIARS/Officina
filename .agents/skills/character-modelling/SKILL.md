@@ -46,7 +46,7 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    $PY $S/scripts/pictures.py --glb $JOB/outputs/r1/character.glb --want $JOB/character.json --out $JOB/previews
    ```
 9. **Look.** From the second round on lay the new version beside the last one: `versus.py` uses the same camera and light and says how much of the outline moved ([checks.md](references/checks.md#before-and-after-and-the-critic)). Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
-10. **Let it move.** A short clip of five or six key poses shows more than nine test poses, and `hang` and `touch` keep long hair out of the body in both: [references/animation.md](references/animation.md).
+10. **Let it move.** A short clip of five or six key poses shows more than nine test poses, and `hang` and `touch` keep long hair out of the body in both: [references/animation.md](references/animation.md). A walk is made from a few numbers, `walk=dict(style='light')`: [how a walk reads](references/animation.md#walking).
 11. **Try it in the target** and hand over `.blend`, `.glb` (the textured one, when there is one), the textures, the recipe, the pictures and the list of what was not tested.
 
 ## What "sound" means
