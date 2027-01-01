@@ -21,6 +21,9 @@ User request (2027-01-01): models that Officina reads are to be made light by fo
 9. **Young figures have height, build and shoulders, and nothing else.** A value for the chest exists only for plainly grown-up figures, is removed on reading everywhere else, and a test holds that.
 10. **Bones have axes along the limbs,** with +X for bending, so that a clip made for one body fits another.
 
+11. **A head and hair may be measured numbers.** The person compared and found jaw, hair and crown too far from the design. More formulas would have been needed for every new design, so the file may hold offsets from the formula head and guide lines of the locks, about ten kilobytes. It isn't a mesh: proportions, sliders, colours, bones and weights work on it as before, and a damaged block falls back to the formula.
+12. **Skirts have bones and hair and skirts can be switched.** Both swing with strength, weight and damping of their own, or not at all. Without swing a skirt still follows the legs.
+
 ## Acceptance
 
 - `tests/formula-character.test.mjs`: every example and every choice gives sound pieces; files survive being read, shortened and turned into text; young figures have no value they must not have; a change makes only its own pieces again; parts with a setting of their own don't follow the whole; own parts can't run anything; the correction leaves the front alone and does nothing when switched off; the page needs no other file.

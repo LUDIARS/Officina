@@ -141,7 +141,7 @@ export class Hair {
   ahoge() { const v = this.v; if (v.ahoge <= 0) return; const H = this.H, top = this.head.crown + this.puff * .85, L = .12 + .26 * v.ahoge, g = path([[.005, top - .02, -.03], [.02, top + L * .45, -.03 - .05 * L], [.07, top + L * .78, .02], [.13 + .1 * L, top + L * .62, .10 * L * 3]]); this.row([{ loose: 1, width: .030, at: t => this.head.world(g(t)) }], { rows: 11, split: .25, thick: .014 }); }
   build() {
     const v = this.v, D = (x, y, z) => unit([x, y, z]), L = .80 + 3.05 * v.length ** 1.6, n = Math.round(v.split), tl = .35 + 2.6 * v.tailLength, tv = v.tailVolume, hi = lerp(-.24, .50, v.tailHeight);
-    if (v.style === 'traced' && this.T_) { tracedHair(this, this.T_); this.use('hairBack').ahoge(); return [...Object.values(this.P), this.T].filter(q => q.count); }
+    if (v.style === 'traced' && this.T_) { if (!this.T_.sheets) this.use('hairInner').cap(); tracedHair(this, this.T_); this.use('hairBack').ahoge(); if (v.sideBraid !== 'none') this.sideBraids(); return [...Object.values(this.P), this.T].filter(q => q.count); }
     this.use('hairInner').cap(); this.use('hairBangs').bangs(); this.use('hairSides').sides(); this.use('hairBack').ahoge(); if (v.sideBraid !== 'none') this.sideBraids(); const skull = (a, y) => { const q = this.onSkull(unit([Math.sin(a * DEG), (y - .04) / .42, Math.cos(a * DEG)]), .004); return q; };
     const side = (s, a, y, go) => { const c = skull(s * a, y); go(c, D(c[0], .12, c[2] * .9), s > 0 ? 'left' : 'right'); };
     if (v.style === 'down') this.back(L);

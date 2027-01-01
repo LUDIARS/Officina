@@ -142,7 +142,10 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
-| `style` | 髪型（パーツ） | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` | `down` |  |
+| `style` | 髪型（パーツ） | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` | `down` |  |
+| `traceLength` | 写した髪の長さ | 40 % to 150 % | 100 % |  |
+| `traceBangs` | 写した前髪の長さ | 40 % to 150 % | 100 % |  |
+| `traceThick` | 写した房の厚み | 50 % to 180 % | 100 % |  |
 | `length` | 後ろ髪の長さ | 0 % to 100 % | 42 % |  |
 | `split` | 髪の分割（房の数） | 5 to 30 | 14 |  |
 | `splitAt` | 分かれ始める位置 | 20 % to 92 % | 58 % |  |
@@ -179,6 +182,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `mixAt` | グラデの始まり | 0 % to 95 % | 50 % |  |
 | `mixSoft` | グラデのぼかし | 5 % to 100 % | 50 % |  |
 | `bangsMix` | 前髪のグラデの量 | 0 % to 100 % | 40 % |  |
+| `sideMix` | 写した横の房のグラデの量 | 0 % to 100 % | 100 % |  |
 | `inner` | 内側の色 | colour | `#43302c` |  |
 | `streaks` | 毛束の色むら | 0 % to 100 % | 35 % |  |
 | `ring` | つやの輪 | 0 % to 150 % | 70 % |  |
@@ -207,6 +211,11 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `outerPuff` | 上着の袖のふくらみ | 0 % to 100 % | 0 % |  |
 | `trim` | 上着のふち飾り | 0 % to 100 % | 0 % |  |
 | `outerWave` | 上着のすその波 | 0 % to 100 % | 0 % |  |
+| `outerVent` | 上着の後ろの切れ込み | 0 % to 100 % | 0 % |  |
+| `outerFlap` | 上着のふた付きポケット | true, false | `false` |  |
+| `outerButton` | 上着のボタンの大きさ | 60 % to 180 % | 100 % |  |
+| `outerBell` | 上着の広がりをすそに寄せる | 0 % to 100 % | 0 % |  |
+| `front` | 服の前の厚み | 0 % to 100 % | 0 % |  |
 | `bottom` | ボトムス | `none` `pleats` `flare` `tight` `pants` `wide` `shorts` `bloomer` | `flare` |  |
 | `bottomLength` | ボトムスの丈 | 0 % to 100 % | 50 % |  |
 | `bottomFlare` | 広がり・太さ | 0 % to 100 % | 40 % |  |
@@ -217,11 +226,15 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `stripeUp` | すその線を上げる | 0 % to 100 % | 0 % |  |
 | `stripeLine` | すその線の上の細い線 | true, false | `false` |  |
 | `hemWave` | すその波 | 0 % to 100 % | 0 % |  |
+| `hemStars` | すその線の星の数 | 0 to 40 | 0 |  |
+| `gather` | 寄せひだの深さ | 0 % to 100 % | 0 % |  |
+| `skirtBack` | スカートの後ろの張り | 0 % to 100 % | 0 % |  |
 | `legs` | 靴下 | `none` `ankle` `crew` `knee` `over` `tights` | `crew` |  |
 | `shoes` | 靴 | `none` `loafer` `sneaker` `boots` `pumps` `strap` | `loafer` |  |
 | `bootHeight` | ブーツの高さ | 0 % to 100 % | 30 % |  |
 | `bootWidth` | ブーツの太さ | 0 % to 100 % | 0 % |  |
 | `bootCuff` | ブーツの折り返し | 0 % to 100 % | 0 % |  |
+| `bootRound` | ブーツのつま先の丸み | 0 % to 100 % | 0 % |  |
 | `bootStrap` | ブーツのベルト | true, false | `false` |  |
 | `legBand` | 靴下の口の色を変える | true, false | `false` |  |
 | `sole` | 靴底の厚み | 0.2 cm to 4 cm | 1.2 cm |  |
@@ -229,6 +242,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `neckSize` | 首もとの大きさ | 60 % to 150 % | 100 % |  |
 | `neckBack` | マフラーの端を後ろへ | true, false | `false` |  |
 | `neckLines` | マフラーの端の縞 | true, false | `false` |  |
+| `neckFringe` | マフラーの房 | true, false | `false` |  |
 | `neckTail` | マフラーの端の長さ | 30 % to 200 % | 100 % |  |
 
 ## `glasses` 眼鏡
@@ -293,6 +307,19 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `body` | 体も角度で直す | true, false | `false` |  |
 | `bodyK` | 体の補正の強さ | 0 % to 150 % | 100 % |  |
 
+## `swing` 揺れ（髪とスカート）
+
+| key | label | range or choices | start | note |
+|---|---|---|---|---|
+| `hair` | 髪を揺らす | true, false | `true` |  |
+| `hairPower` | 髪の揺れの強さ | 0 % to 200 % | 100 % |  |
+| `hairWeight` | 髪の重さ | 0 % to 200 % | 100 % |  |
+| `hairDamp` | 髪の揺れの収まりやすさ | 30 % to 300 % | 100 % |  |
+| `skirt` | スカートを揺らす | true, false | `true` |  |
+| `skirtPower` | スカートの揺れの強さ | 0 % to 200 % | 100 % |  |
+| `skirtWeight` | スカートの重さ | 0 % to 200 % | 100 % |  |
+| `skirtDamp` | スカートの揺れの収まりやすさ | 30 % to 300 % | 100 % |  |
+
 ## `pose` ポーズ
 
 | key | label | range or choices | start | note |
@@ -300,7 +327,6 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `pose` | ポーズ | `stand` `a` `hip` `wave` `walk` `think` `bow` | `stand` |  |
 | `turnHead` | 顔の向き | -100 % to 100 % | 0 % |  |
 | `nod` | 顔の上下 | -100 % to 100 % | 0 % |  |
-| `sway` | ゆれの強さ | 0 % to 100 % | 50 % |  |
 | `blink` | まばたき | true, false | `true` |  |
 | `rest` | 基準の姿勢の腕の下げ角 | 30 度 to 78 度 | 48 度 |  |
 

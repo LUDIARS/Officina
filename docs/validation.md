@@ -133,16 +133,20 @@ Same container as above, four cores, no graphics card.
 
   | | `.glb` before | values | triangles before → now |
   |---|---|---|---|
-  | courier | 12,551,180 bytes | 3,918 bytes | 80,536 → 61,726 |
-  | stargazer | 10,667,776 bytes | 3,702 bytes | 76,748 → 48,040 |
+  | courier | 12,551,180 bytes | 15,877 bytes | 80,536 → 67,382 |
+  | stargazer | 10,667,776 bytes | 15,715 bytes | 76,748 → 57,858 |
 
-  The program is 252,000 bytes as source, 90,000 compressed, once for any number of characters. Two thirds of the old files were textures, which a formula character doesn't have; part of the saving is that fine wrinkles, seams and painted shade are gone.
-- **Time in this container:** reading a file and decoding its two 4096-pixel pictures took about 210 ms before. Building took 170 and 140 ms (middle of seven), 200 to 600 ms the first time in a process. So building is not faster than reading a local file; what is saved is the transfer and the memory of the textures.
-- **Overlap of the outline with the sheet,** front, side, back, by `views.py compare`: courier 86, 86, 85 percent (sculpted model: 93, 90, 92), stargazer 93, 87, 93 percent (93, 91, 93). The courier loses most at the legs and the depth of the coat. Numbers of values were found by `fit.mjs` and by eye; types and colours by eye.
-- Pictures looked at: every example from four sides beside sheet and old model, close up, in all poses, eighteen combinations of the ends of height and build, the face every 10 degrees from front to side with and without correction. Found on the way and fixed: sleeves that grew together with the coat down to the waist, hair that lost its shine on light colours, a coat that showed the shirt between its buttons, stripes of shade on two-sided cloth, straps that broke at the armpit.
-- `page.mjs`: 361,000 bytes with three characters. Run in Node with a stand-in for the page and real WebGL2: all three drawn without an error, each of 193 sliders moved to both ends.
-- `tests/formula-character.test.mjs`: 15 cases, no dependency.
+  The first version had 3,918 and 3,702 bytes. Its jaws and hair were too far from the design, so both are measured numbers now, two thirds of the file.
 
-Known faults: faces of different characters look more alike than their sheets, brows are thin, the crown of long straight hair is a little pointed, pleats are finer and flatter than sewn ones, sleeves have hardly any folds.
+  The program is 278,000 bytes as source, 99,000 compressed, once for any number of characters. Two thirds of the old files were textures, which a formula character doesn't have; part of the saving is that fine wrinkles, seams and painted shade are gone.
+- **Time in this container:** reading a file and decoding its two 4096-pixel pictures took about 210 ms before. Building took 330 and 240 ms (middle of seven, with other work running), 370 to 1,100 ms the first time in a process. So building is not faster than reading a local file; what is saved is the transfer and the memory of the textures.
+- **Overlap of the outline with the sheet,** front, side, back, by `views.py compare`: courier 87, 86, 86 percent (sculpted model: 93, 90, 92), stargazer 92, 89, 93 percent (93, 91, 93). Against pictures of the sculpted models, front, 35 degrees, side, back: 89, 91, 87, 89 and 92, 92, 91, 94. Head and hair lie on each other within the width of a line; the courier loses most at the waist of the coat, the bag and the legs. Numbers of values were found by `fit.mjs` and by eye; types and colours by eye.
+- Pictures looked at: every example from four sides beside sheet and old model, close up, in all poses, eighteen combinations of the ends of height and build, the face every 10 degrees from front to side with and without correction. Found on the way and fixed: sleeves that grew together with the coat down to the waist, hair that lost its shine on light colours, a coat that showed the shirt between its buttons, stripes of shade on two-sided cloth, straps that broke at the armpit, a jacket whose side went with the hanging arm and tore open in the bow, and a skirt through which the light fell in stripes onto the legs.
+- `page.mjs`: 421,000 bytes with three characters. Run in Node with a stand-in for the page and real WebGL2: all three drawn without an error, each of 206 sliders moved to both ends.
+- `tests/formula-character.test.mjs`: 18 cases, no dependency.
 
-Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and other clips than walking, thinking and bowing. Skirts don't swing by themselves yet.
+- Swing: walking and bowing looked at with and without, hair and skirt. Standing, everything comes to rest; 0.1 to 0.5 ms a step.
+
+Known faults: brows are thin, hair has fewer fine strands than the painted one, sleeves have hardly any folds, cloth has no painted weave or wear, cuffs of fur are smooth.
+
+Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and other clips than walking, thinking and bowing.

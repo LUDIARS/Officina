@@ -44,6 +44,7 @@ void main(){
  float sh=mix(1.,seen(vP,N),uCast),soft=max(uLook.y,.004),lit;
  if(face>.5){vec3 f=normalize(mix(N,normalize(vec3(N.x*.8,.15,1.)),.25));lit=smoothstep(-soft,soft,nl+.18-uLook.x*.35)*mix(sh,1.,.0);} else lit=smoothstep(-soft,soft,nl+.10-uLook.x*.35)*sh;
  if(uKind==2&&vA.x<1.5)lit*=1.-smoothstep(.45,.55,vA.y)*(uStyle==2?.5:1.);
+ if(uKind==0||uKind==4){lit=min(lit,smoothstep(.30,.62,vA.z));c*=mix(.80,1.,smoothstep(.0,.25,vA.z));} // folds drawn by the build
  vec3 o;vec3 R=reflect(-V,N);float sp=pow(max(dot(normalize(L+V),N),0.),mix(18.,140.,uMat.x));
  if(uStyle==2){float w=.5+.5*nl;w=mix(w,w*w,.5)*mix(.55,1.,sh);vec3 sky=mix(vec3(.30,.28,.30),vec3(.86,.92,1.),N.y*.5+.5);o=c*(sky*.42+vec3(1.02,.97,.90)*w*.86)+uMat.x*sp*.35+pow(1.-max(dot(N,V),0.),4.)*.12*uMat.x;lit=w;}
  else if(uStyle==1){float g=dot(c,vec3(.3,.59,.11));float k=lit;vec2 q=gl_FragCoord.xy;q=mat2(.7071,-.7071,.7071,.7071)*q/uDot;float r=length(fract(q)-.5);float lev=g<.25?1.:g<.55?.34:.10;float dark=mix(.34,0.,k);float a=max(dark,g<.25?0.:lev*.0);float ink=1.-smoothstep(sqrt(a/3.1416)-.06,sqrt(a/3.1416)+.06,r);o=vec3(g<.25?mix(.06,.22,k):mix(1.,.86,step(g,.62)));o*=1.-ink*.86*step(.001,a);}

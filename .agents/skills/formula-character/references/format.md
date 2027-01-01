@@ -6,14 +6,35 @@ JSON. Only what differs from the start values has to be in it; `{"format": "form
 |---|---|
 | `name`, `figure` | `figure` is `adult` or `young`, see the skill text |
 | `limits` | `{ "height": [1.36, 1.58], "heads": [4.8, 5.8] }`: range of a young figure |
-| `frame` | proportions that belong to the design and are no slider: `arms`, `legs`, `stance`, each about 1 |
-| `body face nose eye mouth hair wear glasses flower items auto pose` | values, see [parameters.md](parameters.md) |
+| `frame` | proportions that belong to the design and are no slider: `arms`, `legs`, `stance`, `neck`, each about 1 |
+| `body face nose eye mouth hair wear glasses flower items auto swing pose` | values, see [parameters.md](parameters.md) |
 | `left`, `right` | what one eye does differently, same keys as `eye` |
 | `surface` | `{ "outer": { "color": "#34808a", "kind": "twill" } }`: what a slot is made of |
 | `paint` | how it is drawn, next section |
 | `parts` | own parts, below |
+| `sculpt` | head and hair as measured numbers, below |
 
 Lengths are metres, shares of 1 or degrees. Axes: Y up, Z to the front, X to the character's left. Everyone stands in an A pose, arms `pose.rest` degrees below level.
+
+## Head and hair as measured numbers
+
+Formulas give a good head and good hair, but not a given one. Where a design fixes the jaw or the fall of every lock, the file may hold the shape itself, still as numbers and not as a mesh:
+
+```json
+"sculpt": { "jaw": [[0, 0, 0.286, -0.323], "... nine rows"], "head": "base64", "hair": { "kind": "kkssbb", "locks": "base64", "sheets": [] } }
+```
+
+- All lengths are shares of the height of the head, from the point between the eyes on the axis of the head. So height and proportions still work.
+- `jaw`: nine rows of angle, half width, forward, height of the edge of the jaw, from the chin to the nape.
+- `head`: 61 rows by 21 columns (`LOWS`, `COLS` in `traced.js`), one signed byte each: how far the surface lies outside or inside the formula head, in thousandths. The sliders of face, nose and mouth go on top of it.
+- `hair.kind`: a letter per lock, `b` bangs, `s` side, `k` back. `locks`: per lock ten places from root to tip with twelve numbers each: the middle, half of the width, the outer and the inner side; 16 bits, ten-thousandths. Used while `hair.style` is `traced`; length of hair and bangs, thickness, colours and gradient stay adjustable, and any other style goes back to formulas. `sheets` are closed layers such as an undercoat; without them a cap is made.
+- About ten kilobytes for a head with thirty locks. Anything damaged is left out as a whole, and the formula takes its place.
+
+There is no tool for taking these numbers off a model yet; the two examples were measured from their own sculpted models. Only measure what you may use.
+
+## Swing
+
+`swing` has four values each for hair and skirt: on or off (`hair`, `skirt`), strength, weight, and how fast it settles (`hairPower hairWeight hairDamp`, `skirtPower skirtWeight skirtDamp`). `swingOf(m)` turns them into `{ hair: { on, strength, weight, damping }, skirt: {...} }`, also for a physics program of your own.
 
 ## Paint, outline, shadow
 

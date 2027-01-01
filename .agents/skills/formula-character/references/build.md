@@ -7,22 +7,34 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 | `params.js` | a file | `clean compact toText fromText`, `GROUPS groupsFor get set shown range start` for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
 | `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, tris, ms }` |
 | `rig.js` | a build | `rig()`: bones with parent, shift, turn; `follow()`: a pose from the axes of another skeleton with the same rule |
-| `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair) |
+| `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair and skirt), `swung` |
 | `auto.js` | head and face | `FaceMap`, `faceFix(map, yaw, pitch, m.auto, lens)` |
 | `face2d.js`, `draw.js` | face values | `bakeFace` (small distance tables), `FACE_GLSL`, `faceUniforms` |
 | `view.js` | WebGL2 | `View.take(build, m)`, `View.draw(camera, {...})` |
 | `own.js` | own parts, flowers | pieces |
+| `traced.js` | `m.sculpt` | head and hair from measured numbers |
+| `skirt.js` | a build | bones of a skirt and their simulation |
 | `glb.js` | a build | `toGlb(build, m)` |
 
 ## Pieces
 
 `pos nor` 3 numbers, `uv` 2 (metres along the surface), `aux` 4, `joints weights` 4, `idx` triangles, front faces counter-clockwise. `opt.two`: seen from both sides; `opt.face`: the face is drawn on it; `opt.hair`; `opt.clear`: lens. `aux` for hair: way from root to tip, across the lock, a random number per lock, layer. For cloth: way from top to hem, across, shade in the folds, role.
 
-A piece that doesn't depend on a change is the same object as before, so only the others have to be sent to the graphics card again. Two-sided cloth throws its shadow with its back faces, otherwise it shades itself in stripes.
+A piece that doesn't depend on a change is the same object as before, so only the others have to be sent to the graphics card again. Two-sided cloth throws its shadow with its back faces, otherwise it shades itself in stripes. A skirt has an inner side for that (`lining`), and thin ornaments (`opt.thin`) should throw none.
 
 ## Bones
 
-Names as in VRM, and short ones (`upperArm_L`) from `shortName`. Y runs along a limb, a turn about +X bends the joint the way it bends: elbows and knees close, the thigh goes forward, fingers curl, toes rise. Trunk, neck, head and hair keep the axes of the room. `leftForearmTwist` and its partner take half of a turn of the wrist. Long hair, tails and braids have chains of two or three bones.
+Names as in VRM, and short ones (`upperArm_L`) from `shortName`. Y runs along a limb, a turn about +X bends the joint the way it bends: elbows and knees close, the thigh goes forward, fingers curl, toes rise. Trunk, neck, head and hair keep the axes of the room. `leftForearmTwist` and its partner take half of a turn of the wrist. Long hair, tails and braids have chains of two or three bones. Pleated, flared skirts and dresses have eight panels of two bones, `skirt0_1` to `skirt7_2`; `solve` lets them follow the legs, so they are right without any simulation.
+
+## Swing
+
+```js
+const sway = new Sway(r);                                             // one per build
+const s = solve(r, poseOf(r, m, t)), q = sway.step(s, dt, swingOf(m)); // q.moving: false when all is at rest
+view.draw(cam, { solved: swung(r, s, q) });
+```
+
+`swung` has the same form as `solve`. With swing off the result is the one of `solve`. `locals(r, solved)` in `rig.js` gives shift and turn of every bone against its parent, for a scene that has bones of its own.
 
 ## The drawn face
 

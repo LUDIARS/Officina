@@ -28,6 +28,7 @@ That page is one file with the formulas inside: turn the figure, change every va
    ```
    Give only values the sheet can answer, eight to fifteen at a time, and look at every result: an outline can be right for the wrong reason.
 4. **What no value covers becomes an own part**: a brooch, a bag with its strap, stars in the hair. It is data in the same file, with settings of its own. [references/format.md](references/format.md#own-parts)
+   Where the design fixes the jaw or every lock of hair, the file can hold them as measured numbers. [references/format.md](references/format.md#head-and-hair-as-measured-numbers)
 5. **Compare.** `make_glb.mjs` writes a mesh, `character-modelling/scripts/views.py compare` says how much of both outlines overlaps and where they part. Put pictures of sheet and model side by side, same height, same angle. Name what differs; don't hide it in a mean.
 6. **Try the ends of the ranges** of whatever you offer, and the poses, in pictures. Narrow a range that breaks.
 
@@ -39,7 +40,7 @@ const builder = new Builder(); let m = clean(JSON.parse(text)), r = builder.buil
 m = set(m, 'hair', 'length', .7); r = builder.build(m);              // only what depends on it is made again
 ```
 
-`r.pieces` are ready arrays: `pos nor uv aux idx joints weights`, with a `slot` that names the surface. `rig(r)` gives the skeleton with axes along the bones, `solve` and `Sway` poses and swinging hair, `View` a finished picture in WebGL2. A program with shaders of its own takes the pieces and, for the face, `FACE_GLSL` with `faceUniforms`. [references/build.md](references/build.md)
+`r.pieces` are ready arrays: `pos nor uv aux idx joints weights`, with a `slot` that names the surface. `rig(r)` gives the skeleton with axes along the bones, `solve` and `Sway` poses, swinging hair and skirts, `View` a finished picture in WebGL2. A program with shaders of its own takes the pieces and, for the face, `FACE_GLSL` with `faceUniforms`. [references/build.md](references/build.md)
 
 Keep the three apart, as the file does: **paint**, **outline** and **shadow** each have a setting for the whole figure and may have one of their own per part. A part with its own keeps it when the whole changes.
 
@@ -63,4 +64,4 @@ Eyes, nose and mouth are not in the mesh. They are distance fields, sharp at eve
 
 ## Tried and not tried
 
-Three files, all made up here: an adult, and both characters of `character-modelling` after their sheets. Overlap of the outlines with the sheets, sizes and times are in `docs/validation.md`. **Not tried:** a real browser and a phone (the page ran in Node with WebGL2), an engine's import of the `.glb`, sheets drawn by hand, realistic figures, male figures with broad builds, animals, and skirts that swing by themselves.
+Three files, all made up here: an adult, and both characters of `character-modelling` after their sheets. Overlap of the outlines with the sheets, sizes and times are in `docs/validation.md`. **Not tried:** a real browser and a phone (the page ran in Node with WebGL2), an engine's import of the `.glb`, sheets drawn by hand, realistic figures, male figures with broad builds, animals, and a tool that measures head and hair off a model.
