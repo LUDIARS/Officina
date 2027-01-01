@@ -26,11 +26,12 @@ The character has to stand under `gltf.scene` without a turn or a size of its ow
 
 ```js
 import { FormulaPlayer } from './livekit/formula.js';
-const P = new FormulaPlayer(build, { Sway, swung, placeSkirt }, { dynamic: { weight: 1 } });   // the three from formkit
-P.play(P.moves.walk(8)); view.draw(camera, { solved: P.step(dt, swingOf(model)), ... });
+const P = new FormulaPlayer(build, { Sway, swung, placeSkirt, poseOf, solve, ONCE, WALKS }, { dynamic: { weight: 1 } });   // all from formkit
+P.play(P.moves.walk(8));      // a motion of this skill, or one of that skill and of the character by name:  P.play(P.movement('sit', model))
+ view.draw(camera, { solved: P.step(dt, swingOf(model)), ... });
 ```
 
-Hair and skirt stay with the program of that skill and its settings; this one gives them a body that moves. When a value changes the bones, make a new `FormulaPlayer`.
+Hair and skirt stay with the program of that skill and its settings; this one gives them a body that moves. `movement` takes every name of `movesOf(model)`. A walk of formkit stays on the spot while the ground runs back; here she goes on. For a walk that came with a character, say how fast: `P.movement('stroll', model, { speed: .8 })`, metres a second. When a value changes the bones, make a new `FormulaPlayer`.
 
 ## Settings
 

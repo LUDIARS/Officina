@@ -13,6 +13,8 @@ JSON. Only what differs from the start values has to be in it; `{"format": "form
 | `paint` | how it is drawn, next section |
 | `parts` | own parts, below |
 | `sculpt` | head and hair as measured numbers, below |
+| `moves` | movements of this character, below |
+| `glasses.frame` | `{ "id": "...", "p": { "size": 1 } }`: glasses made by another program, [build.md](build.md#glasses-from-another-program). `none` takes glasses off; without that program the values of `glasses` count |
 
 Lengths are metres, shares of 1 or degrees. Axes: Y up, Z to the front, X to the character's left. Everyone stands in an A pose, arms `pose.rest` degrees below level.
 
@@ -35,6 +37,23 @@ There is no tool for taking these numbers off a model yet; the two examples were
 ## Swing
 
 `swing` has four values each for hair and skirt: on or off (`hair`, `skirt`), strength, weight, and how fast it settles (`hairPower hairWeight hairDamp`, `skirtPower skirtWeight skirtDamp`). `swingOf(m)` turns them into `{ hair: { on, strength, weight, damping }, skirt: {...} }`, also for a physics program of your own.
+
+## Movements
+
+Standing, walking, sitting down, looking around, raising the arms, waving, a hand on the hip, thinking and bowing are in the program and fit any body. `pose.pose` names the one to show, `pose.walk` the manner of walking, with length of step, pace, arms and width as factors. What only one character does comes as numbers:
+
+```json
+"moves": [{ "id": "nod", "name": "nods", "once": true, "times": [0, 0.5, 1], "bones": ["head"], "turns": "base64", "hips": "base64", "feet": "base64" }]
+```
+
+- `turns`: for each time and bone a turn against the parent, in the axes of the room at rest, as axis times angle; 16 bits, 32767 is a full circle. `hips`: way of the hips, `feet`: for each foot the way of the ankle and the turn of the foot; ten-thousandths of the height. So they fit another height as well. `once` ends in the last pose, everything else goes round.
+- A movement with the `id` of a built-in one takes its place. `movesOf(m)` lists all with their labels.
+- Hair and skirt are not in it, they are calculated.
+- `scripts/move.mjs BODY.glb MODEL.json --clip NAME --id ID [--once] --into MODEL.json` takes one out of a `.glb` that has the bones of [build.md](build.md#bones). About eight kilobytes for each second; a larger `--close` makes it smaller. Only use movements you may use.
+
+## Seams
+
+`wear.seams` is `none`, `line` or `stitch`, the last with the thread beside hems and cuffs; `wear.seamWidth` is how wide. They are calculated from the cloth, whatever its values are, and take the colour of its outline.
 
 ## Paint, outline, shadow
 

@@ -5,6 +5,7 @@ import { arms, hands, legs } from './arms.js';
 import { Hair } from './hair.js';
 import { Wear } from './wear.js';
 import { flowers, ownPart } from './own.js';
+import { Made } from './mesh.js';
 import { eyeOf, LINE, SIZE } from './face2d.js';
 import { looksAdult } from './params.js';
 
@@ -13,7 +14,8 @@ const now = () => globalThis.performance ? performance.now() : Date.now();
 function measures(m) { const b = m.body, d = { chest: 1, waist: 1, hip: 1, thigh: 1, calf: 1, arm: 1, legs: 1, arms: 1, ...b }; if (!looksAdult(m)) delete d.bust; if (m.figure !== 'adult') { const k = b.build; Object.assign(d, { thigh: 1 + .06 * k, arm: 1 + .05 * k }); } for (const k of ['arms', 'legs']) d[k] *= m.frame?.[k] ?? 1; d.stance = m.frame?.stance ?? 1; d.neck *= m.frame?.neck ?? 1; d.rest = m.pose.rest; d.lift = m.wear.shoes === 'none' ? 0 : m.wear.sole / 100; return d; }
 
 export class Builder {
-  constructor() { this.keep = {}; }
+  /** makers.glasses(frame, face, Made) -> pieces: another program that makes the glasses a model names in glasses.frame (references/build.md). */
+  constructor(makers = {}) { this.keep = {}; this.makers = makers; }
   part(name, key, make) { const k = JSON.stringify(key), c = this.keep[name]; if (c && c.k === k) return c.v; const t = now(), v = make(); this.keep[name] = { k, v }; this.made.push([name, now() - t]); return v; }
   /** Returns { pieces: [...], bones: [[name, parent, place]], ends, face, height, lift, ms, made }. */
   build(m) {
@@ -22,7 +24,7 @@ export class Builder {
     const wk = [fk, w, m.items.hat, m.items.hatSize, m.hair.volume], W = this.part('wear', wk, () => { const o = new Wear(B, H, { ...w, hat: m.items.hat, hatSize: m.items.hatSize }, spot); o.pieces = o.build(.020 + .060 * m.hair.volume); return o; });
     const skin = this.part('skin', [wk, hides(m)], () => { const o = [H.piece(w.top === 'none' || ['dress', 'tee'].includes(w.top) ? .34 : .20), ...(hides(m) ? [] : [H.ears()]), hands(B)]; if (W.skinArm < .95) o.push(arms(B, W.skinArm)); if (W.skinLeg[1] - W.skinLeg[0] > .04) o.push(legs(B, ...W.skinLeg, w.shoes !== 'none')); return o; });
     const hv = { ...m.hair, root: 0, tip: 0, mixAt: 0, mixSoft: 0, inner: 0, streaks: 0, ring: 0 }, hair = this.part('hair', [wk, hv, eyeKey, hv.style === 'traced' && sc.hair], () => { const h = new Hair(H, W.field(), m.hair, (eye.ey * -1 + 250 - eye.by) * U, sc.hair); h.pieces = h.build(); return h; });
-    const g = m.glasses, glass = this.part('glass', [fk, g, eyeKey], () => g.type === 'none' ? [] : H.glasses({ ...GLASS0, ...GLASSES.find(q => q.id === g.type).p, ...g }, spot));
+    const g = m.glasses, glass = this.part('glass', [fk, g, eyeKey], () => { const o = g.frame && this.makers.glasses?.(g.frame, H.fitting(spot), Made); if (o) return o; return g.type === 'none' ? [] : H.glasses({ ...GLASS0, ...GLASSES.find(q => q.id === g.type).p, ...g }, spot); });
     const fl = this.part('flower', [this.keep.hair.k, m.flower], () => flowers(m.flower, hair)), own = (m.parts || []).map(p => this.part('own_' + p.id, [wk, this.keep.hair.k, p.on, p.values, p.at, p.shapes, p.slots && Object.keys(p.slots)], () => ownPart(p, { body: B, head: H, wear: W.pieces, shell: (a, y) => W.under(a, y, 0), weight: q => W.weight(q), hair: [...hair.pieces, ...fl], bones: skeleton(B) })));
     const S = skeleton(B), bones = [...S, ...hair.bones.map(([a, b, c]) => [a, b, c]), ...(W.skirt?.bones || [])], index = Object.fromEntries(bones.map((b, i) => [b[0], i])), ik = Object.keys(index).join();
     const twist = p => B.twistAt(p), fin = (set, key) => this.part('fin_' + key, [this.keep[key]?.k, ik], () => set.map(p => p.finish(index, p.opt.hair ? softHair(H) : p.opt.face ? softFace(p) : null, twist))), pieces = [...fin(skin, 'skin'), ...fin(W.pieces, 'wear'), ...fin(hair.pieces, 'hair'), ...fin(glass, 'glass'), ...fin(fl, 'flower'), ...own.flatMap((o, i) => fin(o, 'own_' + m.parts[i].id))];

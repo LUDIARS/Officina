@@ -244,6 +244,8 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `neckLines` | マフラーの端の縞 | true, false | `false` |  |
 | `neckFringe` | マフラーの房 | true, false | `false` |  |
 | `neckTail` | マフラーの端の長さ | 30 % to 200 % | 100 % |  |
+| `seams` | 縫い目の線 | `none` `line` `stitch` | `line` |  |
+| `seamWidth` | 縫い目の太さ | 40 % to 250 % | 100 % |  |
 
 ## `glasses` 眼鏡
 
@@ -324,7 +326,12 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
-| `pose` | ポーズ | `stand` `a` `hip` `wave` `walk` `think` `bow` | `stand` |  |
+| `pose` | ポーズ | `stand` `a` `hip` `wave` `walk` `sit` `look` `raise` `think` `bow` | `stand` |  |
+| `walk` | 歩き方 | `plain` `light` `graceful` `broad` | `light` |  |
+| `walkStep` | 歩幅 | 60 % to 135 % | 100 % |  |
+| `walkPace` | 歩く速さ | 60 % to 150 % | 100 % |  |
+| `walkArms` | 歩く時の腕の振り | 0 % to 220 % | 100 % |  |
+| `walkTrack` | 歩く時の左右の足の間 | 0 % to 300 % | 100 % |  |
 | `turnHead` | 顔の向き | -100 % to 100 % | 0 % |  |
 | `nod` | 顔の上下 | -100 % to 100 % | 0 % |  |
 | `blink` | まばたき | true, false | `true` |  |

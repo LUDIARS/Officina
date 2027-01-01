@@ -16,14 +16,14 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--on)}:focus-visibl
 <aside><select id="who" aria-label="キャラクター"></select><div class="moves" id="moves"></div><div id="rows"></div></aside>
 <script type="importmap">/*MAP*/</script>
 <script type="module">
-import { Builder } from 'formkit/build.js'; import { clean, swingOf } from 'formkit/params.js'; import { View, camera } from 'formkit/view.js'; import { Sway, swung } from 'formkit/pose.js'; import { placeSkirt } from 'formkit/skirt.js';
+import { Builder } from 'formkit/build.js'; import { clean, swingOf } from 'formkit/params.js'; import { View, camera } from 'formkit/view.js'; import { Sway, swung, poseOf, solve } from 'formkit/pose.js'; import { ONCE, WALKS } from 'formkit/moves.js'; import { placeSkirt } from 'formkit/skirt.js';
 import { FormulaPlayer } from 'livekit/formula.js'; import { RANGE } from 'livekit/body.js';
 const MODELS = /*MODELS*/, $ = s => document.querySelector(s), cv = $('canvas'), gl = cv.getContext('webgl2', { antialias: true, alpha: false }); if (!gl) { $('#note').textContent = 'このブラウザーでは WebGL2 が使えません。'; throw Error('no WebGL2'); }
 const builder = new Builder(), view = new View(gl); view.back = matchMedia('(prefers-color-scheme:dark)').matches ? [.145, .165, .195] : [.93, .94, .955];
 const set = { on: true, strength: 1, weight: 1, damping: 1 }, swing = { hair: true, skirt: true }; let m, b, P, yaw = 30, pitch = 4, zoom = 1, last = 0, at = [0, 0], ms = 0, face = 0;
-function open(i) { m = clean(MODELS[i]); b = builder.build(m); view.take(b, m); P = new FormulaPlayer(b, { Sway, swung, placeSkirt }, { dynamic: { ...set } }); P.play(P.moves.stand(1e9)); }
-const MOVES = [['歩く', () => P.moves.walk(40, 'light', { stop: false })], ['止まる', () => P.moves.stand(1e9)], ['振り向く', () => P.moves.turn(180)], ['お辞儀', () => P.moves.bow()], ['手を振る', () => P.moves.wave()]];
-for (const [l, f] of MOVES) { const e = document.createElement('button'); e.textContent = l; e.onclick = () => P.play(f()); $('#moves').append(e); }
+function open(i) { m = clean(MODELS[i]); b = builder.build(m); view.take(b, m); P = new FormulaPlayer(b, { Sway, swung, placeSkirt, poseOf, solve, ONCE, WALKS }, { dynamic: { ...set } }); P.play(P.moves.stand(1e9)); buttons(); }
+const MOVES = [['歩く', () => P.moves.walk(40, 'light', { stop: false })], ['止まる', () => P.moves.stand(1e9)], ['振り向く', () => P.moves.turn(180)], ['お辞儀', () => P.moves.bow()], ['手を振る', () => P.moves.wave()], ['座る', () => P.movement('sit', m)], ['腕を上げる', () => P.movement('raise', m)], ['見回す', () => P.movement('look', m)]];
+function buttons() { $('#moves').replaceChildren(); for (const [l, f] of [...MOVES, ...(m.moves || []).map(q => [q.name, () => P.movement(q.id, m)])]) { const e = document.createElement('button'); e.textContent = l; e.onclick = () => P.play(f()); $('#moves').append(e); } }
 const row = (l, e, o) => { const r = document.createElement('label'), t = document.createElement('span'); r.className = 'row'; t.textContent = l; r.append(t, ...(o ? [o, e] : [e])); $('#rows').append(r); return r; }, tick = (l, v, f) => { const e = document.createElement('input'); e.type = 'checkbox'; e.checked = v; e.onchange = () => f(e.checked); return row(l, e); };
 tick('ダイナミックモード', true, v => { set.on = v; P.set({ dynamic: { on: v } }); }).classList.add('main');
 for (const [k, l] of [['strength', '力の強さ'], ['weight', '体の重さ'], ['damping', '収まりやすさ']]) { const e = document.createElement('input'), o = document.createElement('output'); Object.assign(e, { type: 'range', min: RANGE[k][0], max: RANGE[k][1], step: .05 }); e.value = 1; o.textContent = '100%'; e.oninput = () => { set[k] = +e.value; o.textContent = Math.round(e.value * 100) + '%'; P.set({ dynamic: { [k]: +e.value } }); }; row(l, e, o); }

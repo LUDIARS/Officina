@@ -22,7 +22,7 @@ User request (2027-01-01): add motion with physics, a dynamic mode, to Officina.
 
 ## Acceptance
 
-- `tests/dynamic-motion.test.mjs`: switched off it is the clip; feet of a walk and of a sudden stop stay within their limits and below those of the clip; change of speed at a cut; she comes to rest; exact moments are met; no bad value with random cuts, settings and frame times; the same result at 30 and 144 frames; hair and skirt switch off and hang at rest; a `.glb` is read; an object tree is read and written; both formula characters move; the page needs no other file.
+- `tests/dynamic-motion.test.mjs`: switched off it is the clip; feet of a walk and of a sudden stop stay within their limits and below those of the clip; change of speed at a cut; she comes to rest; exact moments are met; no bad value with random cuts, settings and frame times; the same result at 30 and 144 frames; hair and skirt switch off and hang at rest; a `.glb` is read; an object tree is read and written; both formula characters move, also with every movement of their own skill; the page needs no other file.
 - Numbers of `measure.mjs` with and without for two characters, and a film of both side by side that was looked at, recorded in `docs/validation.md`.
 - A pass doesn't establish that the weight suits a character. A person decides that, in the target.
 
