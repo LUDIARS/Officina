@@ -69,3 +69,17 @@ Not tested: any game engine and its import of the expressions, physics, VRM file
 - Not better than before: the arms of the stargazer are long and plain; the courier's legs are still rather straight from the front; hair goes into raised sleeves; in the coat's `sit` and `bow and look` a button stands off by up to 2.4 mm, which the example now allows; fingers have no nails. New: a third to a half more triangles than in the first round, which is no help on a phone.
 - An independent agent wrote a third clip, a shy bow with a wave, and got it right at the first try, but needed the source code for the format; the format is in the text now, and misspelt bones and words are named instead of ignored. It also found specks of skin on the hem of the courier's shorts that every check had passed: a hem led back inside was turned over by the kit. Corrected, with a test, and `apart` in `character.json` now watches such pairs.
 - Only the session that did the work compared before and after. Nobody else has judged yet whether the characters are more likeable.
+
+## 2027-01-01: `sheet-materials`
+
+Same container as above.
+
+- `example/try.sh` on both characters: 36 colour parts each, 30 and 29 entries, no part left over, two and three open questions; all pictures, textured sheets and textured `.glb` written in about two minutes. `check_glb.mjs` finds the textured files as sound as the plain ones. A texel is 0.6 mm at 4096 pixels (face 0.25, iris 0.11); skin, metal and satin had to be drawn 1.7 to 2.8 times larger than life to be seen.
+- The pictures were looked at: front, side, back, face from six sides, all poses and expressions, the clips. Found and fixed on the way: hair strands running across instead of down, stripes that broke at the cuts of the UVs, grey clouds on lavender satin.
+- A real shaded sheet of a job, with enlarged details and lines for the height, was mapped by another session in 62 entries. It brought `--painted`, the removal of rules and captions, `ignore`, views called `detail`, and the pages for a phone.
+- An independent agent that had only the text drew a shaded lantern of wood, brass, glass and leather, mapped it in 19 entries and textured the drawing. It measured a shift of the drawn colours of 0.02 to 0.68 (CIE Lab). It listed 14 faults, most of them silent mistakes in a map or a clip; nearly all are corrected and the ones in maps have tests.
+- `tests/sheet-materials.test.mjs`: 7 cases, 5 of them with numpy, scipy and Pillow.
+
+Known faults: where the cuts of the UVs cross hair, a faint line stays visible close up, because the colour texture itself ends there; small metal parts look dull without an environment to reflect; for props and buildings there is no skill yet that makes the form, so the picture of steps says little.
+
+Not tested: how an engine shows the three textures, cel shaders with metal, buildings, photographs, models with several textures, and whether the materials were read as the person who drew the sheet meant them.
