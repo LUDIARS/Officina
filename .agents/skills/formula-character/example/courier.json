@@ -1,0 +1,262 @@
+{
+ "format": "formula-character",
+ "version": 1,
+ "name": "配達人",
+ "figure": "young",
+ "limits": {
+  "height": [
+   1.28,
+   1.5
+  ],
+  "heads": [
+   4.3,
+   5.4
+  ]
+ },
+ "body": {
+  "height": 1.343,
+  "heads": 4.35,
+  "shoulder": 0.9,
+  "foot": 0.9,
+  "hand": 0.85,
+  "neck": 1.08
+ },
+ "face": {
+  "jaw": 0.35,
+  "cheek": 0.7,
+  "width": 1,
+  "chin": 0.9,
+  "skin": "#fbe1cc",
+  "blush": 1.3,
+  "back": 1.06
+ },
+ "eye": {
+  "type": "plain",
+  "iris": "#2a8f86",
+  "lash": "#40222a",
+  "eyeSize": 1.12,
+  "hn": "2",
+  "hs": "0",
+  "brow": "#8a3d26"
+ },
+ "mouth": {
+  "type": "plain",
+  "mw": 56,
+  "mc": 18
+ },
+ "hair": {
+  "style": "down",
+  "length": 0.42,
+  "split": 12,
+  "uneven": 0.8,
+  "volume": 1.6,
+  "flare": 0.65,
+  "bangs": "side",
+  "bangsSplit": 9,
+  "bangsLength": 0.45,
+  "sides": 1,
+  "sideLength": 0.36,
+  "sideBraid": "left",
+  "sideBraidLength": 0.45,
+  "sideBraidWidth": 1.1,
+  "root": "#c9663f",
+  "tip": "#e39a63",
+  "mixAt": 0.5,
+  "mixSoft": 0.6,
+  "inner": "#8e4636",
+  "sideWidth": 1.7,
+  "sideBack": 0.3
+ },
+ "wear": {
+  "top": "knit",
+  "outer": "coat",
+  "outerLength": 0.13,
+  "outerFlare": 0.75,
+  "outerWave": 0.7,
+  "outerPuff": 0.35,
+  "trim": 0.5,
+  "outerV": 1,
+  "bottom": "bloomer",
+  "bottomLength": 0.62,
+  "bottomFlare": 0.15,
+  "legs": "none",
+  "shoes": "boots",
+  "bootHeight": 0.53,
+  "bootWidth": 1,
+  "bootCuff": 0.45,
+  "bootStrap": true,
+  "sole": 4,
+  "neck": "scarf",
+  "neckSize": 1.3,
+  "neckBack": true,
+  "neckTail": 0.9,
+  "belt": 0,
+  "outerFit": 0,
+  "neckLines": true
+ },
+ "surface": {
+  "outer": {
+   "color": "#34808a",
+   "kind": "twill"
+  },
+  "outerTrim": {
+   "color": "#f2e6ce",
+   "kind": "plain"
+  },
+  "bottom": {
+   "color": "#4a4e74"
+  },
+  "bottomTrim": {
+   "color": "#f2e6ce"
+  },
+  "top": {
+   "color": "#f3ecdf"
+  },
+  "topTrim": {
+   "color": "#f3ecdf"
+  },
+  "shoe": {
+   "color": "#96603c",
+   "kind": "leather"
+  },
+  "bootTrim": {
+   "color": "#f2e6ce"
+  },
+  "strap": {
+   "color": "#5e3826"
+  },
+  "sole": {
+   "color": "#43302a"
+  },
+  "neckwear": {
+   "color": "#ebb23e",
+   "kind": "rib"
+  },
+  "button": {
+   "color": "#e2be62",
+   "kind": "metal"
+  },
+  "tie": {
+   "color": "#ebb23e"
+  }
+ },
+ "parts": [
+  {
+   "id": "bag",
+   "name": "肩かけかばん",
+   "group": "装飾",
+   "items": [
+    {
+     "k": "size",
+     "l": "大きさ",
+     "t": "n",
+     "a": 0.6,
+     "b": 1.6,
+     "s": 0.01,
+     "d": 1,
+     "pc": 1
+    },
+    {
+     "k": "down",
+     "l": "下げる量",
+     "t": "n",
+     "a": 150,
+     "b": 380,
+     "s": 1,
+     "d": 330,
+     "unit": "mm"
+    },
+    {
+     "k": "width",
+     "l": "ひもの幅",
+     "t": "n",
+     "a": 6,
+     "b": 24,
+     "s": 0.5,
+     "d": 11,
+     "unit": "mm"
+    }
+   ],
+   "slots": {
+    "bag": {
+     "l": "かばん",
+     "color": "#a8643a",
+     "kind": "leather"
+    },
+    "strap": {
+     "l": "肩ひも",
+     "color": "#5e3826",
+     "kind": "leather"
+    },
+    "clasp": {
+     "l": "留め具",
+     "color": "#e2be62",
+     "kind": "metal"
+    }
+   },
+   "at": {
+    "on": "wear",
+    "a": -88,
+    "down": "down",
+    "lift": 14,
+    "near": 20,
+    "skip": [
+     "outerTrim",
+     "neckwear"
+    ],
+    "lean": 16
+   },
+   "shapes": [
+    {
+     "f": "sling",
+     "slot": "strap",
+     "w": "width",
+     "down": "down - 30",
+     "side": 1,
+     "lift": 1.6,
+     "thick": 1.8
+    },
+    {
+     "f": "plate",
+     "slot": "bag",
+     "w": 74,
+     "h": 80,
+     "pow": 5,
+     "thick": 26,
+     "bevel": 5,
+     "n": 40,
+     "z": -12
+    },
+    {
+     "f": "plate",
+     "slot": "bag",
+     "w": 77,
+     "h": 42,
+     "pow": 4,
+     "thick": 5,
+     "bevel": 2,
+     "n": 40,
+     "z": 14,
+     "y": 19
+    },
+    {
+     "f": "dome",
+     "slot": "clasp",
+     "w": 9,
+     "h": 9,
+     "thick": 4,
+     "z": 19,
+     "y": 3
+    }
+   ]
+  }
+ ],
+ "pose": {
+  "rest": 44.5
+ },
+ "frame": {
+  "arms": 0.84,
+  "stance": 0.912,
+  "legs": 1.01
+ }
+}

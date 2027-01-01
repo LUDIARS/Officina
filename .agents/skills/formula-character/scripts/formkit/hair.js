@@ -1,0 +1,161 @@
+// Hair from formulas: a guide surface (skull, pushed out, and below it a hanging curtain that lies on the clothes) and locks that run along it.
+// Locks of one row get their width from the distance to their neighbours, so a row is closed down to the split and free from there to the tips.
+import { Piece, frames, tube } from './mesh.js';
+import { add, bump, chance, clamp, curve, lerp, len, mix, mul, path, step, sub, unit, cross, dot } from './math.js';
+
+const DEG = Math.PI / 180;
+// section of a lock: a lens, rounder outside
+const LENS = [[-1, -.12], [-.66, .55], [-.02, .86], [.66, .55], [1, -.12], [.5, -.5], [-.5, -.5]];
+export const BANGS = { natural: 'ナチュラル', blunt: 'ぱっつん', center: '真ん中分け', side: '斜め分け', spiky: 'ギザギザ', thin: 'うすめ', none: '上げる' };
+export const STYLES = { down: 'おろす', pony: 'ポニーテール', twin: 'ツインテール', sidetail: 'サイドテール', half: 'ハーフアップ', braid: '三つ編み', braids: 'おさげ（2本）', bun: 'お団子', buns: 'お団子（2つ）' };
+
+export class Hair {
+  /** head: Head. outer: distance function of the clothes the hair lies on. v: the hair values of the model. */
+  constructor(head, outer, v, brow) {
+    Object.assign(this, { head, B: head.B, outer, v, H: head.H, brow }); this.puff = .020 + .060 * v.volume; this.bones = []; this.inner = null; this.cache = new Map();
+    this.P = {}; for (const k of ['hairBangs', 'hairSides', 'hairBack', 'hairTail', 'hairInner']) this.P[k] = new Piece(k, 'hair', { bone: 'head', line: 1, hair: 1 }); this.use('hairBack'); this.T = new Piece('hairties', 'tie', { bone: 'head', line: 1 });
+  }
+  /** Which piece takes what is made from here on. */
+  use(k) { this.S = this.P[k]; return this; }
+  // ---- guide ----
+  rail(th) { // arc length from the crown -> r, along one meridian
+    const key = Math.round(th * 400), c = this.cache.get(key); if (c) return c; const P = []; let L = 0, last; for (let i = 0; i <= 44; i++) { const r = 1 - i / 44 * 1.55, q = this.shell(th, r); if (last) L += len(sub(q, last)); last = q; P.push([L + i * 1e-6, r]); }
+    const f = curve(P); this.cache.set(key, f); return f;
+  }
+  shell(th, r, lift = 0) { const q = this.head.base(th, Math.max(r, -.98)), k = this.puff + lift, n = unit([q[0] / .36, (q[1] - .02) / .62 * (r > 0 ? 1 : .15), (q[2] + .02) / .38]); return add(q, n, k); }
+  /** Place by angle and way from the crown (shares of H). fall: r at which the lock leaves the skull and hangs. */
+  at(th, d, lift = 0, fall = -.06) {
+    const f = this.rail(th), r = f(d); if (r > fall) return this.shell(th, r, lift);
+    let a = 0, b = 2; for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (f(m) > fall) a = m; else b = m; } const q = this.shell(th, fall, lift), e = Math.max(0, d - a), h = this.shell(th, fall + .04, lift), t = unit(sub(q, h)), k = .10; // leaves along the skull, then bends into the plumb line
+    return [q[0] + t[0] * k * (1 - Math.exp(-e / k)), q[1] - e + (1 + t[1]) * k * (1 - Math.exp(-e / k)) * .6, q[2] + t[2] * k * (1 - Math.exp(-e / k))];
+  }
+  /** Hanging hair lies on the back or on the breast: dir -1 back, +1 front. Works in metres. */
+  drape(w, dir, ease) {
+    const B = this.B, ys = B.y.pit, k = step(ys + .075 * B.h / 1.6, ys - .010 * B.h, w[1]); if (k <= 0) return w; const y = Math.max(w[1], B.y.ankle * 2), sp = dir < 0 ? this.v.spread : 0, lim = B.sw * (dir < 0 ? .98 + .55 * sp : .80), x = lerp(w[0], lim * Math.tanh(w[0] * (1 + .35 * sp * step(ys + .10 * B.h, ys - .12 * B.h, w[1])) / lim), k);
+    const z0 = B.centreZ(y), d = [0, 0, dir], s = B.cast(this.outer, [x, y, z0], d, .45, .0), z = z0 + dir * (s + ease), want = dir < 0 ? Math.min(w[2], z) : Math.max(w[2], z); return [x, w[1], lerp(w[2], want, k) + dir * .045 * sp * B.h * step(ys, ys - .30 * B.h, w[1])];
+  }
+
+  /** One row of locks. R: list of { at(t) -> metres, w (factor), len } in order from side to side; closes gaps down to split. */
+  row(list, { rows = 15, split = .55, sharp = 1, thick = .016, over = 1.16, inner = 0, blunt = 0, hollow = .22, root = .012, ends = 1, bones, minW = .004, t0 = 0, tone = 1 }) {
+    const H = this.H, n = list.length, tt = []; for (let i = 0; i < rows; i++) tt.push(t0 + (1 - t0) * (i / (rows - 1)) ** .92);
+    const Q = list.map(l => tt.map(t => l.at(t))), mid = this.head.world([0, .05, -.02]);
+    list.forEach((l, i) => {
+      const C = Q[i], F = frames(C, k => { const c = C[k], low = step(mid[1] + .05, mid[1] - .30, c[1]), a = sub(c, mid); return unit([a[0], a[1] * (1 - low) * .9, a[2]]); }), id = chance(i, 3 + inner * 7 + n), own = l.split ?? split, sh = l.sharp ?? sharp, bl = l.blunt ?? blunt;
+      const W = tt.map((t, k) => { let s = 0, m = 0; for (const j of [i - 1, i + 1]) if (Q[j] && !list[j].loose) { const d = sub(Q[j][k], C[k]); s += Math.abs(dot(d, F[k].S)) * .5 + len(d) * .5; m++; } const w = m ? s / m * .5 * over : (l.width || .05) * H, e = t < own ? 1 : 1 - ((t - own) / (1 - own)) ** (1.15 + .9 * (1 - sh)) * (1 - bl); return Math.max(minW * H, Math.min(w, (l.maxW || .12) * H) * (l.w || 1)) * Math.max(e, bl ? bl : .035); });
+      const h = k => H * thick * (l.thick || 1) * Math.min(1, .35 + tt[k] * 4) * Math.max(.12, tt[k] < own ? 1 : 1 - .75 * ((tt[k] - own) / (1 - own)) ** 2), rv = tt.map(t => t);
+      this.S.grid(rows, LENS.length, (k, j) => { const [x, y] = LENS[j], { S, N } = F[k]; return add(add(C[k], S, W[k] * x), N, h(k) * y - hollow * W[k] * x * x * (1 - .6 * bl)); },
+        { closed: true, flip: true, fanStart: C[0], fanEnd: add(C[rows - 1], F[rows - 1].T, bl ? .001 : W[rows - 1] * .8), aux: (k, j) => [rv[k] * tone, LENS[j % 7][0] * (j % 7 > 4 ? .5 : 1), id, inner + (j % 7 > 4 ? .5 : 0)], bones: p => bones ? bones(p, l) : this.hang(p) });
+    });
+  }
+  // ---- bones: chains that hang from the head ----
+  chain(name, pts) { let last = 'head'; pts.slice(0, -1).forEach((q, i) => { this.bones.push([name + (i + 1), last, q, pts[i + 1]]); last = name + (i + 1); }); this.bones.end = this.bones.end || {}; this.bones.end[name] = pts[pts.length - 1]; (this.chains ||= {})[name] = pts; }
+  /** Weights along a chain by the nearest place on it. */
+  along(name, p) {
+    const C = this.chains[name], n = C.length - 1; let best = 1e9, s = 0; for (let i = 0; i < n; i++) { const d = sub(C[i + 1], C[i]), u = clamp(dot(sub(p, C[i]), d) / (dot(d, d) || 1), i ? 0 : -1, 1), e = len(sub(p, add(C[i], d, u))); if (e < best) { best = e; s = i + u; } }
+    const o = [['head', step(.12, -.30, s)]]; for (let i = 0; i < n; i++) { const a = i ? step(i - .30, i + .30, s) : step(-.30, .12, s), b = i < n - 1 ? step(i + .70, i + 1.30, s) : 0; o.push([name + (i + 1), a * (1 - b)]); } return o;
+  }
+  hang(p) { return [['head', 1]]; }
+
+  // ---- parts ----
+  cap() {
+    const edge = curve([[0, .395], [28, .375], [50, .25], [68, .07], [84, -.02], [100, -.06], [122, -.26], [150, -.345], [180, -.36]]), n = 40, rows = 11, k = .30;
+    this.S.grid(rows, n, (i, j) => { const th = (j / n * 360 - 180) * DEG, e = edge(Math.abs(th / DEG)), re = e > 0 ? Math.asin(clamp(e / this.head.crown, 0, 1)) * 2 / Math.PI : e / -this.head.chinY; const r = lerp(.97, re, i / (rows - 1)), q = this.head.base(th, r), m = unit([q[0] / .36, q[1] / .62 * (r > 0 ? 1 : .1), q[2] / .38]); return this.head.world(add(q, m, i === rows - 1 ? .001 : this.puff * k + .004)); },
+      { closed: true, flip: true, fanStart: this.head.world([0, this.head.crown + this.puff * k, -.035]), aux: i => [i / rows * .25, 1, .5, 2], bones: () => [['head', 1]] });
+  }
+  wave(t, i, n) { const v = this.v, a = v.wave * .055 * step(.18, .75, t); return [a * Math.sin(2 * Math.PI * (v.waves * t + i * .11)), a * .6 * Math.cos(2 * Math.PI * (v.waves * t + i * .11))]; }
+  /** Way of a lock from the crown along the skull and down, in metres. L: whole length. */
+  fall(th, L, { lift = 0, dir = -1, sweep = 0, i = 0, n = 1, flare = this.v.flare, ease = .010, from = 0, leave = -.06 } = {}) {
+    const H = this.H; return t => { const a = th + sweep * step(.25, .95, t), q = this.at(a, from + (L - from) * t, lift, leave), [sx, sn] = this.wave(t, i, n), o = [Math.sin(a), 0, Math.cos(a)], f = flare * .16 * t ** 3.2 * Math.min(1, L); let w = [q[0] + Math.cos(a) * sx + o[0] * (sn + f), q[1] + Math.max(0, flare) * .05 * t ** 4, q[2] - Math.sin(a) * sx + o[2] * (sn + f)]; return this.drape(this.head.world(w), dir, ease * H + lift * .3 * H); };
+  }
+  bangs() {
+    const v = this.v, H = this.H, k = v.bangs; if (k === 'none') return; const n = Math.round(k === 'thin' ? v.bangsSplit * 1.0 : v.bangsSplit), half = { blunt: 60, natural: 60, center: 58, side: 60, spiky: 62, thin: 46 }[k] * v.bangsWidth, L = [], by = this.brow;
+    const top = this.head.crown, down = y => { const th = 0, f = this.rail(th); let a = 0, b = 2; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (this.shell(th, f(m))[1] > y) a = m; else b = m; } return a; };
+    for (let i = 0; i < n; i++) {
+      const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, r = chance(i, 11); let th = u * half * DEG, y = by - .035 - .10 * (v.bangsLength - .5) * 2, sweep = 0, o = { w: 1 };
+      if (k === 'blunt') { y += -.012 + .014 * (r - .5) - .05 * Math.abs(u) ** 4; Object.assign(o, { blunt: .72, split: .80 }); }
+      if (k === 'natural') { y += (i % 2 ? .045 : -.02) + .05 * (r - .5) - .13 * Math.abs(u) ** 3; sweep = u * 5 * DEG; Object.assign(o, { split: .60 + .10 * r, sharp: .8 }); }
+      if (k === 'thin') { y += (i % 2 ? .05 : -.01) + .04 * (r - .5); sweep = u * 5 * DEG; Object.assign(o, { split: .42, w: .62, sharp: 1 }); }
+      if (k === 'spiky') { y += (i % 2 ? .085 : -.035) - .10 * Math.abs(u) ** 2; sweep = (u > 0 ? 1 : -1) * 4 * DEG; Object.assign(o, { split: .48, sharp: 1, w: 1.05 }); }
+      if (k === 'center') { const s = u < 0 ? -1 : 1, q = Math.abs(u); th = s * (3 + 52 * q) * DEG; sweep = s * (34 * (1 - q) + 12) * DEG; y += -.02 - .15 * (1 - q * .4); Object.assign(o, { split: .66, sharp: .75 }); }
+      if (k === 'side') { const s = u < -.38 ? -1 : 1, q = s > 0 ? (u + .38) / 1.38 : (-.38 - u) / .62; th = s > 0 ? (-20 + 76 * q) * DEG : (-25 - 32 * q) * DEG; sweep = s * (26 * (1 - q) + 6) * DEG; if (v.bangsSide === 'right') { th = -th; sweep = -sweep; } y += s > 0 ? -.04 * q - .09 * q * q : -.10 * q; y += .03 * (r - .5); Object.assign(o, { split: .62, sharp: .8 }); }
+      const d = down(Math.max(y, -.36)), g = this.fall(th, d, { lift: .012 + .006 * (i % 2), dir: 1, sweep, i, n, flare: k === 'blunt' ? v.bangsCurl * .3 : v.bangsCurl * .5, leave: -.9 }), wv = v.wave; L.push({ ...o, at: t => { const s = this.v.wave; this.v.wave = wv * .35; const q = g(t); this.v.wave = s; return q; } });
+    }
+    if (k === 'side' && v.bangsSide === 'right') L.reverse(); this.row(L, { rows: 14, thick: .020, over: 1.18, hollow: .18, root: .01, minW: .005, tone: lerp(.25, 1, v.bangsMix) });
+  }
+  sides() {
+    const v = this.v; if (v.sides <= 0) return; const n = Math.round(v.sides), Ls = .62 + 2.9 * v.sideLength ** 1.25, long = Ls > 1.25;
+    for (const s of [1, -1]) {
+      const L = []; for (let i = 0; i < n; i++) { const th = s * (61 + 15 * v.sideBack + (i + .5) * 20 / n) * DEG, l = Ls * (1 - .10 * i + .05 * chance(i, 5)); L.push({ at: this.fall(th, l, { lift: .004, dir: 1, sweep: s * -4 * DEG, i, n: n, flare: v.flare * .5 - .10, ease: .012 }), width: .075 * v.sideWidth, maxW: .095 * v.sideWidth, split: .50, sharp: .85 }); }
+      const nm = (s > 0 ? 'left' : 'right') + 'HairSide', g = L[0].at; if (long) this.chain(nm, [g(.34), g(.62), g(.96)]);
+      this.row(s > 0 ? L : L.reverse(), { rows: 16, thick: .020, over: 1.22 / n ** .15, tone: Math.max(lerp(.25, 1, v.bangsMix), Math.min(1, Ls / 1.9)), bones: p => long ? this.along(nm, p) : [['head', 1]] });
+    }
+  }
+  /** Loose hair at the back between two angles, in two layers. */
+  back(L, a0 = 80, a1 = 280, { count, outer = true, lift = 0, chainName = 'hairBack' } = {}) {
+    const v = this.v, n = Math.max(4, Math.round(count ?? v.split)), long = L > 1.05, C = ['R', '', 'L'].map(q => chainName + q), layer = (m, inner, lf, len_, sp) => { const o = []; for (let i = 0; i < m; i++) { const u = (i + (inner ? .5 : .5)) / m, th = lerp(a0, a1, u) * DEG, edge = Math.abs(u * 2 - 1), l = len_ * (1 + (chance(i, 21 + inner) - .5) * .16 * v.uneven - .16 * v.layers * edge ** 2 + (i % 2 ? -.05 : .03) * v.uneven); o.push({ at: this.fall(th, l, { lift: lf + (i % 2) * .005, dir: -1, i: i + inner * .5, n: m, ease: inner ? .006 : .016 }), split: sp + .08 * (chance(i, 9) - .5) }); } return o; };
+    const mainL = layer(n, 0, lift, L, v.splitAt); if (long) { const g = k => mainL[Math.round(k * (n - 1))].at; this.chain(C[2], [g(.14)(.42), g(.14)(.70), g(.14)(.97)]); this.chain(C[1], [g(.5)(.42), g(.5)(.70), g(.5)(.97)]); this.chain(C[0], [g(.86)(.42), g(.86)(.70), g(.86)(.97)]); }
+    const sw = this.B.sw * .62, bones = p => { if (!long) return [['head', 1]]; const k = clamp(p[0] / sw, -1, 1), a = Math.abs(k), s = k > 0 ? C[2] : C[0]; return [...this.along(C[1], p).map(([b, w]) => [b, w * (1 - a)]), ...this.along(s, p).map(([b, w]) => [b, w * a])].reduce((o, [b, w]) => { const e = o.find(q => q[0] === b); if (e) e[1] += w; else o.push([b, w]); return o; }, []); };
+    if (outer) this.use('hairBack').row(mainL, { rows: long ? 20 : 15, sharp: v.sharp, thick: .020, bones }); const m = Math.max(5, Math.round(n * .7)); this.use('hairInner').row(layer(m, 1, lift - .020, L * (v.layers > .5 ? .99 : .95), Math.min(.85, v.splitAt + .18)), { rows: long ? 16 : 12, sharp: v.sharp * .8, thick: .012, inner: 1, over: 1.5, bones, hollow: .1 }); this.use('hairBack');
+  }
+  /** Direction from the middle of the skull -> place on the guide surface. */
+  onSkull(d, lift = 0) { const th = Math.atan2(d[0], d[2]), q = Math.hypot(d[0], d[2]); let lo = -.95, hi = 1; for (let i = 0; i < 16; i++) { const r = (lo + hi) / 2, p = this.shell(th, r, lift), e = (p[1] - .04) / Math.max(1e-4, Math.hypot(p[0], p[2] + .0)); if (e < d[1] / Math.max(1e-4, q)) lo = r; else hi = r; } return this.shell(th, (lo + hi) / 2, lift); }
+  /** Combed hair: from a line around the tie to the tie. side 0: the whole hairline. +-1: one half, closed by the parting over the crown.
+   *  arc: only the hairline between these two angles, for hair that is half up. */
+  combed(tie, n, { side = 0, arc, low = 0 } = {}) { this.use('hairBack');
+    const edge = curve([[0, .46], [40, .42], [60, .22], [74, .05], [90, -.02], [108, -.10], [128, -.27], [150, -.345], [180, -.36]]), T = unit([tie[0], tie[1] - .04, tie[2]]), P = [];
+    const at = a => { const e = edge(Math.abs(((a + 180) % 360 + 360) % 360 - 180)) + low, q = this.head.base(a * DEG, e > 0 ? Math.asin(clamp(e / this.head.crown, 0, 1)) * 2 / Math.PI : e / -this.head.chinY); return unit([q[0], q[1] - .04, q[2]]); };
+    if (arc) for (let i = 0; i <= 60; i++) P.push(at(lerp(arc[0], arc[1], i / 60))); else if (!side) for (let i = 0; i <= 90; i++) P.push(at(i * 4)); else { for (let i = 0; i <= 45; i++) P.push(at(side * i * 4)); const A = P[45], B_ = P[0], u = [0, 1, 0]; for (let i = 1; i <= 15; i++) P.push(unit(add(mix(A, u, i / 15), [side * .05, 0, 0]))); for (let i = 1; i <= 15; i++) P.push(unit(add(mix(u, B_, i / 15), [side * .05, 0, 0]))); }
+    const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + len(sub(P[i], P[i - 1]))); const all = S[S.length - 1], m = arc ? n : n + 1, L = []; let k0 = 0;
+    for (let i = 0; i < m; i++) { const s = all * i / (m - 1); while (k0 < P.length - 2 && S[k0 + 1] < s) k0++; const D = unit(mix(P[k0], P[k0 + 1], clamp((s - S[k0]) / Math.max(1e-6, S[k0 + 1] - S[k0]), 0, 1))); L.push({ at: t => { const k = t * .985, w = Math.acos(clamp(dot(D, T), -1, 1)) || 1e-3, z = Math.sin(w), d = z < .02 ? D : add(mul(D, Math.sin((1 - k) * w) / z), T, Math.sin(k * w) / z); return this.head.world(this.onSkull(unit(d), lerp(-.018, .004, step(0, .3, t)) + .014 * Math.sin(Math.PI * k))); } }); }
+    this.row(L, { rows: 12, split: 1.1, thick: .018, over: 1.25, hollow: .10, tone: .3 });
+  }
+  /** A tail from a tie: tie and direction in shares of H. */
+  tail(name, tie, out, L, vol, { strands = 9, dir = -1, curl = 0 } = {}) { this.use('hairTail');
+    const H = this.H, v = this.v, W = q => this.head.world(q), P = [tie, add(add(tie, out, .10 + .10 * vol), [0, .030, 0]), add(add(tie, out, .19 + .16 * vol), [0, -.10 - .05 * L, 0]), add(add(tie, out, .20 + .16 * vol), [0, -.38 * L, 0]), add(add(tie, out, .16 + .13 * vol + .06 * v.flare), [0, -.70 * L, 0]), add(add(tie, out, .12 + .10 * vol + .22 * v.flare + curl), [0, -L, 0])], g = path(P);
+    const C = t => { const q = g(t), [sx, sn] = this.wave(t, 0, 1); return this.drape(W([q[0] + sx * (Math.abs(out[2]) + .2), q[1], q[2] + sx * Math.abs(out[0]) + sn * .5]), dir, .05 * H * (1 + vol)); }, R = curve([[0, .030], [.06, .045 + .02 * vol], [.22, .075 + .075 * vol], [.45, .075 + .085 * vol], [.75, .055 + .060 * vol], [1, .012]]), fr = frames(Array.from({ length: 21 }, (_, i) => C(i / 20)), [out[0], .2, out[2]]), pick = t => { const x = clamp(t, 0, 1) * 20, i = Math.min(19, Math.floor(x)), u = x - i, a = fr[i], b = fr[i + 1]; return { C: mix(a.C, b.C, u), S: unit(mix(a.S, b.S, u)), N: unit(mix(a.N, b.N, u)) }; };
+    this.chain(name, [C(.10), C(.38), C(.66), C(.97)]); const rows = 16;
+    for (const ring of [0, 1]) { const m = ring ? 5 : strands; for (let i = 0; i < m; i++) { const a = (i + ring * .5) / m * 2 * Math.PI, l = ring ? 1.0 : .90 + .12 * chance(i, 31), q = ring ? .35 : .74, tt = Array.from({ length: rows }, (_, k) => (k / (rows - 1)) ** .95), cs = tt.map(t => { const f = pick(t * l), r = R(t) * H * q * (t > .8 ? 1 + .25 * v.uneven * (chance(i, 4) - .3) * (t - .8) * 5 : 1); return [add(add(f.C, f.S, Math.cos(a) * r), f.N, Math.sin(a) * r), unit(add(mul(f.S, Math.cos(a)), f.N, Math.sin(a)))]; }), F = frames(cs.map(c => c[0]), k => cs[k][1]), id = chance(i, 41 + ring), sp = v.splitAt * .9;
+      const w = k => { const t = tt[k]; return R(t) * H * (ring ? .9 : 2.5 * Math.PI / m * .74) * (t < sp ? 1 : Math.max(.04, 1 - ((t - sp) / (1 - sp)) ** 1.4)); }; this.S.grid(rows, LENS.length, (k, j) => { const [x, y] = LENS[j], { C: c, S, N } = F[k]; return add(add(c, S, w(k) * x), N, H * .022 * y * Math.min(1, .5 + 3 * tt[k]) * (tt[k] > .9 ? .5 : 1) - .28 * w(k) * x * x); }, { closed: true, flip: true, fanStart: F[0].C, fanEnd: add(F[rows - 1].C, F[rows - 1].T, w(rows - 1)), aux: (k, j) => [lerp(.22, 1, tt[k]), LENS[j % 7][0] * (j % 7 > 4 ? .5 : 1), id, ring], bones: p => this.along(name, p) }); } }
+    this.tie(C(0), unit(sub(C(.05), C(0))), .046 + .016 * vol, out);
+  }
+  /** What holds a tail: a band, or a band with a bow. */
+  tie(c, T, r, out) { (this.tieAt ||= []).push({ c, out: unit(out), r: r * this.H });
+    const H = this.H, n = 14, U = unit(cross(T, [0, 1, .01])), V = cross(U, T), ring = Array.from({ length: n + 2 }, (_, i) => { const a = i / n * 2 * Math.PI; return add(add(add(c, T, .012 * H), U, Math.cos(a) * r * H), V, Math.sin(a) * r * H); }); if (this.v.tie === 'none') return;
+    tube(this.T, frames(ring, i => unit(sub(ring[i], c))), 8, .017 * H, .014 * H, { capA: 0, capB: 0 });
+    if (this.v.tie === 'ribbon') bow(this.T, add(add(c, T, .012 * H), [out[0], .35, out[2]], r * H * 1.1), unit([-out[2] || 1, 0, out[0]]), [0, 1, 0], .17 * H * this.v.tieSize, 1);
+  }
+  bun(c, out, r) { this.use('hairTail'); const H = this.H, n = 30, m = 16, o = this.head.world(add(c, out, r * .72)), N = unit(out), U = unit(cross([0, 1, 0], N)), V = cross(N, U); this.S.grid(m, n, (i, j) => { const a = j / n * 2 * Math.PI, b = lerp(.06, .96, i / (m - 1)) * Math.PI, g = Math.sin(a * 1 + b * 5.2), k = r * H * (1 + .060 * g), s = Math.sin(b) ** .9; return add(add(add(o, U, Math.cos(a) * s * k), V, Math.sin(a) * s * k), N, Math.cos(b) * k * .80); }, { closed: true, flip: true, fanStart: add(o, N, r * H * .80), aux: (i, j) => { const q = Math.sin(j / n * 2 * Math.PI + lerp(.06, .96, i / (m - 1)) * Math.PI * 5.2); return [.25, 1 - Math.abs(q) * .9 - (q > 0 ? .1 : 0), .4, 0]; }, bones: () => [['head', 1]] }); this.tie(this.head.world(add(c, out, .01)), N, r * .80, out); this.tieAt.pop(); this.tieAt.push({ c: o, out: N, r: r * H, round: 1 }); }
+  braid(name, P, r) { this.use('hairTail'); // three strands on a figure of eight
+    const H = this.H, v = this.v, g = path(P), dir = P[P.length - 1][2] > 0 ? 1 : -1, C = t => this.drape(this.head.world(g(t)), dir, r * H * 1.1), N = 34, fr = frames(Array.from({ length: N + 1 }, (_, i) => C(i / N * .90)), [P[0][0] * 2, .1, P[0][2] * 2 || .1]); let L = 0; for (let i = 0; i < N; i++) L += len(sub(fr[i + 1].C, fr[i].C)); const turns = Math.max(3, Math.round(L / (r * H * 3.3)));
+    this.chain(name, [C(.02), C(.34), C(.66), C(.97)]);
+    for (let s = 0; s < 3; s++) { const rows = turns * 7 + 1, Q = Array.from({ length: rows }, (_, i) => { const t = i / (rows - 1), x = t * N, k = Math.min(N - 1, Math.floor(x)), u = x - k, a = t * turns * 2 * Math.PI + s * 2 * Math.PI / 3, w = r * H * lerp(1, .62, t), c = mix(fr[k].C, fr[k + 1].C, u); return [add(add(c, fr[k].S, Math.sin(a) * w * .62), fr[k].N, Math.sin(2 * a) * w * .30), fr[k].N, w]; }), F = frames(Q.map(q => q[0]), k => Q[k][1]); tube(this.S, F, 9, k => Q[k][2] * .60, k => Q[k][2] * .46, { aux: (k, j) => [lerp(.2, .85, k / (rows - 1)), Math.cos(j / 9 * 2 * Math.PI), .2 + s * .3, 0], bones: p => this.along(name, p) }); }
+    const e = C(.90), d = unit(sub(C(.95), C(.86))), L2 = []; for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * Math.PI, o = [Math.cos(a) * r * H * .5, 0, Math.sin(a) * r * H * .5]; L2.push({ loose: 1, width: r * .42, at: t => add(add(e, d, t * r * H * 3.0), o, Math.sin(Math.PI * Math.min(1, t * 1.15 + .05))) }); } this.row(L2, { rows: 7, split: .4, thick: .020, bones: p => this.along(name, p) }); this.tie(e, d, r * .66, [0, .3, dir]);
+  }
+  /** Thin braids in front of the ears, next to loose hair. */
+  sideBraids() { const v = this.v, L = .35 + 1.5 * v.sideBraidLength, r = .030 * v.sideBraidWidth; for (const s of [1, -1]) { if (v.sideBraid !== 'both' && v.sideBraid !== (s > 0 ? 'left' : 'right')) continue; const c = this.shell(s * 66 * DEG, .16, .012), o = this.shell(s * 68 * DEG, -.02, .022), x = o[0]; this.braid((s > 0 ? 'left' : 'right') + 'HairBraid', [c, o, [x + s * .01, -.45 * L, o[2] + .03], [x - s * .01, -L, o[2] + .06]], r); } }
+  ahoge() { const v = this.v; if (v.ahoge <= 0) return; const H = this.H, top = this.head.crown + this.puff * .85, L = .12 + .26 * v.ahoge, g = path([[.005, top - .02, -.03], [.02, top + L * .45, -.03 - .05 * L], [.07, top + L * .78, .02], [.13 + .1 * L, top + L * .62, .10 * L * 3]]); this.row([{ loose: 1, width: .030, at: t => this.head.world(g(t)) }], { rows: 11, split: .25, thick: .014 }); }
+  build() {
+    const v = this.v, D = (x, y, z) => unit([x, y, z]), L = .80 + 3.05 * v.length ** 1.6, n = Math.round(v.split), tl = .35 + 2.6 * v.tailLength, tv = v.tailVolume, hi = lerp(-.24, .50, v.tailHeight);
+    this.use('hairInner').cap(); this.use('hairBangs').bangs(); this.use('hairSides').sides(); this.use('hairBack').ahoge(); if (v.sideBraid !== 'none') this.sideBraids(); const skull = (a, y) => { const q = this.onSkull(unit([Math.sin(a * DEG), (y - .04) / .42, Math.cos(a * DEG)]), .004); return q; };
+    const side = (s, a, y, go) => { const c = skull(s * a, y); go(c, D(c[0], .12, c[2] * .9), s > 0 ? 'left' : 'right'); };
+    if (v.style === 'down') this.back(L);
+    if (v.style === 'half') { this.back(L, 84, 276); const c = skull(180, .24); this.combed(c, 13, { arc: [-112, 112], low: .12 }); this.tail('hairTail', c, D(0, .05, -1), Math.min(tl, 1.4), tv * .55, { strands: 7 }); }
+    if (v.style === 'pony') { const c = skull(180, hi); this.combed(c, Math.max(20, n + 8)); this.tail('hairTail', c, D(0, .30 * (hi > .1 ? 1 : 0), -1), tl, tv); }
+    if (v.style === 'sidetail') { this.combed(skull(118, hi), Math.max(20, n + 8)); side(1, 118, hi, (c, o) => this.tail('hairTail', c, o, tl, tv, { dir: 1 })); }
+    if (v.style === 'twin') for (const s of [1, -1]) side(s, 112, hi, (c, o, nm) => { this.combed(c, Math.max(16, Math.round(n * .8)), { side: s }); this.tail(nm + 'HairTail', c, o, tl, tv, { dir: v.tailFront ? 1 : -1 }); });
+    if (v.style === 'bun') { const c = skull(180, hi); this.combed(c, Math.max(20, n + 8)); this.bun(c, D(0, c[1] - .04, c[2]), .11 + .10 * tv); }
+    if (v.style === 'buns') for (const s of [1, -1]) side(s, 128, Math.max(hi, .18), (c, o) => { this.combed(c, Math.max(16, Math.round(n * .8)), { side: s }); this.bun(c, D(c[0], c[1] - .04, c[2]), .085 + .085 * tv); });
+    if (v.style === 'braid') { const c = skull(180, Math.min(hi, -.05)); this.combed(c, Math.max(20, n + 8)); this.braid('hairTail', [c, add(c, [0, -.06, -.07]), add(c, [0, -.45 * tl, -.05]), add(c, [0, -tl, 0])], .060 + .050 * tv); }
+    if (v.style === 'braids') for (const s of [1, -1]) side(s, 116, -.16, (c, o, nm) => { this.combed(c, Math.max(16, Math.round(n * .8)), { side: s }); this.braid(nm + 'HairTail', [c, add(c, [s * .05, -.07, .0]), add(c, [s * .03, -.45 * tl, v.tailFront ? .22 : -.06]), add(c, [0, -tl, v.tailFront ? .28 : -.06])], .050 + .045 * tv); });
+    return [...Object.values(this.P), this.T].filter(q => q.count);
+  }
+}
+/** A bow: two loops, two ends and the knot. c: middle, X: along the loops, Y: up. */
+export function bow(P, c, X, Y, s, tails = 1, bones) {
+  const N = unit(cross(X, Y)), at = (x, y, z) => add(add(add(c, X, x * s), Y, y * s), N, z * s);
+  for (const m of [1, -1]) {
+    P.grid(13, 9, (i, j) => { const a = i / 12 * 2 * Math.PI, v = j / 8 * 2 - 1, r = (1 - Math.cos(a)) / 2, x = .07 + .50 * r ** .85, w = lerp(.085, .235, r ** .8) * (1 - .10 * bump(r - .5, .3)), z = .105 * Math.sin(a) + .02 * v * v + .012 * Math.cos(v * 9) * bump(r - .25, .3); return at(m * x, v * w + .045 * r, z + .02); }, { closed: false, flip: m > 0, bones, aux: () => [.5, 0, 1, 0] });
+    if (tails) P.grid(7, 5, (i, j) => { const t = i / 6, v = j / 4 * 2 - 1, w = lerp(.055, .125, t), cut = t === 1 ? .05 * (1 - Math.abs(v)) : 0; return at(m * (.05 + .20 * t * tails) + v * w * .9 + m * t * .05, -.05 - .52 * t * tails + cut + v * m * .05 * t, .025 - .015 * t + .012 * Math.sin(t * 5 + v)); }, { bones, flip: false, aux: () => [.5, 0, 1, 0] });
+  }
+  P.grid(7, 10, (i, j) => { const b = lerp(.1, .9, i / 6) * Math.PI, a = j / 10 * 2 * Math.PI, r = Math.sin(b) ** .6; return at(.078 * r * Math.cos(a), .088 * Math.cos(b), .030 + .070 * r * Math.sin(a)); }, { closed: true, flip: false, bones, fanStart: at(0, .09, .03), fanEnd: at(0, -.09, .03), aux: () => [.5, 0, 1, 0] });
+}

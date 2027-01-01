@@ -1,0 +1,33 @@
+# What the program gives
+
+All modules are in `scripts/formkit`, plain ES modules without dependencies.
+
+| module | takes | gives |
+|---|---|---|
+| `params.js` | a file | `clean compact toText fromText`, `GROUPS groupsFor get set shown range start` for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
+| `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, tris, ms }` |
+| `rig.js` | a build | `rig()`: bones with parent, shift, turn; `follow()`: a pose from the axes of another skeleton with the same rule |
+| `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair) |
+| `auto.js` | head and face | `FaceMap`, `faceFix(map, yaw, pitch, m.auto, lens)` |
+| `face2d.js`, `draw.js` | face values | `bakeFace` (small distance tables), `FACE_GLSL`, `faceUniforms` |
+| `view.js` | WebGL2 | `View.take(build, m)`, `View.draw(camera, {...})` |
+| `own.js` | own parts, flowers | pieces |
+| `glb.js` | a build | `toGlb(build, m)` |
+
+## Pieces
+
+`pos nor` 3 numbers, `uv` 2 (metres along the surface), `aux` 4, `joints weights` 4, `idx` triangles, front faces counter-clockwise. `opt.two`: seen from both sides; `opt.face`: the face is drawn on it; `opt.hair`; `opt.clear`: lens. `aux` for hair: way from root to tip, across the lock, a random number per lock, layer. For cloth: way from top to hem, across, shade in the folds, role.
+
+A piece that doesn't depend on a change is the same object as before, so only the others have to be sent to the graphics card again. Two-sided cloth throws its shadow with its back faces, otherwise it shades itself in stripes.
+
+## Bones
+
+Names as in VRM, and short ones (`upperArm_L`) from `shortName`. Y runs along a limb, a turn about +X bends the joint the way it bends: elbows and knees close, the thigh goes forward, fingers curl, toes rise. Trunk, neck, head and hair keep the axes of the room. `leftForearmTwist` and its partner take half of a turn of the wrist. Long hair, tails and braids have chains of two or three bones.
+
+## The drawn face
+
+`FACE_GLSL` has `vec4 faceInk(vec2 p, float w)`: colour and cover at a place of the face picture, `w` the width of a pixel in it. `p.x` and `p.y` are, from the resting position, `x / side * 2048` and `(eyeY - y) / side * 2048`. Mix it over the skin, only on pieces with `opt.face`, only where z is positive. Once per frame: yaw and pitch of the camera **seen from the head bone**, `faceFix`, then `faceUniforms`. Glasses turn and widen about a line behind the face with `fix.glasses`; `view.js` shows both.
+
+## Without this program
+
+`make_glb.mjs MODEL.json OUT.glb` writes mesh, skeleton, weights and colours: about two megabytes, without the drawn face. For measuring and for programs that can't build it themselves.

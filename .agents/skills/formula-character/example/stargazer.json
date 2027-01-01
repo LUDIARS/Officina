@@ -1,0 +1,257 @@
+{
+ "format": "formula-character",
+ "version": 1,
+ "name": "星見の子",
+ "figure": "young",
+ "limits": {
+  "height": [
+   1.36,
+   1.58
+  ],
+  "heads": [
+   4.8,
+   5.8
+  ]
+ },
+ "body": {
+  "height": 1.456,
+  "heads": 5.22,
+  "foot": 1.15,
+  "shoulder": 1.1,
+  "hand": 0.85,
+  "build": -0.6,
+  "neck": 0.8
+ },
+ "face": {
+  "jaw": 0,
+  "cheek": 0.55,
+  "skin": "#fbe4d4",
+  "blush": 1.1,
+  "back": 0.93
+ },
+ "eye": {
+  "type": "plain",
+  "iris": "#5b3f9c",
+  "lash": "#2c2140",
+  "eyeSize": 1.05
+ },
+ "mouth": {
+  "type": "plain",
+  "mw": 34,
+  "mc": 2
+ },
+ "hair": {
+  "style": "down",
+  "length": 0.79,
+  "split": 15,
+  "uneven": 0.75,
+  "volume": 1.55,
+  "flare": 1,
+  "splitAt": 0.8,
+  "bangs": "side",
+  "bangsSplit": 9,
+  "bangsLength": 0.52,
+  "sides": 2,
+  "sideLength": 0.6,
+  "sideWidth": 1.45,
+  "root": "#27407f",
+  "tip": "#6f95cc",
+  "mixAt": 0.72,
+  "mixSoft": 0.7,
+  "inner": "#22306a",
+  "spread": 1
+ },
+ "wear": {
+  "top": "dress",
+  "topFit": 0.1,
+  "topSleeve": 0,
+  "collar": true,
+  "collarType": "sailor",
+  "sash": "left",
+  "belt": 0.15,
+  "bottomLength": 0.6,
+  "bottomFlare": 0.432,
+  "pleats": 22,
+  "stripe": 0.85,
+  "stripeLine": true,
+  "hemWave": 0.6,
+  "legs": "knee",
+  "legBand": true,
+  "shoes": "strap",
+  "sole": 2.2
+ },
+ "surface": {
+  "top": {
+   "color": "#cdbde8",
+   "kind": "plain"
+  },
+  "topTrim": {
+   "color": "#faf8ff"
+  },
+  "bottomTrim": {
+   "color": "#54459a",
+   "kind": "satin"
+  },
+  "sash": {
+   "color": "#54459a"
+  },
+  "line": {
+   "color": "#e8bf58"
+  },
+  "legwear": {
+   "color": "#ece9f6"
+  },
+  "legTrim": {
+   "color": "#a79fca"
+  },
+  "shoe": {
+   "color": "#3a3358",
+   "kind": "glossy"
+  },
+  "sole": {
+   "color": "#231f38"
+  }
+ },
+ "parts": [
+  {
+   "id": "stars",
+   "name": "髪の星",
+   "group": "装飾",
+   "items": [
+    {
+     "k": "size",
+     "l": "大きさ",
+     "t": "n",
+     "a": 0.5,
+     "b": 2,
+     "s": 0.01,
+     "d": 1,
+     "pc": 1
+    },
+    {
+     "k": "side",
+     "l": "左右の位置",
+     "t": "n",
+     "a": -90,
+     "b": 90,
+     "s": 1,
+     "d": 41,
+     "mid": 1,
+     "unit": "度"
+    },
+    {
+     "k": "up",
+     "l": "高さ",
+     "t": "n",
+     "a": -10,
+     "b": 80,
+     "s": 1,
+     "d": 34,
+     "unit": "度"
+    }
+   ],
+   "slots": {
+    "gold": {
+     "l": "星",
+     "color": "#e8bf58",
+     "kind": "metal"
+    }
+   },
+   "at": {
+    "on": "hair",
+    "a": "side",
+    "up": "up",
+    "lift": 2
+   },
+   "shapes": [
+    {
+     "f": "plate",
+     "slot": "gold",
+     "lobes": 5,
+     "lobeDepth": 0.3,
+     "thick": 2.4,
+     "bevel": 1,
+     "n": 40,
+     "w": 25,
+     "h": 25
+    },
+    {
+     "f": "plate",
+     "slot": "gold",
+     "lobes": 5,
+     "lobeDepth": 0.3,
+     "thick": 2.4,
+     "bevel": 1,
+     "n": 40,
+     "w": 13,
+     "h": 13,
+     "x": 17,
+     "y": -31,
+     "z": -1
+    }
+   ]
+  },
+  {
+   "id": "clasp",
+   "name": "えりの星",
+   "group": "装飾",
+   "items": [
+    {
+     "k": "size",
+     "l": "大きさ",
+     "t": "n",
+     "a": 0.5,
+     "b": 2,
+     "s": 0.01,
+     "d": 1,
+     "pc": 1
+    },
+    {
+     "k": "down",
+     "l": "下げる量",
+     "t": "n",
+     "a": 10,
+     "b": 90,
+     "s": 1,
+     "d": 50,
+     "unit": "mm"
+    }
+   ],
+   "slots": {
+    "gold": {
+     "l": "星",
+     "color": "#e8bf58",
+     "kind": "metal"
+    }
+   },
+   "at": {
+    "on": "wear",
+    "a": 0,
+    "down": "down",
+    "lift": 1,
+    "near": 14
+   },
+   "shapes": [
+    {
+     "f": "plate",
+     "slot": "gold",
+     "lobes": 5,
+     "lobeDepth": 0.3,
+     "thick": 2.4,
+     "bevel": 1,
+     "n": 40,
+     "w": 27,
+     "h": 27
+    }
+   ]
+  }
+ ],
+ "pose": {
+  "rest": 41.5
+ },
+ "frame": {
+  "arms": 0.925,
+  "stance": 0.975,
+  "legs": 1
+ }
+}

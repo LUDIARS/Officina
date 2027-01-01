@@ -1,0 +1,94 @@
+// The head: skull, face, neck and the skin above the breast in one net; ears; glasses. Lengths are shares of the head height H (chin to
+// crown); the origin lies at eye height on the axis of the head.
+import { Piece, frames, tube } from './mesh.js';
+import { add, bump, clamp, curve, lerp, mix, step, sub, unit } from './math.js';
+
+const DEG = Math.PI / 180, p = (q, e) => Math.sign(q) * Math.abs(q) ** e;
+// lower edge of the jaw: angle from the front, half width, forward, height. Sharp, middle and round
+const JAW = {
+  sharp: [[0, 0, .322, -.398], [14, .024, .318, -.395], [30, .068, .292, -.378], [48, .146, .214, -.330], [66, .232, .110, -.262], [84, .296, 0, -.186], [105, .300, -.138, -.150], [140, .190, -.312, -.178], [180, 0, -.364, -.192]],
+  even: [[0, 0, .320, -.380], [14, .034, .314, -.377], [30, .094, .282, -.360], [48, .180, .204, -.318], [66, .262, .102, -.256], [84, .312, 0, -.184], [105, .306, -.138, -.150], [140, .190, -.312, -.178], [180, 0, -.364, -.192]],
+  round: [[0, 0, .316, -.352], [14, .052, .310, -.350], [30, .130, .270, -.337], [48, .220, .192, -.304], [66, .292, .090, -.250], [84, .332, .006, -.182], [105, .318, -.138, -.150], [140, .195, -.312, -.178], [180, 0, -.364, -.192]],
+};
+const COLS = [0, 2.2, 4.6, 7.4, 11, 15.5, 21, 27.5, 35, 43, 52, 62, 73, 85, 98, 112, 126, 141, 156, 168, 180];
+
+export class Head {
+  /** f: width, jaw (-1 sharp .. 1 round), jawW, chin (length), cheek, eyeLine, back, noseH, noseW, noseL, noseTip, ear, earPoint */
+  constructor(B, f) {
+    this.B = B; this.f = f; const H = this.H = B.head; this.eyeY = B.y.chin + H * .385 * f.eyeLine; this.z0 = .006 * B.h; this.half = .352 * f.width; this.front = .352; this.back = .400 * f.back; this.crown = 1 - .385 * f.eyeLine;
+    const a = f.jaw < 0 ? JAW.sharp : JAW.round, k = Math.abs(f.jaw), low = .385 * f.eyeLine / .385;
+    this.jaw = curve(JAW.even.map((r, i) => { const q = a[i], side = bump(r[0] - 62, 26), tip = Math.exp(-((r[0] / 26) ** 2)); return [r[0], lerp(r[1], q[1], k) * (1 + (f.jawW - 1) * side) * (1 + (f.chinW - 1) * tip) * lerp(1, f.width, .8), lerp(r[2], q[2], k), lerp(r[3], q[3], k) * low - .030 * (f.chin - 1) * 4 * Math.exp(-((r[0] / 40) ** 2))]; }));
+    this.bend = 2.25 + .55 * f.cheek; this.chinY = this.jaw(0)[2];
+  }
+  /** Smooth head without features. th: angle from the front, r: 1 crown, 0 eye height, -1 lower edge of the jaw. */
+  base(th, r) {
+    const sn = Math.sin(th), cs = Math.cos(th), lx = this.half * p(sn, .96), lz = cs > 0 ? this.front * p(cs, .80) : this.back * p(cs, .96), up = clamp(r, 0, 1) * Math.PI / 2;
+    if (r >= 0) { const c = Math.cos(up) ** .76; return [lx * c, this.crown * Math.sin(up), lz * c - .035 * (1 - c)]; }
+    const q = Math.abs(((th / DEG + 180) % 360 + 360) % 360 - 180), [jx, jz, jy] = this.jaw(q), t = clamp(-r, 0, 1), e = 1 - t ** this.bend;
+    return [lerp(jx * Math.sign(sn), lx, e), jy * t, lerp(jz, lz, e)];
+  }
+  /** How far the face comes forward at a place seen from the front. */
+  features(x, y) {
+    const f = this.f, ax = Math.abs(x), ny = -.165 * f.noseL, out = .030 * f.noseH, tip = f.noseTip * .006, c = this.chinY; let d = 0;
+    d += out * bump(x, .021 * f.noseW) * (y > ny + tip ? bump(y - ny - tip, .052) : bump(y - ny - tip, .0200)) + out * .30 * bump(x, .018 * f.noseW) * bump(y - ny - .085, .060);      // tip and ridge
+    d -= .0165 * bump(x, .055) * bump(y - .006, .050) * f.bridge;                                            // root of the nose
+    d -= .0120 * bump(ax - .165, .085) * bump(y + .006, .070);                                               // sockets
+    d += .0105 * (.5 + .5 * f.cheek) * bump(ax - .195, .080) * bump(y + .150, .070);                          // cheeks
+    d += .0062 * f.lip * bump(x, .046) * (bump(y + .243, .014) + .85 * bump(y + .272, .014)); d -= .0050 * bump(x, .045) * bump(y + .298, .018);
+    d += .012 * f.chinOut * bump(x, .050) * bump(y - c - .040, .032); d -= .008 * bump(ax - .30, .05) * bump(y - .02, .06);
+    return d;
+  }
+  /** Local place (shares of H) -> metres. */
+  world(q) { return [q[0] * this.H, this.eyeY + q[1] * this.H, this.z0 + q[2] * this.H]; }
+  skin(th, r, puff = 0) { const q = this.base(th, r), cs = Math.cos(th); if (cs > .15) q[2] += this.features(q[0], q[1]) * step(.15, .45, cs) * (r < .35 ? 1 : 0); return q; }
+  /** Surface of the face seen from the front at (x, y), by search along the angle and the height. */
+  faceZ(x, y) { const r = y >= 0 ? Math.asin(clamp(y / this.crown, 0, 1)) * 2 / Math.PI : y / -this.chinY * 1; let lo = 0, hi = 1.5; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (this.base(m, r)[0] < Math.abs(x)) lo = m; else hi = m; } return this.base(lo, r)[2] + this.features(x, y); }
+
+  /** Head, neck and the skin down to `low` (share of the way down the trunk). */
+  piece(low = .22) {
+    const B = this.B, P = new Piece('head', 'skin', { bone: 'head', face: 1, line: 1 }), th = [...COLS.map(d => d * DEG), ...COLS.slice(1, -1).reverse().map(d => (360 - d) * DEG)], n = th.length;
+    const R = []; for (let i = 1; i <= 12; i++) R.push(1 - i / 13.0); for (let i = 0; i < 9; i++) R.push(-i / 27); for (let i = 0; i < 21; i++) R.push(-1 / 3 - i / 42); for (let i = 0; i <= 4; i++) R.push(-.8333 - i / 24); const f = B.field({ trunk: 0 }), rows = R.map(r => th.map(a => this.world(this.skin(a, r))));
+    const J = rows[rows.length - 1], yN = this.eyeY + this.chinY * this.H - .012 * B.h, nk = (a, y) => { const q = B.trunkR(a, y), z = B.centreZ(y) - .010 * B.h * step(B.y.pit - .01 * B.h, yN, y); return [Math.sin(a) * q, y, z + Math.cos(a) * q]; };
+    const yT = J.map(q => q[1] - .011 * B.h); for (const [k, drop] of [[.10, -.003], [.40, -.004], [.74, -.001]]) rows.push(th.map((a, j) => { const q = mix(J[j], nk(a, yT[j]), k); q[1] += drop * B.h / 1.6 * clamp(Math.cos(a) * 1.3 + .2, 0, 1); return q; }));
+    const jawRows = rows.length; for (let i = 0; i <= 4; i++) rows.push(th.map((a, j) => nk(a, lerp(yT[j], B.y.pit + .012 * B.h, i / 4))));
+    for (let i = 1; i <= 12; i++) { const y = B.down(low * i / 12); rows.push(th.map(a => B.onTrunk(f, a, y))); }
+    const HJ = B.J.head[1]; P.grid(rows.length, n, (i, j) => rows[i][j], { closed: true, flip: true, fanStart: this.world([0, this.crown, -.035]),
+      aux: (i, j) => [i < R.length ? 1 : 0, i >= R.length - 1 && i < jawRows + 2 ? 1 : 0, 1, Math.cos(th[j % n])],
+      bones: q => { if (q[1] < B.y.pit) return B.skinW(q); const k = step(yN - .010, yN + .012, q[1]), w = step(B.y.pit, B.y.pit + .012 * B.h, q[1]); return [['head', k], ['neck', (1 - k) * w], ['chest', (1 - k) * (1 - w)]]; } });
+    return P;
+  }
+  earPlace() { const q = this.base(97 * DEG, -.06); return [q[0] * .985, q[1], q[2]]; }
+  ears() {
+    const P = new Piece('ears', 'skin', { bone: 'head', line: 1 }), f = this.f, c = this.earPlace(), h = .200 * f.ear, n = 22, rows = [[0, .10, .0], [.35, .06, 0], [.62, .10, 0], [.80, .20, 0], [.93, .255, 0], [1, .22, 0], [.96, .13, 0], [.74, .02, 0], [.60, -.12, 0]];
+    for (const s of [1, -1]) P.grid(rows.length, n, (i, j) => {
+      const a = j / n * 2 * Math.PI, [r, out] = rows[i], ca = Math.cos(a), sa = Math.sin(a), pt = f.earPoint * Math.exp(-(((a - 1.25) / .42) ** 2)); let x = ca * .31 * (1 + .16 * sa) * r, y = sa * .5 * r; x += pt * r * r * .42; y += pt * r * r * .62;
+      const o = out + .20 * r * (x + .3) + pt * r * r * .25, q = [c[0] + h * o, c[1] + h * (y * .98 + x * .10), c[2] - h * (x + .16) + h * y * -.12]; return this.world([q[0] * s, q[1], q[2]]);
+    }, { closed: true, flip: s > 0, fanStart: this.world([(c[0] + h * .04) * s, c[1], c[2] - h * .16]), aux: i => [2, i < 3 ? .6 : 0, 1, 0] });
+    return P;
+  }
+  /** g: w, h (shares of the standard lens), top, bot (0 round .. 1 square), taper, cat, thick, rim (full | top | bottom | none), bridge, drop.
+   *  eye: {x, y} centre of the eye in shares of H. */
+  glasses(g, eye) {
+    const P = new Piece('glasses', 'glasses', { bone: 'head', line: 1, thin: .4 }), L = new Piece('lens', 'lens', { bone: 'head', clear: 1 }), M = new Piece('glassmetal', 'glassMetal', { bone: 'head', line: 1, thin: .3 }), brow = g.rim === 'brow', R = brow ? M : P, wire = brow ? .0026 + .0012 * g.thick : 0, cx = eye.x * 1.02, w = .150 * g.w, h = .118 * g.h, cy = eye.y - .004 - g.drop * .10, n = 44, t = .0085 * g.thick, cat = g.cat;
+    const front = this.faceZ(.05, 0) + .060 + g.drop * .03, zAt = x => front - .55 * x * x - .012, o = [];
+    for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI, e = 2 + 3.2 * lerp(g.bot, g.top, .5 + .5 * Math.tanh(Math.sin(a) * 3)), c = p(Math.cos(a), 2 / e), s = p(Math.sin(a), 2 / e), x = w * c * (1 + g.taper * .8 * (s - .5)); o.push([cx + x, cy + h * s * (1 + cat * .28 * c * (s > 0 ? 1 : 0)) + cat * .10 * h * Math.max(0, c) * (s > 0 ? 1 : .2)]); }
+    const some = { top: a => Math.sin(a) > -.12, bottom: a => Math.sin(a) < .30, brow: a => Math.sin(a) > -.02 + .30 * Math.max(0, -Math.cos(a)) }[g.rim], tip = h * (g.rim === 'bottom' ? .10 : .30);
+    for (const m of [1, -1]) {
+      const C = o.map(([x, y]) => this.world([x * m, y, zAt(x)])); let line; if (!some) line = [...C, C[0], C[1]]; else { let s = 0; const ok = j => some((j % n) / n * 2 * Math.PI); while (ok(s)) s++; while (!ok(s)) s++; line = []; for (let j = s; ok(j); j++) line.push(C[j % n]); }
+      if (brow) { tube(M, frames([...C, C[0], C[1]], () => [0, 0, 1]), 7, wire * this.H, wire * this.H, { capA: 0, capB: 0 }); const q = line.length - 1, th = i => { const u = i / q, c = line[i][0] / this.H * m; return t * this.H * (.55 + .75 * clamp((c - cx + w) / (2 * w), 0, 1)) * Math.min(1, .45 + 6 * Math.min(u, 1 - u)); }; tube(P, frames(line.map(c => add(c, [0, .0012 * this.H, .002 * this.H])), () => [0, 0, 1]), 9, i => th(i) * 1.0, i => th(i) * .95); }
+      else if (g.rim !== 'none') tube(P, frames(line, () => [0, 0, 1]), 7, t * this.H, t * this.H * .9, { capA: some ? 1 : 0, capB: some ? 1 : 0 }); if (g.rim !== 'full' && !brow) tube(P, frames([...C, C[0], C[1]], () => [0, 0, 1]), 5, .0016 * this.H, .0030 * this.H, { capA: 0, capB: 0 });
+      L.grid(2, n, (i, j) => { const k = i ? .98 : .01; return this.world([(cx + (o[j][0] - cx) * k) * m, cy + (o[j][1] - cy) * k, zAt(cx + (o[j][0] - cx) * k) + .004 * (1 - k)]); }, { closed: true, flip: m > 0, aux: () => [1, 0, 1, 0] });
+      const x1 = cx + w * .985 * (1 + g.taper * .8 * -.2), y1 = cy + tip, E = this.earPlace(), A = [[x1 * m, y1, zAt(x1)], [(x1 + .020) * m, y1 + .004, zAt(x1) - .030], [(E[0] + .018) * m, y1 + .002, lerp(zAt(x1), E[2], .55)], [(E[0] + .020) * m, E[1] + .080, E[2] + .020], [(E[0] + .012) * m, E[1] + .045, E[2] - .060]].map(q => this.world(q));
+      const tt = brow ? .0036 : Math.max(t, .0045); tube(R, frames(A, () => [m, 0, 0]), 6, tt * this.H * 1.15, tt * this.H * .7); if (brow) tube(P, frames([.40, .62, .84, 1].map(k => this.earTip(A, k)), () => [m, 0, 0]), 7, .0062 * this.H, .0045 * this.H);
+    }
+    const yb = cy + h * lerp(-.1, .62, g.bridge), xi = Math.min(...o.filter(q => Math.abs(q[1] - yb) < h * .25).map(q => q[0])), B = []; for (let i = 0; i <= 6; i++) { const k = i / 6 * 2 - 1, x = k * (xi + .004); B.push(this.world([x, yb + h * .16 * (1 - k * k), zAt(Math.abs(x)) + .004 * (1 - k * k)])); } const tb = brow ? wire * 1.15 : Math.max(t, .004) * .9; tube(R, frames(B, () => [0, 0, 1]), 7, tb * this.H, tb * this.H);
+    return [P, M, L].filter(q => q.count);
+  }
+  /** Place on the last bent part of a temple, k from 0 (before the bend) to 1 (its end). */
+  earTip(A, k) { const x = 3 + (k - .4) / .6, i = Math.min(A.length - 2, Math.floor(x)); return mix(A[i], A[i + 1], Math.min(1, x - i)); }
+}
+/** Side of the picture of the face in metres, and the height of the eye line in it. */
+export const FACE = { side: 1.12, line: .6 };
+/** Kinds of glasses: a start for the values, in general classes of form. */
+export const GLASS0 = { w: 1, h: 1, top: .4, bot: .3, taper: .05, cat: .1, thick: .8, rim: 'full', bridge: .5, drop: 0 };
+export const GLASSES = [['none', 'なし', {}], ['boston', 'ボストン', { h: 1.06, top: .15, bot: 0, taper: .2, thick: .55, cat: .05 }], ['welling', 'ウェリントン', { h: .96, top: .7, bot: .35, taper: .12, thick: 1.1 }], ['round', '丸', { w: .92, h: 1.12, top: 0, bot: 0, taper: 0, cat: 0, thick: .5 }], ['oval', '楕円', { h: .84, top: 0, bot: 0, taper: 0, thick: .5 }], ['square', '四角', { w: 1.03, h: .80, top: .85, bot: .7, taper: .04, thick: .65 }], ['fox', '目尻が上がる形', { h: .88, top: .35, bot: .1, taper: .12, cat: .9, thick: .7 }], ['half', '上だけの縁', { h: .84, top: .75, bot: .3, taper: .06, thick: .8, rim: 'top' }], ['under', '下だけの縁', { h: .78, top: .4, bot: .3, taper: 0, thick: .7, rim: 'bottom', bridge: .3 }], ['brow', '上が太い枠、下は細い金属', { w: .80, h: .74, top: .38, bot: 0, taper: .16, cat: .42, thick: .95, rim: 'brow', bridge: .62 }], ['rimless', '縁なし', { h: .84, top: .4, bot: .2, taper: .05, thick: .5, rim: 'none' }]].map(([id, n, p]) => ({ id, n, p }));

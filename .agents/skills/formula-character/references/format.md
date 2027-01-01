@@ -1,0 +1,49 @@
+# The file
+
+JSON. Only what differs from the start values has to be in it; `{"format": "formula-character", "version": 1}` is a whole character. `clean()` reads anything: unknown names are left out and listed, a number outside its range is moved to the nearest end, a wrong type gets the start value. So old files open after values were added. `compact()` writes the short form, `toText()` one line to paste, `fromText()` reads it.
+
+| key | what |
+|---|---|
+| `name`, `figure` | `figure` is `adult` or `young`, see the skill text |
+| `limits` | `{ "height": [1.36, 1.58], "heads": [4.8, 5.8] }`: range of a young figure |
+| `frame` | proportions that belong to the design and are no slider: `arms`, `legs`, `stance`, each about 1 |
+| `body face nose eye mouth hair wear glasses flower items auto pose` | values, see [parameters.md](parameters.md) |
+| `left`, `right` | what one eye does differently, same keys as `eye` |
+| `surface` | `{ "outer": { "color": "#34808a", "kind": "twill" } }`: what a slot is made of |
+| `paint` | how it is drawn, next section |
+| `parts` | own parts, below |
+
+Lengths are metres, shares of 1 or degrees. Axes: Y up, Z to the front, X to the character's left. Everyone stands in an A pose, arms `pose.rest` degrees below level.
+
+## Paint, outline, shadow
+
+```json
+"paint": {
+  "g":  { "style": "cel", "az": -34, "el": 38, "cel": { "rim": 0.5 }, "toon": {}, "real": {} },
+  "p":  { "outer": { "style": "real", "kind": "twill", "mix": 1, "color": "", "v": { "rim": 0.35 } } },
+  "l":  { "g": { "out": 1, "w": 1, "pen": 0.5, "far": 0.5, "dark": 0.55, "col": "", "fix": 0 }, "p": {} },
+  "sh": { "g": { "pos": 0.5, "soft": 0.06, "depth": 0.6, "cast": 1, "col": "" }, "p": {} } }
+```
+
+`g` is the whole figure, `p` a slot with its own. A slot that isn't listed follows the whole; a listed one holds **all** its values, so nothing the whole does reaches it, until it is taken off the list. Paint, outline (`l`) and shadow (`sh`) are independent: a jacket can have its own paint and the common outline. Only the direction of the light is always shared. `l.g` and `sh.g` may be missing, then they are the start values of the style (`LINES`, `SHADES`). Numbers with other names are kept for the program that draws.
+
+Use the functions: `setPaint setLine setShade(m, slot, {...})`, slot `null` for the whole; `freePaint freeLine freeShade(m, slot)` for "same as the whole"; `surfaceOf lineOf shadeOf(m, slot)` for what counts.
+
+## Own parts
+
+Something only this character has. A page shows it as a group of its own, and no program needs to know it.
+
+```json
+"parts": [{ "id": "clasp", "name": "star on the collar", "group": "ornament", "on": true,
+  "items": [{ "k": "size", "l": "size", "t": "n", "a": 0.5, "b": 2, "s": 0.01, "d": 1, "pc": 1 }],
+  "values": { "size": 1.1 },
+  "slots": { "gold": { "l": "star", "color": "#e8bf58", "kind": "metal" } },
+  "at": { "on": "wear", "a": 0, "down": 50, "lift": 1, "near": 14 },
+  "shapes": [{ "f": "plate", "slot": "gold", "w": 27, "h": 27, "lobes": 5, "lobeDepth": 0.3, "thick": 2.4, "bevel": 1 }] }]
+```
+
+- `items`: `n` number (`a` to `b`, step `s`, start `d`), `c` choice (`v` lists them), `b` switch. `size` scales the whole part.
+- `slots` become surfaces named `own.<id>.<slot>`, with paint, outline and shadow like any other.
+- `at`: `on` is `wear` (outermost cloth; `a` degrees from the front, `down` from the root of the neck), `hair` or `head` (`a` and `up` in degrees), or the name of a bone. `lift` moves it outwards, `lean` tips it, `dx dy` shift it, `near` is how wide to look for the surface under it, `skip` names pieces to ignore. It takes the weights of what it lies on.
+- `shapes`: `plate dome ring ball petal sling`; lengths in millimetres on a body of 1.6 m. `x y z turn tip yaw scale` place each one, `repeat` makes several (`i`, `n` and `u` are known then), `if` ties it to settings: `{ "if": { "stone": true } }`. `sling` is a strap over one shoulder.
+- Any number may be a formula in quotes with the keys of the settings: `"9.6 * cos(90 + i * 360 / n)"`. Numbers, names, `+ - * / ( )`, `min max sin cos abs sqrt rand mod`. It is calculated, never run as code.

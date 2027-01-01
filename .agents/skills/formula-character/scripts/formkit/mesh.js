@@ -1,0 +1,78 @@
+// One piece of the character: numbers in, triangles out. A piece is made of grids (rows x columns) and fans that close them.
+import { add, cross, len, sub, unit } from './math.js';
+
+/** Attributes of every vertex: pos, nor, uv (metres along the surface), aux (4 numbers the painter may use), bones and weights (4 each). */
+export class Piece {
+  constructor(name, slot, opt = {}) { Object.assign(this, { name, slot, opt, P: [], UV: [], A: [], B: [], W: [], I: [], weld: [] }); }
+
+  get count() { return this.P.length / 3; }
+
+  /** rows x cols points from at(i, j) -> [x, y, z]. closed: the last column meets the first. aux(i, j) -> up to 4 numbers.
+   *  bones(p, i, j) -> [[bone, weight], ...]. flip turns the surface over. fanStart / fanEnd: point that closes the first / last row. */
+  grid(rows, cols, at, { closed = false, aux, bones, flip = false, fanStart, fanEnd, uvAt, skip } = {}) {
+    const n = closed ? cols + 1 : cols, base = this.count, Q = [];
+    for (let i = 0; i < rows; i++) { const r = []; for (let j = 0; j < cols; j++) r.push(at(i, j)); if (closed) r.push(r[0]); Q.push(r); }
+    const mid = Math.floor(rows / 2); let vRun = new Array(n).fill(0);
+    for (let i = 0; i < rows; i++) {
+      let u = 0;
+      for (let j = 0; j < n; j++) {
+        if (i) vRun[j] += len(sub(Q[i][j], Q[i - 1][j]));
+        if (j) u += len(sub(Q[mid][j], Q[mid][j - 1]));
+        const p = Q[i][j], jj = closed ? j % cols : j; this.P.push(p[0], p[1], p[2]);
+        const t = uvAt ? uvAt(i, j) : [u, vRun[j]]; this.UV.push(t[0], t[1]);
+        const a = aux ? aux(i, j) : []; this.A.push(a[0] || 0, a[1] || 0, a[2] ?? 1, a[3] || 0);
+        this.skin(bones ? bones(p, i, jj) : [[this.opt.bone || 'hips', 1]]);
+      }
+      if (closed) this.weld.push([base + i * n, base + i * n + cols]);
+    }
+    for (let i = 0; i < rows - 1; i++) for (let j = 0; j < n - 1; j++) {
+      if (skip && skip(i, j)) continue;
+      const a = base + i * n + j, b = a + 1, c = a + n, d = c + 1;
+      if (flip) this.I.push(a, c, b, b, c, d); else this.I.push(a, b, c, b, d, c);
+    }
+    if (fanStart) this.fan(base, n, fanStart, flip, bones, aux && aux(0, 0));
+    if (fanEnd) this.fan(base + (rows - 1) * n, n, fanEnd, !flip, bones, aux && aux(rows - 1, 0));
+    return base;
+  }
+
+  fan(first, n, p, flip, bones, a = []) {
+    const c = this.count; this.P.push(p[0], p[1], p[2]); this.UV.push(this.UV[first * 2], this.UV[first * 2 + 1]); this.A.push(a[0] || 0, 0, a[2] ?? 1, a[3] || 0);
+    if (bones) this.skin(bones(p, -1, 0)); else { const k = first * 4; for (let i = 0; i < 4; i++) { this.B.push(this.B[k + i]); this.W.push(this.W[k + i]); } }
+    for (let j = 0; j < n - 1; j++) if (flip) this.I.push(c, first + j, first + j + 1); else this.I.push(c, first + j + 1, first + j);
+  }
+
+  skin(list) {
+    const s = list.filter(w => w[1] > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = s.reduce((k, w) => k + w[1], 0) || 1;
+    for (let i = 0; i < 4; i++) { this.B.push(s[i] ? s[i][0] : (s[0] ? s[0][0] : 'hips')); this.W.push(s[i] ? s[i][1] / sum : 0); }
+  }
+
+  /** Normals from the triangles; seams of closed grids are joined. bend(p, n) may change a normal (hair uses it). */
+  finish(index, bend, twist) {
+    const n = this.count, pos = new Float32Array(this.P), nor = new Float32Array(n * 3), I = this.I, q = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
+    for (let k = 0; k < I.length; k += 3) {
+      const a = q(I[k]), c = cross(sub(q(I[k + 1]), a), sub(q(I[k + 2]), a));
+      for (let m = 0; m < 3; m++) { const v = I[k + m] * 3; nor[v] += c[0]; nor[v + 1] += c[1]; nor[v + 2] += c[2]; }
+    }
+    for (const [a, b] of this.weld) for (let m = 0; m < 3; m++) nor[a * 3 + m] = nor[b * 3 + m] = nor[a * 3 + m] + nor[b * 3 + m];
+    for (let k = 0; k < n; k++) { let v = unit([nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]]); if (bend) v = unit(bend(q(k), v, k)); nor.set(v, k * 3); }
+    if (twist) for (let k = 0; k < n; k++) for (let m = 0; m < 4; m++) { const i = k * 4 + m, w = this.W[i]; if (w <= 0 || !/LowerArm$/.test(this.B[i])) continue; const s = twist(q(k), this.B[i]); if (s <= .01) break; let z = -1; for (let c = 0; c < 4; c++) if (this.W[k * 4 + c] === 0) { z = k * 4 + c; break; } if (z < 0) { if (s > .5) this.B[i] = this.B[i].replace('LowerArm', 'ForearmTwist'); break; } this.B[z] = this.B[i].replace('LowerArm', 'ForearmTwist'); this.W[z] = w * s; this.W[i] = w * (1 - s); break; }
+    const joints = new Uint8Array(n * 4); for (let k = 0; k < n * 4; k++) joints[k] = index[this.B[k]] ?? 0;
+    return { name: this.name, slot: this.slot, opt: this.opt, pos, nor, uv: new Float32Array(this.UV), aux: new Float32Array(this.A), joints, weights: new Float32Array(this.W), idx: n > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
+  }
+}
+
+/** Steady frames along a path of points: tangent T, side S, out N. out(i) -> wanted outward direction, or a constant vector. */
+export function frames(C, out) {
+  const n = C.length, F = []; let last;
+  for (let i = 0; i < n; i++) {
+    const T = unit(sub(C[Math.min(n - 1, i + 1)], C[Math.max(0, i - 1)])); let N = typeof out === 'function' ? out(i) : i && last ? last : out;
+    N = unit(add(N, T, -(N[0] * T[0] + N[1] * T[1] + N[2] * T[2]))); last = N; F.push({ C: C[i], T, N, S: cross(N, T) });
+  }
+  return F;
+}
+/** A tube along frames. rx(i), ry(i): half sizes across and out; pow: 2 round, higher squarer. */
+export function tube(piece, F, n, rx, ry, { pow = 2, aux, bones, capA = 1, capB = 1, flip = false } = {}) {
+  const f = q => Math.sign(q) * Math.abs(q) ** (2 / pow), r = typeof rx === 'function' ? rx : () => rx, s = typeof ry === 'function' ? ry : ry === undefined ? r : () => ry, e = F.length - 1;
+  return piece.grid(F.length, n, (i, j) => { const a = j / n * 2 * Math.PI, { C, S, N } = F[i]; return add(add(C, S, r(i) * f(Math.cos(a))), N, s(i) * f(Math.sin(a))); },
+    { closed: true, aux, bones, flip, fanStart: capA ? add(F[0].C, F[0].T, -capA * .5 * Math.min(r(0), s(0))) : null, fanEnd: capB ? add(F[e].C, F[e].T, capB * .5 * Math.min(r(e), s(e))) : null });
+}

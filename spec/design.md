@@ -16,7 +16,7 @@ State: preparing → waiting_reference (if required) → producing → reviewing
 
 ## Acceptance
 
-1. Codex can discover nine skills: production orchestration, model references, adversarial review, artifact exchange, Discord coordination, [level-of-detail remodelling](lod-remodel.md), [sound effects for Sonus](sonus-se.md), [character modelling](character-modelling.md) and [materials of a sheet](sheet-materials.md).
+1. Codex can discover ten skills: production orchestration, model references, adversarial review, artifact exchange, Discord coordination, [level-of-detail remodelling](lod-remodel.md), [sound effects for Sonus](sonus-se.md), [character modelling](character-modelling.md), [materials of a sheet](sheet-materials.md) and [characters as values](formula-character.md).
 2. Modelling requests ask for three-view references and/or concept art before detailed modelling; absent views and inferred geometry remain explicit.
 3. An independent critic inspects actual previews and evidence, produces actionable counterexamples, and verifies fixes. No self-review is labelled independent.
 4. Synergos preference, explicit Drive fallback, private destinations, input/output integrity and ambiguous-delivery recovery are documented.
