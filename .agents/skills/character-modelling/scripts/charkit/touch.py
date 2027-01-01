@@ -12,6 +12,8 @@ import numpy as np
 SOLID = ('hips', 'spine', 'chest', 'upperChest', 'neck', 'head', *(s + b for s in ('left', 'right') for b in ('Shoulder', 'UpperArm', 'LowerArm', 'UpperLeg', 'LowerLeg')))
 STIFF, BESIDE, SAME = .08, .06, .04                                           # what a turn by a (radians) is worth, in metres of depth in the body: a * a times this. Away from hanging, from the chain beside it, from the frame before
 BY = .15                                                                       # chains whose first joints lie nearer than this belong side by side
+TRUNK = ('upperChest', 'chest', 'spine')
+KEEPS = .5                                         # how far hair of the back stays on the back when she leans and turns her head; 0 goes along with the head, over the shoulder
 LOOSE = ('hair', 'line', 'eye', 'mouth')                                       # materials that are no part of the body's outside
 
 
@@ -49,6 +51,10 @@ def between(a, b):
     return math.acos(np.clip((np.trace(a[:3, :3] @ b[:3, :3].T) - 1) / 2, -1, 1))
 
 
+def soft(a, b, x):
+    k = min(1., max(0., (x - a) / (b - a))); return k * k * (3 - 2 * k)
+
+
 def some(P, n):
     """n points that lie far from each other."""
     if len(P) <= n: return np.arange(len(P))
@@ -63,7 +69,7 @@ class Touch:
     rest: {bone: 4x4 matrix at rest}, ends: {bone: direction it points}, parent: {bone: bone above}, V: places of the vertices, top: bone each of them
     hangs on most, loose: those that don't belong to the body, swinging: bones that may be turned, upper ones first."""
     def __init__(self, rest, ends, parent, V, top, loose, swinging, gap=.004, feelers=40, most=40.):
-        top = np.asarray(top); self.rest = {b: np.array(m, float) for b, m in rest.items()}; self.back = {b: np.linalg.inv(m) for b, m in self.rest.items()}; self.parent = parent; self.swinging = list(swinging); self.most = math.radians(most); self.tubes = {}; self.feel = {}
+        top = np.asarray(top); self.rest = {b: np.array(m, float) for b, m in rest.items()}; self.back = {b: np.linalg.inv(m) for b, m in self.rest.items()}; self.parent = parent; self.swinging = list(swinging); self.most = math.radians(most); self.tubes = {}; self.feel = {}; self.long = {b: float(np.linalg.norm(ends[b] - self.rest[b][:3, 3])) for b in swinging if b in ends}
         for b in SOLID:
             k = (top == b) & ~np.asarray(loose, bool)
             if b in rest and k.sum() > 30: self.tubes[b] = Tube(self.rest[b][:3, 3], ends[b], V[k])
@@ -124,7 +130,7 @@ def measure(arm, meshes, first, gap=.004):
         for p in m.data.polygons:
             if off and off[p.material_index]: l[list(p.vertices)] = True
         loose.append(l)
-    q, way = facing(arm); q = q.inverted(); return Touch({b.name: b.matrix_local for b in B}, {b: q @ way(b) for b in SOLID if b in B}, {b.name: b.parent and b.parent.name for b in B}, np.vstack(V), top, np.concatenate(loose), line, gap)
+    q, way = facing(arm); q = q.inverted(); return Touch({b.name: b.matrix_local for b in B}, {**{b: q @ way(b) for b in SOLID if b in B}, **{b: np.array(B[b].tail_local) for b in line}}, {b.name: b.parent and b.parent.name for b in B}, np.vstack(V), top, np.concatenate(loose), line, gap)
 
 
 def yaw(R):
@@ -156,11 +162,23 @@ def drape(touch, line, pose, place, near=(), was=None):
     pose: matrices of all bones, changed for the chain. place(b): how b hangs under the pose of its parent. near: the first bones beside it, each
     as the turn away from its own hanging. was: that turn in the frame before, which keeps a chain in motion on one side of an arm.
     Returns the turn of the first bone away from hanging."""
-    hung = place(line[0])
+    up = next((b for b in TRUNK if b in pose and b in touch.back), None); keeps = 0.
+    def tip(b, M): return M[:3, 3] + M[:3, :3] @ [0, touch.long[b], 0]
+    def home(b): return (pose[up] @ touch.back[up] @ touch.rest[b] @ [0, touch.long[b], 0, 1])[:3]
+    def lies(b):                                                                # where b rests: hanging, and hair of the back drawn to the back
+        M = place(b)
+        if not keeps: return M
+        a = tip(b, M) - M[:3, 3]; c = a + keeps * (home(b) - tip(b, M)) * [1, 1, 0]; axis = np.cross(a, c); n = np.linalg.norm(axis)
+        if n > 1e-9: M = M.copy(); M[:3, :3] = turn(axis / n, math.atan2(n, a @ c)) @ M[:3, :3]
+        return M
+    if up and 'head' in pose and touch.rest[line[0]][1, 3] > touch.rest[up][1, 3] + .03:
+        R = pose[up][:3, :3] @ touch.back[up][:3, :3]; a = (yaw(pose['head'][:3, :3] @ touch.back['head'][:3, :3]) - yaw(R) + math.pi) % (2 * math.pi) - math.pi
+        keeps = KEEPS * soft(.14, .54, abs(a)) * soft(.15, .45, math.acos(np.clip(R[2, 2], -1, 1)))                     # turned by 8 to 31 degrees, leaning by 9 to 26
+    hung = lies(line[0])
     def fall(q, push=True):
         found, cost, lack = {}, 0., 0.
         for b in line:
-            own = place(b) if b != line[0] else hung; M = q if b == line[0] else own
+            own = lies(b) if b != line[0] else hung; M = q if b == line[0] else own
             if b in touch.feel and push: M = touch._turn(b, M, pose, touch.feel[b], own[:3, :3], 1.)
             pose[b] = found[b] = M; deep = touch.depth(b, M, pose)[0] if b in touch.feel else 0.; lack = max(lack, deep); cost += deep + STIFF * between(M, own) ** 2
         away = found[line[0]][:3, :3] @ hung[:3, :3].T

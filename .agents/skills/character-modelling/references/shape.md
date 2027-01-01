@@ -86,7 +86,7 @@ The jaw of an anime face is a soft corner, not an arc and not a straight line: i
 6. The fringe may lie over the brows but leaves the iris free. Its lift over the forehead is 7 to 11 mm; less and the forehead comes through when something moves.
 7. Look **from above and behind**. Holes at the crown and a bald parting are seen only there.
 
-**Hair longer than the neck** would hang straight through the shoulders. Give `Guide` the line it lies on behind and in front, as tables of height and y, clothes included: `back=[(1.245, -.04), (1.18, .072), (1.07, .106)]`. The first height is where it leaves the head; in front use the same for the breast. `part` is the angle up to which hair falls to the front. Then give long locks their own bones ([rig.md](rig.md)).
+**Hair longer than the neck** would hang straight through the shoulders. Give `Guide` the line it lies on behind and in front, as tables of height and y, clothes included: `back=[(1.245, -.04), (1.18, .072), (1.07, .106)]`. The first height is where it leaves the head; in front use the same for the breast. `part` is the angle up to which hair falls to the front. A strand decides once: where its lower half lies, all of it lies, or it would run straight across the shoulder like a pipe from back to front. `ahead=True` or `False` in `lock` and `block` decides for it; look at the shoulder from the side and from 35 degrees. Then give long locks their own bones ([rig.md](rig.md)).
 
 ## Clothes
 

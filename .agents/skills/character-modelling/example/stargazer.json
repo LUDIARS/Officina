@@ -18,5 +18,5 @@
   "apart": [["dress", "leg"], ["dress", "leg right"], ["sock", "leg"], ["sock right", "leg right"]],
   "max_open_edges": 1500,
   "poses": {"bow and look": {"hands": {"left": {"at": [0.045, -0.585, -0.3], "fingers": [-0.52, -0.16, -0.84], "palm": [0, 1, -0.28]}, "right": {"at": [-0.045, -0.475, -0.3], "fingers": [0.52, -0.16, -0.84], "palm": [0, 1, -0.28]}}, "apart": [["body", "body"], ["dress", "body"]]}},
-  "max_new_crossings": {"T pose": 30, "arms up": 860, "arms down": 170, "arms forward": 180, "elbows": 710, "hands turned": 20, "sit": 370, "step": 260, "bow and look": 420}
+  "max_new_crossings": {"T pose": 30, "arms up": 430, "arms down": 50, "arms forward": 180, "elbows": 710, "hands turned": 20, "sit": 260, "step": 250, "bow and look": 390}
 }

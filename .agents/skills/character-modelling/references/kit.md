@@ -39,8 +39,8 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `hair` | |
 |---|---|
 | `Guide(head, puff, hang, flare, back, front, part)` | the surface hair lies on; `back` and `front` lead long hair over shoulders and breast |
-| `lock(guide, path, width, thick, rows, hollow, mark, blunt)` | one lock and its centre line. With `blunt=True` pass `sharp=rim(net)` to the part |
-| `block(guide, strands, width, thick, rows, split, hollow, mark)` | several strands in one piece, joined down to `split`. `strands`: list of (path, share of the width) |
+| `lock(guide, path, width, thick, rows, hollow, mark, blunt, ahead)` | one lock and its centre line. With `blunt=True` pass `sharp=rim(net)` to the part |
+| `block(guide, strands, width, thick, rows, split, hollow, mark, ahead)` | several strands in one piece, joined down to `split`. `strands`: list of (path, share of the width). `ahead`: over the breast or down the back |
 | `layered(base, tip, dark, shine, warm, cool, band, tips, strength, bundles, patches)` | painter for locks and blocks in layers, see [surface.md](surface.md#hair-eyes-and-mouth-in-layers) |
 | `colour(base, tip, dark, shine, band, tips, strength)` | the plain one, for figures that stay small |
 | `cap(guide, edge)` | undercoat |
