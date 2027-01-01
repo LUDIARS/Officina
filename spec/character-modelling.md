@@ -30,6 +30,7 @@ User request (2027-01-01): besides drawing characters, a skill for modelling the
 18. **Before and after share one camera.** `versus.py` takes it from the first file and measures the outline, so that a change of paint that moves the form is noticed.
 19. **Notes for what may be meant, errors for what can't be.** Sliding feet, jumps and open loops are notes; an impossible joint stops the clip.
 20. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
+21. **A walk is a handful of numbers.** `charkit/gait.py` makes the key poses from them and measures the same numbers on any clip, so "it walks like a man" becomes a difference between two rows. Styles are starting points, each number can be changed in the clip. Flat ground at one speed only: no stairs, turns, starts or stops.
 
 ## Acceptance
 

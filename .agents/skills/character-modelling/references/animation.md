@@ -39,6 +39,30 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 
 `stiff` .05 comes back very slowly, .6 is tight; `damped` .25 swings for long, .6 hardly at all. The ways are `hold`, `even`, `soft`, `slow`, `gather`, `burst`, `over`. A word or a bone that doesn't exist is named and nothing is written. `scripts/charkit/motion.py` has the details.
 
+## Walking
+
+Who walks is read from a few measures, long before the face: how far apart the two lines lie on which the feet walk, where toes and knees point, whether shoulders or hips turn more, how far the arms stand off and swing. A walk made from key poses at the resting width of the feet looks like a heavy man, whoever wears it: that is what happened to the stargazer's first one.
+
+`walk` in a clip, instead of `keys`, makes the whole walk from such numbers:
+
+```python
+CLIP = dict(name='walk', fps=24, walk=dict(style='light', steps=8, here=True, arms=6), swing=..., follow=...)      # any number of the style can stand beside it
+```
+
+| Style | Reads as | step / leg | lines of the feet / hip joints | toes, knees out | shoulders, hips turn to each side | arms swing, stand off |
+|---|---|---|---|---|---|---|
+| `plain` | anyone | .42 | .60 | 7, 5 | 3.5, 3.5 degrees | 14, 15 |
+| `light` | a girl, quiet | .37 | .28 | 2, 2 | 1.5, 3 | 8, 13 |
+| `graceful` | a grown woman | .44 | .05 | 3, 0 | 2, 5 | 12, 11 |
+| `broad` | a big man | .46 | 1.0 | 14, 12 | 7, 2 | 20, 24 |
+
+They are starting points, not rules about people; a shy boy may walk `light`. For a child keep `tip` (how far the hips drop) and `hips` small: what reads as elegant on a woman looks put on. The rest of the numbers and their meaning stand at the top of `scripts/charkit/gait.py`.
+
+- **On the spot or forward.** `here=True` loops, and `clip.json` says under `ground` how many metres the ground runs back in a frame: the engine moves her by that much, or the feet slide. Without it she walks forward.
+- **Measure, then change.** `animate.py` prints the same measures for every walk, and with `--gait` for one made by hand. Lay the numbers of the old walk beside a style before you touch a key.
+- **On a narrow line the free foot goes around the standing one**, by the width of a shoe, or the shoes go through each other. **A wide skirt** needs the hands outside it: raise `open` until they are.
+- The feet never slide, the toes stay flat while the heel rises, and the hips ride as high as the longer leg lets them, so no knee snaps.
+
 ## Hair that hangs and doesn't go through her
 
 What people like in long hair is the **flow**: she turns, the tips fly out, and they come back when she already stands still. Judge that first, in motion. A count of cuts never justifies hair that sticks to the back. Three layers, each with its own job:

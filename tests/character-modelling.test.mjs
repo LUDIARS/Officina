@@ -311,3 +311,27 @@ test('a strand keeps to one side of the shoulder, and locks turn with their row'
   const r = spawnSync(PYTHON, ['-I', '-c', ROWS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
   assert.ok(o.flat < 2.5, `a strand runs straight across the shoulder: ${o.flat}`); assert.ok(Math.abs(o.row) < 12, `the lock stands edgewise in its row: ${o.row} degrees`); assert.ok(o.turned < 1e-6);
 });
+
+const WALKS = `
+import json, math, sys
+import numpy as np
+from types import SimpleNamespace as NS
+sys.path.insert(0, sys.argv[1] + '/scripts')
+from charkit import gait
+at = dict(UpperLeg=(.064, .004, .765), LowerLeg=(.067, 0, .43), Foot=(.066, .012, .085), Toes=(.066, -.072, .02), UpperArm=(.114, .006, 1.115), LowerArm=(.268, .013, .963)); arm = NS(data=NS(bones={'left' + b: NS(head_local=p) for b, p in at.items()})); z = gait.sizes(arm); out = {}
+for style in gait.STYLES:
+    for here in (True, False):
+        c = gait.walk(dict(fps=24, walk=dict(style=style, steps=4, here=here)), arm); P = [p for _, p, _ in c['keys']]; slip, low, reach, x = 0., 9., 0., []
+        for i, side in enumerate(('leftFoot', 'rightFoot')):
+            m = 1 - 2 * i; F = np.array([p[side] for p in P]); r = np.radians(-F[:, 3]); b, u = z['long'] * np.cos(r) - (z['high'] - .02) * np.sin(r), (z['high'] - .02) * np.cos(r) + z['long'] * np.sin(r)
+            o = np.radians(F[:, 4]); ball = np.c_[m * (m * F[:, 0] + .066 + np.sin(o) * b), F[:, 1] + .012 - np.cos(o) * b + np.arange(len(P)) * -c['ground'], F[:, 2] + .085 - u]
+            down = (ball[:, 2] < .0205) & (F[:, 3] <= .01); g = np.flatnonzero(down[1:] & down[:-1]); slip = max(slip, np.abs(np.diff(ball[:, :2], axis=0)[g]).max()); low = min(low, ball[:, 2].min()); x.append(ball[down, 0].mean())
+            hip = np.array([p['hips'] for p in P]) + [m * .064, .004, .765]; ankle = F[:, :3] + [m * .066, .012, .085]; reach = max(reach, np.linalg.norm(hip - ankle, axis=1).max() / z['leg'])
+        out[style + (' here' if here else '')] = dict(slip=slip, low=low, reach=reach, track=(x[0] - x[1]) / z['hips'] / gait.STYLES[style]['track'], seam=float(np.abs(np.subtract(P[0]['leftFoot'], P[-1]['leftFoot'])).max()) if here else 0, way=P[-1]['hips'][1])
+print(json.dumps(dict(walks=out, wrong=[gait.wrong('ligth'), gait.wrong(dict(style='light', stpes=3)), gait.wrong(dict(style='light', steps=4, arms=3))])))
+`;
+test('a walk of every style stands still on its feet, keeps to its line, closes, and names what it does not know', { skip: PYTHON ? false : 'numpy or scipy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', WALKS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1)); assert.equal(Object.keys(o.walks).length, 8);
+  for (const [who, w] of Object.entries(o.walks)) { assert.ok(w.slip < .0005, `${who}: a standing foot slides by ${w.slip}`); assert.ok(w.low > .019, `${who}: a toe goes into the ground, ${w.low}`); assert.ok(w.reach < 1.005, `${who}: a leg is too short, ${w.reach}`); assert.ok(Math.abs(w.track - 1) < .05, `${who}: off its line, ${w.track}`); assert.ok(w.seam < 1e-6, `${who}: the loop is open`); assert.equal(Math.abs(w.way) > .5, !who.endsWith('here')); }
+  assert.match(o.wrong[0][0], /no style "ligth"/); assert.match(o.wrong[1][0], /no "stpes"/); assert.deepEqual(o.wrong[2], []);
+});

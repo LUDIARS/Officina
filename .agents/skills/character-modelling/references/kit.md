@@ -56,6 +56,11 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `measure(arm, meshes, first)`, then `settle(arm, touch, hang)` | tubes of a body in Blender; lets the chains of a pose hang and lays them around it |
 | `hanging(...)`, `drape(...)` | how a bone hangs by its weight; where a whole chain lies least deep and bends least |
 
+| `gait` | |
+|---|---|
+| `STYLES`, `walk(clip, arm)` | the numbers of a walk and the key poses made from them, see [animation.md](animation.md#walking) |
+| `numbers(arm, scene, frames, fps, ground)` | the same things measured on any clip |
+
 | `atlas` | |
 |---|---|
 | `pack(parts, size)` | puts all charts into one square; `build.py` calls it |
