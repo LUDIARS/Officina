@@ -60,7 +60,9 @@ They are starting points, not rules about people; a shy boy may walk `light`. Fo
 
 - **On the spot or forward.** `here=True` loops, and `clip.json` says under `ground` how many metres the ground runs back in a frame: the engine moves her by that much, or the feet slide. Without it she walks forward.
 - **Measure, then change.** `animate.py` prints the same measures for every walk, and with `--gait` for one made by hand. Lay the numbers of the old walk beside a style before you touch a key.
-- **On a narrow line the free foot goes around the standing one**, by the width of a shoe, or the shoes go through each other. **A wide skirt** needs the hands outside it: raise `open` until they are.
+- **On a narrow line the free foot goes around the standing one**, by the width of a shoe, or the shoes go through each other, and it is back on its line before it lands. **A wide skirt** needs the hands outside it: raise `open` until they are.
+- **Watch the landing, frame by frame.** The way ahead runs along the walk, never along the foot: with toes outward that throws the foot aside by two steps times the sine of the toes' angle, and it jumps back as it lands. Together with a detour that wasn't finished in time that was 35 mm in `light` and 150 in `broad`. A full-figure picture at walking speed hides it. `lands_aside` measures it, and a note names every foot that is thrown onto its place, in hand-made clips too.
+- **What must clear the ground is the lowest edge of the shoe**, not the ball: the heel while the toes are up, the tip while the heel is up. Both edges are read from the sole.
 - The feet never slide, the toes stay flat while the heel rises, and the hips ride as high as the longer leg lets them, so no knee snaps.
 
 ## Hair that hangs and doesn't go through her
