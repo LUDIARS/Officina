@@ -171,7 +171,7 @@ def main():
         if not want:
             return
     rules = json.load(open(o.want, encoding='utf-8')) if o.want else {}; follow = rules.get('follow'); poses = json.load(open(o.poses, encoding='utf-8')) if o.poses else POSES
-    s, arm, ms, cam = setup(o.glb, o.samples); prepare(arm, rules); P = np.vstack([np.array([m.matrix_world @ v.co for v in m.data.vertices]) for m in ms]); lo, hi = P.min(0), P.max(0); H = hi[2] - lo[2]
+    s, arm, ms, cam = setup(o.glb, o.samples); prepare(arm, rules, poses); P = np.vstack([np.array([m.matrix_world @ v.co for v in m.data.vertices]) for m in ms]); lo, hi = P.min(0), P.max(0); H = hi[2] - lo[2]
     head = arm.matrix_world @ arm.data.bones['head'].head_local; top = hi[2]; fh = (top - head.z) * 1.16; fc = (head.x, 0, (top + head.z) / 2 - .02 * H / 1.4)
     full = (0, 0, (lo[2] + hi[2]) / 2); N = o.size
     def go(name, *b, **k):

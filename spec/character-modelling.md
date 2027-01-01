@@ -25,7 +25,8 @@ User request (2027-01-01): besides drawing characters, a skill for modelling the
 13. **Handles live in the `.blend` only.** An engine gets deform bones and sampled motion.
 14. **A clip is data** (key poses, ways between them, delays, swing), not recorded motion, so it survives a new build of the character. Blocking can be looked at before anything is interpolated.
 15. **A tutorial's ideas are taken, its text, pictures and character are not.** The source is named where the method is.
-16. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
+16. **One table says how joints fold.** Roll of the bones, words of a pose and the check of the posed skeleton all read it, and the check measures the result, not the numbers of the pose, so it also covers handles and other people's files.
+17. **Blender comes through `lod-remodel`'s setup,** not a second copy of the script.
 
 ## Acceptance
 

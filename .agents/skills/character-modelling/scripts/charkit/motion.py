@@ -12,13 +12,11 @@ A clip is a dictionary:
 import math
 import bpy
 from mathutils import Matrix, Quaternion, Vector
-from .pose import facing, rotations
+from .joints import Joints
+from .pose import facing, refused, rotations, table
 
 WAYS = dict(hold=('CONSTANT', 'AUTO'), even=('LINEAR', 'AUTO'), soft=('SINE', 'EASE_IN_OUT'), slow=('CUBIC', 'EASE_IN_OUT'), burst=('CUBIC', 'EASE_OUT'), gather=('QUAD', 'EASE_IN'), over=('BACK', 'EASE_OUT'))
 FEET = ('leftFoot', 'rightFoot')
-
-
-WORDS = ('bend', 'side', 'turn', 'twist', 'lift', 'forward', 'curl')
 
 
 def wrong(clip, bones, faces):
@@ -30,7 +28,7 @@ def wrong(clip, bones, faces):
         if len(k) != 3: out.append(f'key {k[0] if k else "?"}: a key is (frame, pose, way)'); continue
         f, p, way = k; out += [f'key {f}: no way "{way}", there are {", ".join(WAYS)}'] if way not in WAYS else []; out += [f'key {f}: lies outside 0 to {clip["frames"]}'] if not 0 <= f <= clip['frames'] else []
         out += [f'key {f}: a pose has no "{w}"' for w in p if w not in ('bones', 'hips', 'leftFoot', 'rightFoot', 'expressions')]
-        for b, r in p.get('bones', {}).items(): out += [f'key {f}: no bone "{x}"' for x in both(b) if x not in bones] + [f'key {f}: {b} has no "{w}", there are {", ".join(WORDS)}' for w in r if w not in WORDS]
+        for b, r in p.get('bones', {}).items(): out += [f'key {f}: no bone "{x}"' for x in both(b) if x not in bones] + [f'key {f}: {x}' for x in refused({b: r})]
         out += [f'key {f}: no expression "{e}"' for e in p.get('expressions', {}) if e not in faces]
     for part in ('late', 'swing', 'follow'): out += [f'{part}: no bone "{b}"' for b in clip.get(part, {}) if b not in bones]
     out += [f'faces: no expression "{e}"' for e in clip.get('faces', {}) if e not in faces]
@@ -53,7 +51,7 @@ def keys(arm, meshes, clip, blocking=False):
     turn, direction = facing(arm); K = sorted(clip['keys'], key=lambda k: k[0]); rest = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}; have = set(rest); late = clip.get('late', {}); names, faces = set(), set()
     if clip.get('loop') and K[-1][0] != clip['frames']:
         K = K + [(clip['frames'], K[0][1], 'soft')]
-    poses = [(f, p, way, rotations(p, direction)) for f, p, way in K]
+    hinge = table(arm); poses = [(f, p, way, rotations(p, direction, hinge)) for f, p, way in K]
     for _, p, _, q in poses:
         names |= set(q); faces |= set(p.get('expressions', {}))
     lost = sorted(names - have)
@@ -125,3 +123,15 @@ def swing(arm, clip, scene):
         for f, q in line:
             q = -q if old and old.dot(q) < 0 else q; old = q; bone.rotation_quaternion = q; bone.keyframe_insert('rotation_quaternion', frame=f)
     return sorted(out)
+
+
+def impossible(arm, clip, scene):
+    """Every joint in every frame, as it ends up with handles, lateness and swing: what no body does, in plain words, one line per joint."""
+    J, bad = Joints(arm), {}
+    for f in range(clip['frames'] + 1):
+        scene.frame_set(f); bpy.context.view_layer.update()
+        for b, what, a, lo, hi in J.wrong(clip.get('limits')): bad.setdefault((b, what), []).append((f, a, lo, hi))
+    out = []
+    for (b, what), line in bad.items():
+        f, a, lo, hi = max(line, key=lambda x: max(x[2] - x[1], x[1] - x[3])); out.append(f'{b}: {what} is {a:.0f} degrees in frame {f}, a body does {lo} to {hi} ({len(line)} of {clip["frames"] + 1} frames)')
+    return out

@@ -18,6 +18,8 @@ if 'leftFootIK' not in arm.pose.bones: sys.exit('This .blend has no handles. Bui
 bad = motion.wrong(clip, {b.name for b in arm.data.bones}, {k.name for q in meshes if q.data.shape_keys for k in q.data.shape_keys.key_blocks[1:]})
 if bad: sys.exit('\n'.join('ERROR ' + t for t in bad))
 scene.render.fps = clip['fps']; scene.frame_start, scene.frame_end = 0, clip['frames']; frames = motion.keys(arm, meshes, clip, o.blocking); late = [] if o.blocking else motion.swing(arm, clip, scene)
+bad = motion.impossible(arm, clip, scene)
+if bad: sys.exit('\n'.join('ERROR ' + t for t in bad) + '\nNothing was written. What the words mean stands at the top of charkit/joints.py.')
 for x, n in [(arm, clip['name'])] + [(q.data.shape_keys, clip['name'] + ' face') for q in meshes if q.data.shape_keys and q.data.shape_keys.animation_data]: x.animation_data.action.name = n
 scene.frame_set(0); stem = os.path.join(o.out, 'blocking' if o.blocking else 'clip'); blend.export(stem + '.glb', clip=True); bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(stem + '.blend'), compress=True)
 json.dump(dict(name=clip['name'], fps=clip['fps'], frames=clip['frames'], loop=bool(clip.get('loop')), keys=frames, swinging=late), open(stem + '.json', 'w'), indent=1); print(json.dumps(dict(clip=clip['name'], seconds=round(clip['frames'] / clip['fps'], 2), key_poses=len(frames), swinging=len(late))))

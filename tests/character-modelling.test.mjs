@@ -171,3 +171,53 @@ test('hair blocks and turned parts are closed, and clips and limits name only wh
   assert.deepEqual(o.block, [true, true, true, true]); assert.equal(o.lathe, true); assert.ok(o.hem < .006, `a hem led back inside is turned over: ${o.hem}`); assert.deepEqual(o.strands, [[0, 0, 1, 2], [-.5, .5, -.5, -.6]]); assert.equal(o.repeat, 7); assert.ok(o.even < .0012, `the fold of the lid shakes by ${o.even}`);
   for (const who of ['courier', 'stargazer']) assert.deepEqual(o[who], { missing: [], parts: [], expressions: [], ends: true }, who);
 });
+
+test('a bone whose axes ignore the joint is named, one that folds around an axis of its own is not', () => {
+  // the bones of the tiny figure have the axes of the world: fine with level arms, 45 degrees off with arms that hang at a slant
+  const f = figure(), off = check(glb(f), { ...WANT, max_fold_off_deg: 10 }); assert.ok(off.errors.some((e) => /leftLowerArm \(\d+ degrees\), rightLowerArm/.test(e)), off.errors.join());
+  assert.ok(check(glb(f), WANT).notes.some((e) => /roll of the bone/.test(e)));
+  const level = figure(); for (const b of level.bones) if (/UpperArm|LowerArm|Hand/.test(b.name)) b.at = [b.at[0], 1.01, 0];
+  const r = check(glb(level), { ...WANT, max_fold_off_deg: 10 }); assert.ok(!r.errors.some((e) => /own axes/.test(e)), r.errors.join()); assert.deepEqual([r.facts.folds_around.leftLowerArm, r.facts.folds_around.rightLowerArm], ['-Y', '+Y']);
+});
+
+const BPY = PYTHON && spawnSync(PYTHON, ['-I', '-c', 'import bpy'], { stdio: 'ignore' }).status === 0;
+const BENDS = `
+import json, math, sys
+sys.path.insert(0, sys.argv[1] + '/scripts')
+import bpy
+from mathutils import Quaternion, Vector
+from charkit import blend, joints, motion, pose
+from charkit.rig import Rig
+# a skeleton of sticks. slant: how far the arms hang, so that nothing depends on one resting pose
+def sticks(slant):
+    r = Rig(); c, s = math.cos(math.radians(slant)), math.sin(math.radians(slant)); arm = lambda x: (.12 + x * c, .004 if .2 < x < .3 else 0, 1.0 - x * s)
+    r.chain(['hips', 'spine', 'chest', 'neck', 'head'], None, [(0, 0, .7), (0, 0, .8), (0, 0, .9), (0, 0, 1.05), (0, 0, 1.1), (0, 0, 1.4)]); r.add('leftShoulder', 'chest', (.03, 0, 1.02), arm(0), True)
+    r.chain(['leftUpperArm', 'leftLowerArm', 'leftHand'], 'leftShoulder', [arm(0), arm(.22), arm(.42), arm(.48)], True); r.chain(['leftUpperLeg', 'leftLowerLeg', 'leftFoot', 'leftToes'], 'hips', [(.06, 0, .68), (.06, -.006, .38), (.06, 0, .07), (.06, -.09, .02), (.06, -.13, .02)], True)
+    for f, y in (('Index', -.024), ('Middle', -.008), ('Ring', .008), ('Little', .024)): r.chain(['left' + f + j for j in ('Proximal', 'Intermediate', 'Distal')], 'leftHand', [tuple(Vector(arm(.48 + k * .02)) + Vector((0, y * (1 + .2 * k), 0))) for k in range(4)], True)
+    return blend.armature(r)
+def found(arm, bones, raw=None):
+    pose.clear(arm); pose.apply(arm, {'bones': bones}); q = raw and arm.pose.bones[raw[0]]
+    if raw: q.rotation_quaternion = q.rotation_quaternion @ Quaternion(raw[1], math.radians(raw[2]))
+    bpy.context.view_layer.update(); return sorted({f'{b} {w}' for b, w, *_ in joints.Joints(arm).wrong()})
+out = {}
+for slant in (0, 30, 36, 45, 60):
+    a = sticks(slant); o = out[slant] = dict(poses={n: found(a, p['bones']) for n, p in pose.POSES.items()})
+    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    o['fold'] = {b: found(a, {}, (b, X, 60)) for b in ('leftLowerArm', 'rightLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'leftIndexIntermediate', 'rightLittleIntermediate')}      # around its own X every hinge folds the right way
+    o['back'] = {b: found(a, {}, (b, X, -40)) for b in ('leftLowerArm', 'rightLowerLeg', 'leftIndexIntermediate')}; o['across'] = found(a, {}, ('leftLowerArm', Z, 54)); o['wrung'] = found(a, {}, ('rightHand', Y, 68))
+    o['raised'] = found(a, {'leftUpperArm': {'lift': 'up'}, 'leftShoulder': {'lift': 12}})
+    def side(b, bones):
+        pose.clear(a); pose.apply(a, {'bones': bones}); bpy.context.view_layer.update(); J = joints.Joints(a); return J.turned(b) @ J.turn @ (a.data.bones[b].tail_local - a.data.bones[b].head_local)
+    o['front'] = [side(s + 'UpperArm', {s + 'UpperArm': {'bend': 30, 'lift': l}}).y < -.05 for s in ('left', 'right') for l in (-20, 0, 20, 50, 80)] + [side('leftUpperLeg', {'leftUpperLeg': {'bend': 30}}).y < 0, side('rightFoot', {'rightFoot': {'bend': 30}}).z > 0]
+out['refused'] = motion.wrong(dict(name='x', fps=24, frames=9, keys=[(0, {'bones': {'leftLowerArm': {'lift': 80}, 'bothLowerLeg': {'turn': 5}, 'head': {'nod': 3}}}, 'soft'), (9, {'bones': {'leftLowerArm': {'fold': 80, 'twist': 20}}}, 'soft')]), {'leftLowerArm', 'leftLowerLeg', 'rightLowerLeg', 'head'}, set())
+print(json.dumps(out)); blend.leave(0)
+`;
+test('joints fold one way only: every pose passes, a limb bent backwards, sideways or wrung is caught', { skip: BPY ? false : 'bpy is missing' }, () => {
+  const r = spawnSync(PYTHON, ['-I', '-c', BENDS, SKILL], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const o = JSON.parse(r.stdout.trim().split('\n').at(-1));
+  for (const slant of ['0', '30', '36', '45', '60']) {
+    const q = o[slant]; for (const [n, l] of Object.entries(q.poses)) assert.deepEqual(l, [], `${n}, arms at ${slant}`); for (const [b, l] of Object.entries(q.fold)) assert.deepEqual(l, [], `${b}, arms at ${slant}`);
+    assert.deepEqual(q.back, { leftLowerArm: ['leftLowerArm LowerArm fold'], rightLowerLeg: ['rightLowerLeg LowerLeg fold'], leftIndexIntermediate: ['leftIndexIntermediate Intermediate fold'] });
+    assert.deepEqual(q.across, ['leftLowerArm LowerArm across']); assert.deepEqual(q.wrung, ['rightHand wrist roll']); assert.deepEqual(q.raised, ['leftUpperArm UpperArm roll']); assert.ok(q.front.every(Boolean), `bend goes to the front whatever way the limb points: ${q.front}`);
+  }
+  assert.equal(o.refused.length, 3); assert.match(o.refused[0], /leftLowerArm can't "lift", only fold, twist: .*twist.* of the upper arm/);
+});

@@ -69,3 +69,17 @@ Not tested: any game engine and its import of the expressions, physics, VRM file
 - Not better than before: the arms of the stargazer are long and plain; the courier's legs are still rather straight from the front; hair goes into raised sleeves; in the coat's `sit` and `bow and look` a button stands off by up to 2.4 mm, which the example now allows; fingers have no nails. New: a third to a half more triangles than in the first round, which is no help on a phone.
 - An independent agent wrote a third clip, a shy bow with a wave, and got it right at the first try, but needed the source code for the format; the format is in the text now, and misspelt bones and words are named instead of ignored. It also found specks of skin on the hem of the courier's shorts that every check had passed: a hem led back inside was turned over by the kit. Corrected, with a test, and `apart` in `character.json` now watches such pairs.
 - Only the session that did the work compared before and after. Nobody else has judged yet whether the characters are more likeable.
+
+### Joints that bent the wrong way (2027-01-01, last)
+
+The person who ordered the characters saw in the pictures that bones turned the wrong way. Every check had passed, because none asked how a joint folds. Measured afterwards on all nine poses and every frame of both clips, arms, legs, hands and fingers:
+
+- The waving forearm had been lifted **sideways** at the elbow, 82 degrees across the hinge, in 36 of 67 frames. Hands laid on the chest were turned in by 28 to 31 degrees across it, in both clips.
+- `bend` changed its direction with the slant of the limb, at 37 degrees below level: the same number raised the toes of one character by 18 degrees and lowered those of the other.
+- Fingers curled around an axis that lay level in the world, not across the palm: up to 20 degrees askew in a fist.
+- The bones of the fingers were rolled so that a turn around X spread them; the knee folded around -X, the elbow around +X. The elbow itself was rolled rightly.
+- In another model, which was not made with this kit, the same questions found an elbow 54 degrees across its hinge, a wrist wrung by 68 degrees in a pointing hand, and elbow bones whose axes strayed by about 20 degrees.
+
+Corrected: one table of hinges (`charkit/joints.py`) for the roll of the bones, for the poses and for the checks; +X folds everywhere; words that no hinge can do are refused; `movement.py` and `animate.py` measure every joint and fail, `check_glb.mjs` names bones that stray. Tests with sticks at five slants of the arms, and with the three faults of the other model, catch all of these. Both clips and five test poses were written again. Arms that go up with the palms forward take more hair into the sleeves (2,040 to about 2,450 crossings in the courier), so that limit was raised.
+
+Not tested: retargeting in Unity or another engine. Thumbs, toes and the turn of the thigh are not measured. The limits catch what is impossible, not what looks stiff.

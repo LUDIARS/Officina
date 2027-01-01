@@ -37,7 +37,29 @@ CLIP = dict(name='hello', fps=24, frames=48, loop=True,
 
 ## Numbers of a pose
 
-`{'leftUpperArm': {'lift': 88}}`: words and directions are those of `scripts/charkit/pose.py` (`lift` away from the body, `bend` and `forward`, `turn` and `side` for trunk and head, `twist` around the bone, `curl` for fingers), degrees from the resting pose, which is an A pose. `hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides.
+`{'leftUpperArm': {'lift': 30, 'twist': 88}}`: degrees from the resting pose, which is an A pose, with the words of `scripts/charkit/pose.py`.
+
+| Word | For | Plus means |
+|---|---|---|
+| `fold` | forearm, shin, hand, fingers | the way that joint folds |
+| `bend` | trunk, head, upper arm, thigh, foot | to the front, for a foot toes up |
+| `lift` | arms, thighs, shoulders | away from the body |
+| `twist` | upper arm, forearm, hand, thigh | palm and inside of the elbow up and out |
+| `side`, `turn` | trunk, head; `side` also for a hand | to her left; for a hand towards the thumb |
+| `forward` | upper arm | level to the front |
+
+`hips` is (left, back, up) and a foot (left, back, up, toe in degrees), in metres from the resting place. `both` in a name stands for left and right. A foot that stands keeps its numbers from key to key, or it slides.
+
+**An elbow is a hinge.** It can't go up, out or across by itself: the upper arm has to turn first. This is the mistake that is easiest to make and hardest to see in a small picture.
+
+| Wanted | Wrong | Right |
+|---|---|---|
+| wave, forearm upright, palm to the viewer | forearm lifted sideways at the elbow | upper arm level, `twist` 90, forearm `fold` 80 |
+| hand on the chest or a strap | forearm turned inwards | upper arm `twist` -45, forearm `fold` 100 |
+| arm straight up | only `lift` | `lift` and `twist` 50 or more, or the palm looks outwards |
+| palm up when giving | hand `twist` 90 | forearm `twist` 60, hand `twist` 25 |
+
+`animate.py` measures every joint in every frame of the finished motion, also what the handles and the lateness make of it, and writes nothing while one of them does what no body does. The limits stand in `scripts/charkit/joints.py`; a clip for a puppet or a robot gives its own: `limits={'LowerArm fold': (-90, 150)}`. The limits only catch the impossible. Thumbs, toes and the turn of the thigh are not checked.
 
 ## Look for
 

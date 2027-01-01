@@ -7,6 +7,7 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image
 from . import atlas, controls
+from .joints import hinges
 from .rig import limit
 
 
@@ -30,9 +31,10 @@ def armature(rig, name='Armature'):
     a = bpy.data.armatures.new(name); o = bpy.data.objects.new(name, a); bpy.context.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.mode_set(mode='EDIT')
-    for n, parent, head, tail in rig.bones:
-        b = a.edit_bones.new(n); b.head, b.tail = head, tail
-        b.align_roll(Vector((0, -1, 0)) if abs((Vector(tail) - Vector(head)).normalized().y) < .8 else Vector((0, 0, 1)))
+    place = {n: (Vector(h), Vector(t)) for n, _, h, t in rig.bones}; fold = hinges(set(place), lambda b: place[b][0], lambda b: place[b][1] - place[b][0])
+    for n, parent, head, tail in rig.bones:                                   # turning any joint around its own X (+) folds it the way it folds, left and right alike
+        b = a.edit_bones.new(n); b.head, b.tail = head, tail; d = (b.tail - b.head).normalized()
+        b.align_roll(fold[n][1] if n in fold else Vector((0, -1, 0)) if abs(d.y) < .8 else Vector((0, 0, 1)))
         if parent:
             b.parent = a.edit_bones[parent]
     bpy.ops.object.mode_set(mode='OBJECT')

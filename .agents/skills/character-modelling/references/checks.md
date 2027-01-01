@@ -13,6 +13,8 @@
 | `bone_names` | for files with other names: `{"hips": "Hips", "leftUpperArm": "LeftArm"}`. Left side our name, right side the file's. All three tools use it | |
 | `one_sided` | left bones that have no partner, or one in another place, on purpose | |
 | `max_open_edges` | edges with a face on one side only. Every open rim counts (collar, neck, hem), so set it once the model is right; a rise means a new hole | 1200 |
+| `max_fold_off_deg` | how far elbow, knee and fingers may stray sideways when their bone is turned around one of its own axes by 90 degrees. Without it more than 10 is a note | 3 |
+| `joints` | other limits for how far joints go, for bodies that aren't human: names and defaults in `scripts/charkit/joints.py` | `{"LowerLeg fold": [-150, 6]}` |
 | `max_stretch` | how many times its length skin may stretch in a pose. Default 6 | |
 | `expressions` | which have to be there | |
 | `expression_reach_m` | longest way a vertex may go. Default 0.06 | |
@@ -31,6 +33,7 @@ It opens the `.glb`, sets each pose and each expression and compares with rest. 
 
 - **At rest**: what cuts already, by pieces. Locks in locks and collars in scarves are meant; skin in cloth shows at once.
 - **new**: pairs of triangles that cut each other now and didn't at rest. `itself` means a piece that cuts its own surface, as in every bent elbow. Zero isn't the aim: hair on a raised sleeve (about 470 in the first example) is for physics. Skin that comes **visibly** through cloth is a fault even at 20; the count says where to look, the picture decides. Compare revisions.
+- **joints** (an error): the pose bends an elbow, knee, wrist, finger, ankle or shoulder as no body does. Correct the numbers of the pose first. If the numbers look right, the bone is rolled wrongly: [rig.md](rig.md#skeleton).
 - In expressions: `face / iris` up to about 80 per side is the lid passing in front; look at the side picture whether anything sticks out. `face / tongue` lies inside the mouth.
 - **stretch**: longest edge against rest. Up to 3 in an armpit or under a seat is normal, up to 4.5 in a lid that shuts; more on cloth shows in the texture.
 - **squashed**: triangles that lost nearly all their area. In the inner bend of an elbow a few are normal.
@@ -47,7 +50,7 @@ Nothing replaces this list. Each entry is there because a model that had passed 
 2. From above and below, back three-quarter: crown, parting, under the chin, into sleeves and under the hem (holes are only seen there).
 3. Face at 0, 20, 45, 90 degrees: white round the iris, kinks in the jaw, far cheek, hair through the forehead.
 4. Each expression at its full value, from two sides: slivers, teeth, lashes.
-5. Each pose: armpit, elbow, wrist, crotch, knee, hem, collar, and every small attached piece.
+5. Each pose, **large and one limb at a time**: does the elbow fold to its inside, does the knee point forward, where do palm and thumb look? Then armpit, elbow, wrist, crotch, knee, hem, collar, and every small attached piece.
 6. At the size it has in the game: can the face be read? Does anything flicker?
 7. Clay light: dents and normals that colour hides.
 
@@ -59,4 +62,4 @@ Nothing replaces this list. Each entry is there because a model that had passed 
 - Open the file again with the scripts here, not the `.blend`: names of expressions, seams and bound pose get lost in the export, not before.
 - Keep file names without spaces and outside the repository.
 
-Next step in the target: import, check scale and facing, set one bone, one expression and one combination by hand, then the shader. None of it was tried here; note what you find in the job's report.
+Next step in the target: import, check scale and facing, fold both elbows and both knees by the same number around X, set one expression and one combination by hand, then the shader. None of it was tried here; note what you find in the job's report.
