@@ -15,9 +15,10 @@ const JAW = {
 const FEAT0 = { noseL: 1, noseH: 1, noseW: 1, noseTip: .2, bridge: 1, cheek: .5, lip: 1, chinOut: 1 };
 export class Head {
   /** sculpt: { jaw: [[angle, half width, forward, height]], head: bytes } measured from a model or a drawing, in shares and thousandths of H.
-   *  f: width, jaw (-1 sharp .. 1 round), jawW, chin (length), cheek, eyeLine, back, noseH, noseW, noseL, noseTip, ear, earPoint */
-  constructor(B, f, sculpt) {
-    this.B = B; this.f = f; const own = this.own = sculpt?.jaw, T = this.T = sculpt?.head ? bytes(sculpt.head) : null; if (T && T.length !== LOWS * COLS.length) this.T = null; const H = this.H = B.head; this.eyeY = B.y.chin + H * .385 * f.eyeLine; this.z0 = .006 * B.h; this.half = .352 * f.width; this.front = .352; this.back = .400 * f.back; this.crown = 1 - .385 * f.eyeLine;
+   *  at: how far eyes, nose, mouth and ears were moved from where they lie in the trace or the formula (placesOf in build.js), null: not at all.
+ *  f: width, jaw (-1 sharp .. 1 round), jawW, chin (length), cheek, eyeLine, back, noseH, noseW, noseL, noseTip, ear, earPoint */
+  constructor(B, f, sculpt, at = null) {
+    this.B = B; this.f = f; this.f1 = { ...f, noseL: 1 }; this.at = at; const own = this.own = sculpt?.jaw, T = this.T = sculpt?.head ? bytes(sculpt.head) : null; if (T && T.length !== LOWS * COLS.length) this.T = null; const H = this.H = B.head; this.eyeY = B.y.chin + H * .385 * f.eyeLine; this.z0 = .006 * B.h; this.half = .352 * f.width; this.front = .352; this.back = .400 * f.back; this.crown = 1 - .385 * f.eyeLine;
     const a = f.jaw < 0 ? JAW.sharp : JAW.round, k = Math.abs(f.jaw), low = .385 * f.eyeLine / .385;
     this.jaw = curve((own || JAW.even).map((g, n) => { const i = own ? JAW.even.findIndex(z => z[0] >= g[0] - 1e-6) : n, e = JAW.even[i], r = own ? g : e, q = own ? g.map((v, c) => c ? v + a[i][c] - e[c] : v) : a[i], side = bump(r[0] - 62, 26), tip = Math.exp(-((r[0] / 26) ** 2)); return [r[0], lerp(r[1], q[1], k) * (1 + (f.jawW - 1) * side) * (1 + (f.chinW - 1) * tip) * lerp(1, f.width, .8), lerp(r[2], q[2], k), lerp(r[3], q[3], k) * low - .030 * (f.chin - 1) * 4 * Math.exp(-((r[0] / 40) ** 2))]; }));
     this.bend = 2.25 + .55 * f.cheek; this.chinY = this.jaw(0)[2];
@@ -35,7 +36,7 @@ export class Head {
     return [lerp(jx * Math.sign(sn), lx, e), jy * t, lerp(jz, lz, e)];
   }
   /** How far the face comes forward at a place seen from the front. */
-  features(x, y) { return this.T ? this.feature(x, y, this.f) - this.feature(x, y, FEAT0) : this.feature(x, y, this.f); } // a traced head has its nose and mouth in the trace: only what was changed is added
+  features(x, y) { return this.T ? this.feature(x, y, this.f1) - this.feature(x, y, FEAT0) : this.feature(x, y, this.f); } // a traced head has its nose and mouth in the trace: only what was changed is added, and a longer nose is that nose moved (shift)
   feature(x, y, f) {
     const ax = Math.abs(x), ny = -.165 * f.noseL, out = .030 * f.noseH, tip = f.noseTip * .006, c = this.chinY; let d = 0;
     d += out * bump(x, .021 * f.noseW) * (y > ny + tip ? bump(y - ny - tip, .052) : bump(y - ny - tip, .0200)) + out * .30 * bump(x, .018 * f.noseW) * bump(y - ny - .085, .060);      // tip and ridge
@@ -48,15 +49,31 @@ export class Head {
   }
   /** Local place (shares of H) -> metres. */
   world(q) { return [q[0] * this.H, this.eyeY + q[1] * this.H, this.z0 + q[2] * this.H]; }
-  skin(th, r, puff = 0) { const q = this.base(th, r), cs = Math.cos(th); if (cs > .15) q[2] += this.features(q[0], q[1]) * step(.15, .45, cs) * (r < .35 ? 1 : 0); return q; }
+  skin(th, r, puff = 0) {
+    const q = this.base(th, r), cs = Math.cos(th), k = cs > .15 && r < .35 ? step(.15, .45, cs) : 0; if (k) q[2] += this.features(q[0], q[1]) * k; if (!k || !this.at) return q;
+    const [dx, dy] = this.shift(q[0], q[1]), x = q[0] + dx * k, y = q[1] + dy * k; return [x, y, q[2] + this.smoothZ(x, y) - this.smoothZ(q[0], q[1]) + this.push(x, y) * k];
+  }
+  /** Parts of the face that were moved take their skin along: sockets, nose, lips. The pull fades out around them, so nothing tears. */
+  shift(x, y) {
+    const { eye: e, nose: n, mouth: m } = this.at; let X = 0, Y = 0; const pull = (cx, cy, rx, ry, dx, dy) => { const w = dx || dy ? bump(x - cx, rx) * bump(y - cy, ry) : 0; X += w * dx; Y += w * dy; };
+    for (const s of [1, -1]) pull(s * e.x, e.y, .11, .10, s * e.dx, e.dy); pull(0, n.y, .075, .11, n.dx, n.dy); const k = step(-.99, -.74, y / -this.chinY); pull(m.x, m.y, .09, .075, m.dx * k, m.dy * k); // the edge of the jaw stays
+    return [X, Y];
+  }
+  /** How far the skin around eyes and mouth was brought forward (+) or back. */
+  push(x, y) { const { eye: e, mouth: m } = this.at; return e.dz * bump(Math.abs(x) - e.x - e.dx, .095) * bump(y - e.y - e.dy, .085) + m.dz * bump(x - m.x - m.dx, .085) * bump(y - m.y - m.dy, .065); }
+  smoothZ(x, y) { return this.depth(x, y, (a, r) => this.plain(a, r)); }
+  depth(x, y, at) { const r = y >= 0 ? Math.asin(clamp(y / this.crown, 0, 1)) * 2 / Math.PI : y / -this.chinY * 1; let lo = 0, hi = 1.5; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(m, r)[0] < Math.abs(x)) lo = m; else hi = m; } return at(lo, r)[2]; }
   /** Surface of the face seen from the front at (x, y), by search along the angle and the height. */
-  faceZ(x, y) { const r = y >= 0 ? Math.asin(clamp(y / this.crown, 0, 1)) * 2 / Math.PI : y / -this.chinY * 1; let lo = 0, hi = 1.5; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (this.base(m, r)[0] < Math.abs(x)) lo = m; else hi = m; } return this.base(lo, r)[2] + this.features(x, y); }
+  faceZ(x, y) {
+    const z = (x, y) => this.depth(x, y, (a, r) => this.base(a, r)) + this.features(x, y); if (!this.at) return z(x, y);
+    let a = x, b = y; for (let i = 0; i < 12; i++) { const [dx, dy] = this.shift(a, b); a = x - dx; b = y - dy; } return z(a, b) + this.smoothZ(x, y) - this.smoothZ(a, b) + this.push(x, y); // (a, b): the place this skin came from
+  }
 
   /** What a maker of glasses has to know, in metres at rest: middle of the eyes (x for one side), half width of the head at the height of the eyes
    *  (side(z)), where the ear begins, and how far the face comes forward at a place seen from the front (front(x, y); null beside it). */
   fitting(eye) {
     const E = this.world(this.earPlace()), H = this.H, half = y => { let w = 0; for (let i = 0; i <= 24; i++) w = Math.max(w, this.base((70 + i * 1.5) * DEG, y)[0]); return w; }, w = half(-.02);
-    return { H, eye: [eye.x * H, this.eyeY + eye.y * H], wide: w * H, ear: [E[0], E[1] + .060 * H, E[2] + .012 * H], side: z => { let m = 0; for (let i = 4; i <= 44; i++) { const q = this.base(i * 3 * DEG, .02); if (Math.abs(q[2] * H + this.z0 - z) < .05 * H) m = Math.max(m, q[0] * H - Math.abs(q[2] * H + this.z0 - z) * .02); } return m || w * H; }, front: (x, y) => { const X = Math.abs(x) / H, Y = (y - this.eyeY) / H; if (Y > .5 || Y < this.chinY * .98 || X > w * .97) return null; const z = this.faceZ(X, Y); return z > .02 ? z * H + this.z0 : null; } };
+    return { H, eye: [eye.x * H, this.eyeY + eye.y * H], wide: w * H, ear: [E[0], E[1] + .060 * H, E[2] + .012 * H], side: z => { let m = 0; for (let i = 4; i <= 44; i++) { const q = this.base(i * 3 * DEG, .02); if (Math.abs(q[2] * H + this.z0 - z) < .05 * H) m = Math.max(m, q[0] * H - Math.abs(q[2] * H + this.z0 - z) * .02); } return m || w * H; }, front: (x, y) => { const X = Math.abs(x) / H, Y = (y - this.eyeY) / H; if (Y > .5 || Y < this.chinY * .98 || X > w * .97) return null; const z = this.faceZ(x / H, Y); return z > .02 ? z * H + this.z0 : null; } };
   }
   /** Head, neck and the skin down to `low` (share of the way down the trunk). */
   piece(low = .22) {
@@ -72,7 +89,11 @@ export class Head {
       bones: q => { if (q[1] < B.y.pit) return B.skinW(q); const k = step(yN - .010, yN + .012, q[1]), w = step(B.y.pit, B.y.pit + .012 * B.h, q[1]); return [['head', k], ['neck', (1 - k) * w], ['chest', (1 - k) * (1 - w)]]; } });
     return P;
   }
-  earPlace() { const q = this.base(97 * DEG, -.06); return [q[0] * .985, q[1], q[2]]; }
+  earPlace() {
+    let q = this.base(97 * DEG, -.06); const e = this.at?.ear; if (e && (e.dy || e.dz)) { // the same place of the ear on the side of the head at another height or depth
+      const y = q[1] + e.dy, z = q[2] + e.dz, find = (a, b, f) => { for (let i = 0; i < 16; i++) { const m = (a + b) / 2; if (f(m)) a = m; else b = m; } return a; }, up = a => this.base(a, find(-.95, .6, r => this.base(a, r)[1] < y)), a = find(55 * DEG, 150 * DEG, a => up(a)[2] > z); q = up(a);
+    } return [q[0] * .985, q[1], q[2]];
+  }
   ears() {
     const P = new Piece('ears', 'skin', { bone: 'head', line: 1 }), f = this.f, c = this.earPlace(), h = .200 * f.ear, n = 22, rows = [[0, .10, .0], [.35, .06, 0], [.62, .10, 0], [.80, .20, 0], [.93, .255, 0], [1, .22, 0], [.96, .13, 0], [.74, .02, 0], [.60, -.12, 0]];
     for (const s of [1, -1]) P.grid(rows.length, n, (i, j) => {
@@ -85,8 +106,9 @@ export class Head {
    *  eye: {x, y} centre of the eye in shares of H. */
   glasses(g, eye) {
     const P = new Piece('glasses', 'glasses', { bone: 'head', line: 1, thin: .4 }), L = new Piece('lens', 'lens', { bone: 'head', clear: 1 }), M = new Piece('glassmetal', 'glassMetal', { bone: 'head', line: 1, thin: .3 }), brow = g.rim === 'brow', R = brow ? M : P, wire = brow ? .0026 + .0012 * g.thick : 0, cx = eye.x * 1.02, w = .150 * g.w, h = .118 * g.h, cy = eye.y - .004 - g.drop * .10, n = 44, t = .0085 * g.thick, cat = g.cat;
-    const front = this.faceZ(.05, 0) + .060 + g.drop * .03, zAt = x => front - .55 * x * x - .012, o = [];
+    let front = this.faceZ(.05, 0) + .060 + g.drop * .03 + Math.max(0, this.at?.eye.dz || 0) * .8; const zAt = x => front - .55 * x * x - .012, o = [];
     for (let j = 0; j < n; j++) { const a = j / n * 2 * Math.PI, e = 2 + 3.2 * lerp(g.bot, g.top, .5 + .5 * Math.tanh(Math.sin(a) * 3)), c = p(Math.cos(a), 2 / e), s = p(Math.sin(a), 2 / e), x = w * c * (1 + g.taper * .8 * (s - .5)); o.push([cx + x, cy + h * s * (1 + cat * .28 * c * (s > 0 ? 1 : 0)) + cat * .10 * h * Math.max(0, c) * (s > 0 ? 1 : .2)]); }
+    if (this.at) front += Math.max(0, ...o.flatMap(([x, y]) => [1, -1].map(m => this.faceZ(x * m, y) + .018 - zAt(x)))); // parts of the face were moved: keep clear of them
     const some = { top: a => Math.sin(a) > -.12, bottom: a => Math.sin(a) < .30, brow: a => Math.sin(a) > -.02 + .30 * Math.max(0, -Math.cos(a)) }[g.rim], tip = h * (g.rim === 'bottom' ? .10 : .30);
     for (const m of [1, -1]) {
       const C = o.map(([x, y]) => this.world([x * m, y, zAt(x)])); let line; if (!some) line = [...C, C[0], C[1]]; else { let s = 0; const ok = j => some((j % n) / n * 2 * Math.PI); while (ok(s)) s++; while (!ok(s)) s++; line = []; for (let j = s; ok(j); j++) line.push(C[j % n]); }

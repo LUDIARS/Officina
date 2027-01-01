@@ -5,7 +5,7 @@ import { LINE, SIZE, EYE_BOX, MOUTH_BOX, REACH, LID } from './face2d.js';
 const F = v => { const s = String(+(+v).toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
 /** The drawn face in GLSL: faceInk(p) gives colour (as displayed) and cover at p, in units of the face picture (x from the middle, y down). */
 export const FACE_GLSL = `
-uniform sampler2D uAtlas;uniform vec4 uE0[2],uE1[2],uE2[2],uE3[2],uE4[2];uniform vec4 uFix[2];uniform vec4 uM0,uM1,uN0,uIrisShift;uniform vec3 uC[19];uniform float uShut,uBlush;
+uniform sampler2D uAtlas;uniform vec4 uE0[2],uE1[2],uE2[2],uE3[2],uE4[2];uniform vec4 uFix[2];uniform vec4 uM0,uM1,uN0,uIrisShift;uniform vec3 uC[19];uniform float uShut,uBlush;uniform vec2 uBlushAt;
 float cov(float d,float w){return 1.-smoothstep(-w,w,d);}
 vec4 tile(vec2 p,vec3 box,vec2 t){vec2 q=clamp((p-box.xy)/box.z,.004,.996);return texture(uAtlas,(q+t)*.5);}
 float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;float t=clamp(dot(p-a,d)/max(dot(d,d),1e-5),0.,1.);return length(p-a-d*t);}
@@ -33,7 +33,7 @@ void eyeInk(inout vec4 o,vec2 p,int i,float w){
  if(shut>.75){vec2 x=vec2((q.x-a.x)/a.z,q.y);float y=e.x+e.y*(1.-x.x*x.x)-uE0[i].y*.0-x.x*6.,t=clamp(x.x*.5+.5,0.,1.),th=.5*(5.+h.z*0.+c.z*0.+uFix[i].z*.55*sin(3.1416*min(.96,t*.9+.08)));float dd=(abs(q.y-y)-th)*.9;if(x.x>1.05||x.x<-.97)dd=9.;over(o,uC[12],cov(dd,wi)*f.w*smoothstep(.75,.95,shut));}
 }
 vec4 faceInk(vec2 p,float w){vec4 o=vec4(0.);
- if(uBlush>0.)for(int i=0;i<2;i++){float s=i==0?1.:-1.;vec2 q=(p-vec2(s*395.+uFix[i].y*.6,300.))/vec2(180.,112.);float r=length(q);over(o,vec3(.94,.50,.47),uBlush*(r<.5?mix(1.,.55,r*2.):.55*max(0.,2.-2.*r)));}
+ if(uBlush>0.)for(int i=0;i<2;i++){float s=i==0?1.:-1.;vec2 q=(p-vec2(s*uBlushAt.x+uFix[i].y*.6,uBlushAt.y))/vec2(180.,112.);float r=length(q);over(o,vec3(.94,.50,.47),uBlush*(r<.5?mix(1.,.55,r*2.):.55*max(0.,2.-2.*r)));}
  {float a=uN0.z;if(a>.01){vec2 q=p-vec2(uN0.w,uN0.x);float l=uM1.w,dn=seg(q,vec2(uN0.y*.2,-34.-l),vec2(uN0.y*.95,-10.));dn=min(dn,seg(q,vec2(uN0.y*.95,-10.),vec2(-uN0.y*.3,5.)));over(o,uC[18],cov(dn-4.2,w)*a);}}
  eyeInk(o,p,0,w);eyeInk(o,p,1,w);
  {vec2 q=p;q.x=(q.x-uM0.x-uM1.x)/uM0.w+uM0.x;q.y=uM0.y+(q.y-uM0.y)/uM1.y;vec3 box=vec3(${F(MOUTH_BOX[0])},${F(MOUTH_BOX[1])},${F(MOUTH_BOX[2])});float al=uM1.z;if(al>.004&&abs(q.x)<218.&&q.y>322.&&q.y<758.){vec4 d=(tile(q,box,vec2(0.,1.))-.5)*${F(REACH * 2)},x=(tile(q,box,vec2(1.,1.))-.5)*${F(REACH * 2)};float wm=w;
@@ -47,6 +47,6 @@ vec4 faceInk(vec2 p,float w){vec4 o=vec4(0.);
 export function faceUniforms(b, fix = {}) {
   const e = b.eyes, E = fix.eyes || [{}, {}], M = fix.mouth || {}, N = fix.nose || {}, c = b.colors, v = (f) => new Float32Array(e.flatMap(f));
   return { uE0: v(q => [q.gap, q.mid[1], q.half, q.shade]), uE1: v(q => [q.ix, q.iy, q.rx, q.ry]), uE2: v(q => [q.ps, q.pq, q.pk, q.ray]), uE3: v(q => [q.hx, q.hy, q.hr, q.hr2]), uE4: v(q => [q.shut, q.sag, q.hs, q.hn]), uFix: new Float32Array(e.flatMap((q, i) => [E[i].width ?? 1, E[i].shift ?? 0, q.lt, E[i].alpha ?? 1])),
-    uM0: [b.mouth.x, b.mouth.y, b.mouth.out ? -1 : 1, M.width ?? 1], uM1: [M.shift ?? 0, M.flat ?? 1, M.alpha ?? 1, N.line ?? 0], uN0: [b.nose.y, b.nose.w, c.noseA * (N.alpha ?? 1), N.shift ?? 0], uIrisShift: [fix.iris?.[0] ?? 0, fix.iris?.[1] ?? 0, b.mouth.half, b.mouth.mk], uC: new Float32Array([...c.iris.map(i => i[1]), c.glow, c.pupil, c.rim, c.rays, c.lash, c.brow, c.fold, c.line, c.inn, c.shadow, c.nose].flat()), uBlush: c.blush };
+    uM0: [b.mouth.x, b.mouth.y, b.mouth.out ? -1 : 1, M.width ?? 1], uM1: [M.shift ?? 0, M.flat ?? 1, M.alpha ?? 1, N.line ?? 0], uN0: [b.nose.y, b.nose.w, c.noseA * (N.alpha ?? 1), (N.shift ?? 0) + b.nose.x], uIrisShift: [fix.iris?.[0] ?? 0, fix.iris?.[1] ?? 0, b.mouth.half, b.mouth.mk], uC: new Float32Array([...c.iris.map(i => i[1]), c.glow, c.pupil, c.rim, c.rays, c.lash, c.brow, c.fold, c.line, c.inn, c.shadow, c.nose].flat()), uBlush: c.blush, uBlushAt: b.blush };
 }
 export { LINE, SIZE };

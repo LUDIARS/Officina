@@ -17,6 +17,7 @@ export function cleanSculpt(x) {
   if (Array.isArray(x.jaw) && x.jaw.length > 4 && x.jaw.length < 20 && x.jaw.every((r, i) => Array.isArray(r) && r.length === 4 && r.every(v => Number.isFinite(v) && Math.abs(v) <= (180)) && r.slice(1).every(v => Math.abs(v) < .7) && (!i || r[0] > x.jaw[i - 1][0])) && x.jaw[0][0] === 0 && x.jaw.at(-1)[0] === 180) o.jaw = x.jaw.map(r => r.slice());
   if (packed(x.head, LOWS * COLS.length, 1)) o.head = x.head;
   if (H && typeof H === 'object' && typeof H.kind === 'string' && /^[bsk]{1,240}$/.test(H.kind) && packed(H.locks, H.kind.length * ROWS * EACH, 2)) { o.hair = { kind: H.kind, locks: H.locks }; const S = Array.isArray(H.sheets) ? H.sheets.slice(0, 6).filter(s => s && ['hairBack', 'hairInner', 'hairBangs', 'hairSides'].includes(s.k) && s.w > 2 && s.h > 2 && s.w < 80 && s.h < 80 && packed(s.d, s.w * s.h * 3, 2)).map(({ k, w, h, d }) => ({ k, w, h, d })) : []; if (S.length) o.hair.sheets = S; }
+  if (x.at && typeof x.at === 'object' && (o.jaw || o.head)) { const q = {}; for (const k of ['gap', 'ey', 'mx', 'my']) if (Number.isFinite(x.at[k]) && Math.abs(x.at[k]) < 200) q[k] = x.at[k]; if (Object.keys(q).length) o.at = q; } // where eyes and mouth lay when the head was traced
   return Object.keys(o).length ? o : null;
 }
 const spline = P => { const g = curve(P.map((q, i) => [i, ...q])); return g; };

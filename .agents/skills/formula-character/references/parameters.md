@@ -43,6 +43,10 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `earPoint` | 耳の長さ（とがり） | 0 % to 160 % | 0 % |  |
 | `skin` | 肌の色 | colour | `#fde6d8` |  |
 | `blush` | 頬の赤み | 0 % to 200 % | 80 % |  |
+| `earY` | 耳の上下の位置 | -70 to 70 | 0 |  |
+| `earZ` | 耳の前後の位置 | -70 to 70 | 0 |  |
+| `blushY` | 頬の赤みの上下の位置 | -110 to 110 | 0 |  |
+| `blushX` | 頬の赤みの左右の位置 | -110 to 110 | 0 |  |
 
 ## `nose` 鼻
 
@@ -50,9 +54,10 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 |---|---|---|---|---|
 | `noseH` | 高さ | 30 % to 180 % | 100 % |  |
 | `noseW` | 幅 | 60 % to 180 % | 100 % |  |
-| `noseL` | 長さ（位置） | 85 % to 115 % | 100 % |  |
+| `noseL` | 長さ（位置） | 78 % to 124 % | 100 % |  |
 | `noseTip` | 先の向き | -1 to 1 | 0.2 |  |
 | `noseLine` | 描く線の濃さ | 0 % to 150 % | 100 % |  |
+| `noseX` | 左右の位置 | -60 to 60 | 0 |  |
 
 ## `eye` 目と眉
 
@@ -85,7 +90,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `hs` | 光の形 | `0` `1` `2` `3` `4` | `0` | start depends on `type` |
 | `hn` | 光の数 | `0` `1` `2` `3` | `2` | start depends on `type` |
 | `hr` | 光の大きさ | 0.08 to 0.45 | 0.27 | start depends on `type` |
-| `by` | 眉の高さ | -80 to 90 | 0 | start depends on `type` |
+| `by` | 眉の高さ | -90 to 120 | 0 | start depends on `type` |
 | `ba` | 眉の角度 | -30 to 30 | 0 | start depends on `type` |
 | `bt` | 眉の太さ | 0 to 2.6 | 1 | start depends on `type` |
 | `bc` | 眉の反り | -0.6 to 2.6 | 1 | start depends on `type` |
@@ -109,6 +114,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `iris` | 瞳の色 | colour | `#3f7f86` |  |
 | `lash` | まつ毛の色 | colour | `#2e2024` |  |
 | `brow` | 眉の色（空なら髪に合わせる） | colour | from the hair |  |
+| `ez` | 前後の位置 | -30 to 30 | 0 |  |
 
 ## `mouth` 口
 
@@ -120,7 +126,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `mc` | 口角の上がり | -50 to 60 | 15 | start depends on `type` |
 | `ma` | 片側の口角 | -45 to 45 | 0 | start depends on `type` |
 | `mv` | ωの形 | 0 to 40 | 0 | start depends on `type` |
-| `my` | 上下の位置 | 420 to 520 | 470 | start depends on `type` |
+| `my` | 上下の位置 | 400 to 535 | 470 | start depends on `type` |
 | `te` | 上の歯 | 0 to 1 | 0 | start depends on `type` |
 | `fg` | 八重歯 | 0 to 1.4 | 0 | start depends on `type` |
 | `to` | 舌 | 0 to 1 | 0 | start depends on `type` |
@@ -137,6 +143,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `line` | 口の線の色 | colour | `#a55c58` |  |
 | `inn` | 口の中の色 | colour | `#8c3a47` |  |
 | `tongue` | 舌の色 | colour | `#e88b8e` |  |
+| `mz` | 前後の位置 | -40 to 40 | 0 |  |
 
 ## `hair` 髪
 

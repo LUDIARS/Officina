@@ -29,10 +29,17 @@ Formulas give a good head and good hair, but not a given one. Where a design fix
 - All lengths are shares of the height of the head, from the point between the eyes on the axis of the head. So height and proportions still work.
 - `jaw`: nine rows of angle, half width, forward, height of the edge of the jaw, from the chin to the nape.
 - `head`: 61 rows by 21 columns (`LOWS`, `COLS` in `traced.js`), one signed byte each: how far the surface lies outside or inside the formula head, in thousandths. The sliders of face, nose and mouth go on top of it.
+- `at`, needed only when the eyes or the mouth of the traced head don't lie at the place of their kind: `{ "gap": -12, "ey": 0, "mx": 0, "my": 40 }`, the distance of the model's own values from it. From there on `eye.gap`, `eye.ey`, `mouth.mx` and `mouth.my` take the sockets and the lips of the trace along; without `at` the trace would be moved by that distance as soon as the file is opened.
 - `hair.kind`: a letter per lock, `b` bangs, `s` side, `k` back. `locks`: per lock ten places from root to tip with twelve numbers each: the middle, half of the width, the outer and the inner side; 16 bits, ten-thousandths. Used while `hair.style` is `traced`; length of hair and bangs, thickness, colours and gradient stay adjustable, and any other style goes back to formulas. `sheets` are closed layers such as an undercoat; without them a cap is made.
 - About ten kilobytes for a head with thirty locks. Anything damaged is left out as a whole, and the formula takes its place.
 
 There is no tool for taking these numbers off a model yet; the two examples were measured from their own sculpted models. Only measure what you may use.
+
+## Where the parts of the face lie
+
+Eyes, brows, nose, mouth, ears and blush each have their place as values of their own group (`eye.ey`, `mouth.my`, `face.earZ` ...). `groupsFor(m)` shows them together as the group `place` and leaves them out of the others, so a page has one panel for them; `get` and `set` take `'place'`, `home('place', key)` names the group the value is kept in. A file never has a `place`.
+
+They are units of the drawn face, 2048 to 1.12 head heights, about a tenth of a millimetre. What is drawn moves over the skin and the skin goes with it: sockets, nose and lips are carried along and the pull fades out around them, the edge of the jaw stays, ears slide along the side of the head, and glasses follow eyes and ears and keep clear of a nose or brow that came closer. Nothing is moved while a value is at its start.
 
 ## Swing
 

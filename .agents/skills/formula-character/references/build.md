@@ -4,7 +4,7 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 
 | module | takes | gives |
 |---|---|---|
-| `params.js` | a file | `clean compact toText fromText`, `GROUPS groupsFor get set shown range start` for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
+| `params.js` | a file | `clean compact toText fromText`, `GROUPS PLACE groupsFor home get set shown range start` for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
 | `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, tris, ms }` |
 | `rig.js` | a build | `rig()`: bones with parent, shift, turn; `follow()`: a pose from the axes of another skeleton with the same rule |
 | `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair and skirt), `swung` |
