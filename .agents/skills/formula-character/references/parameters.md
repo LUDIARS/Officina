@@ -145,31 +145,38 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `tongue` | 舌の色 | colour | `#e88b8e` |  |
 | `mz` | 前後の位置 | -40 to 40 | 0 |  |
 
-## `hair` 髪
+## `hair` 髪全体
 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
-| `style` | 髪型（パーツ） | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` | `down` |  |
-| `traceLength` | 写した髪の長さ | 40 % to 150 % | 100 % |  |
-| `traceBangs` | 写した前髪の長さ | 40 % to 150 % | 100 % |  |
-| `traceThick` | 写した房の厚み | 50 % to 180 % | 100 % |  |
+| `style` | 髪型 | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` `short` `bob` `medium` `hime` `wolf` `loose` `curly` `ponyHigh` `ponyLow` `halftwin` `sideflow` `rolls` | `down` |  |
+| `traceLength` | 長さ | 40 % to 150 % | 100 % |  |
 | `length` | 後ろ髪の長さ | 0 % to 100 % | 42 % |  |
-| `split` | 髪の分割（房の数） | 5 to 30 | 14 |  |
+| `tailLength` | 結んだ髪の長さ | 10 % to 100 % | 50 % |  |
+| `volume` | 量（ふくらみ） | 0 % to 160 % | 40 % |  |
+| `fit` | 頭と体へのフィット率 | 0 % to 100 % | 50 % |  |
+| `many` | 束の数 | 50 % to 250 % | 100 % |  |
+| `wide` | 束の太さ | 50 % to 180 % | 100 % |  |
+| `traceThick` | 束の厚み | 50 % to 180 % | 100 % |  |
+| `fat` | 束の厚み | 40 % to 200 % | 100 % |  |
+| `taper` | 毛先の細さ | -1 to 1 | 0 |  |
+| `rand` | 長さのばらつき | -1 to 1 | 0 |  |
+| `open` | 束が分かれ始める位置 | -1 to 1 | 0 |  |
+| `gap` | 束のすき間 | 0 % to 100 % | 0 % |  |
+| `twist` | 束のねじれ | -1 to 1 | 0 |  |
+| `bend` | 束の左右の曲がり | -1 to 1 | 0 |  |
+| `curl` | 内巻き・外はね | -1 to 1 | 0 |  |
+| `wavy` | ウェーブの強さ | 0 % to 100 % | 0 % |  |
+| `waven` | ウェーブの数 | 0.5 to 6 | 2 |  |
+| `wave` | ウェーブの強さ | 0 % to 100 % | 8 % |  |
+| `waves` | ウェーブの数 | 0.5 to 5 | 2 |  |
+| `flare` | 外はね・内巻き | -1 to 1 | 0.08 |  |
+| `split` | 後ろ髪の分割（束の数） | 5 to 30 | 14 |  |
 | `splitAt` | 分かれ始める位置 | 20 % to 92 % | 58 % |  |
 | `sharp` | 毛先の細さ | 0 % to 100 % | 70 % |  |
 | `uneven` | 毛先のばらつき | 0 % to 100 % | 50 % |  |
 | `layers` | 段（レイヤー） | 0 % to 100 % | 20 % |  |
-| `volume` | ふくらみ | 0 % to 160 % | 40 % |  |
 | `spread` | 長い後ろ髪の横の広がり | 0 % to 100 % | 0 % |  |
-| `wave` | ウェーブの強さ | 0 % to 100 % | 8 % |  |
-| `waves` | ウェーブの数 | 0.5 to 5 | 2 |  |
-| `flare` | 外はね・内巻き | -1 to 1 | 0.08 |  |
-| `bangs` | 前髪の型 | `natural` `blunt` `center` `side` `spiky` `thin` `none` | `natural` |  |
-| `bangsSplit` | 前髪の分割 | 3 to 16 | 9 |  |
-| `bangsSide` | 分け目の向き | `left` `right` | `left` |  |
-| `bangsLength` | 前髪の長さ | 0 % to 100 % | 50 % |  |
-| `bangsWidth` | 前髪の幅 | 70 % to 115 % | 100 % |  |
-| `bangsCurl` | 前髪の丸み | -1 to 1 | 0.05 |  |
 | `sides` | 横の房の数 | 0 to 3 | 1 |  |
 | `sideLength` | 横の房の長さ | 0 % to 100 % | 22 % |  |
 | `sideBack` | 横の房の前後 | -1 to 1 | 0 |  |
@@ -178,21 +185,68 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `sideBraid` | 横の細い三つ編み | `none` `left` `right` `both` | `none` |  |
 | `sideBraidLength` | 細い三つ編みの長さ | 20 % to 100 % | 50 % |  |
 | `sideBraidWidth` | 細い三つ編みの太さ | 50 % to 180 % | 100 % |  |
-| `tailLength` | 結んだ髪の長さ | 10 % to 100 % | 50 % |  |
 | `tailVolume` | 結んだ髪の量 | 0 % to 100 % | 50 % |  |
 | `tailHeight` | 結ぶ高さ | 0 % to 100 % | 60 % |  |
 | `tailFront` | 結んだ髪を前へ | true, false | `false` |  |
 | `tie` | 髪どめ | `band` `ribbon` `none` | `band` |  |
 | `tieSize` | リボンの大きさ | 60 % to 180 % | 100 % |  |
+| `bangs` | 前髪の型 | `natural` `blunt` `center` `side` `spiky` `thin` `none` | `natural` |  |
+| `traceBangs` | 前髪の長さ | 40 % to 150 % | 100 % |  |
+| `bangsLength` | 前髪の長さ | 0 % to 100 % | 50 % |  |
+| `bangsSplit` | 前髪の分割 | 3 to 16 | 9 |  |
+| `bangsSide` | 分け目の向き | `left` `right` | `left` |  |
+| `bangsWidth` | 前髪の幅 | 70 % to 115 % | 100 % |  |
+| `bangsCurl` | 前髪の丸み | -1 to 1 | 0.05 |  |
+| `bangsMix` | 前髪のグラデの量 | 0 % to 100 % | 40 % |  |
 | `root` | 根元の色 | colour | `#5a3f38` |  |
 | `tip` | 毛先の色 | colour | `#8a5f4c` |  |
 | `mixAt` | グラデの始まり | 0 % to 95 % | 50 % |  |
 | `mixSoft` | グラデのぼかし | 5 % to 100 % | 50 % |  |
-| `bangsMix` | 前髪のグラデの量 | 0 % to 100 % | 40 % |  |
 | `sideMix` | 写した横の房のグラデの量 | 0 % to 100 % | 100 % |  |
 | `inner` | 内側の色 | colour | `#43302c` |  |
 | `streaks` | 毛束の色むら | 0 % to 100 % | 35 % |  |
 | `ring` | つやの輪 | 0 % to 150 % | 70 % |  |
+
+## `area.*` 髪の細部（場所ごと）
+
+| key | label | range or choices | start | note |
+|---|---|---|---|---|
+| `length` | 後ろ髪の長さ | 0 % to 100 % | 42 % |  |
+| `layers` | 段（レイヤー） | 0 % to 100 % | 20 % |  |
+| `len` | 長さ | 30 % to 180 % | 100 % |  |
+| `fit` | フィット率 | 0 % to 100 % | 50 % |  |
+| `many` | 束の数 | 50 % to 250 % | 100 % |  |
+| `wide` | 太さ | 40 % to 200 % | 100 % |  |
+| `fat` | 厚み | 40 % to 200 % | 100 % |  |
+| `taper` | 毛先の細さ | -1 to 1 | 0 |  |
+| `rand` | 長さのばらつき | -1 to 1 | 0 |  |
+| `open` | 分かれ始める位置 | -1 to 1 | 0 |  |
+| `gap` | すき間 | 0 % to 100 % | 0 % |  |
+| `twist` | ねじれ | -1 to 1 | 0 |  |
+| `bend` | 左右の曲がり | -1 to 1 | 0 |  |
+| `curl` | 内巻き・外はね | -1 to 1 | 0 |  |
+| `wavy` | ウェーブの強さ | 0 % to 100 % | 0 % |  |
+| `waven` | ウェーブの数 | 0.5 to 6 | 2 |  |
+
+## `lock.*` 髪の細部（束1本）
+
+| key | label | range or choices | start | note |
+|---|---|---|---|---|
+| `off` | この束を消す | true, false | `false` |  |
+| `len` | 長さ | 30 % to 180 % | 100 % |  |
+| `fit` | フィット率 | 0 % to 100 % | 50 % |  |
+| `wide` | 太さ | 40 % to 200 % | 100 % |  |
+| `fat` | 厚み | 40 % to 200 % | 100 % |  |
+| `taper` | 毛先の細さ | -1 to 1 | 0 |  |
+| `open` | 分かれ始める位置 | -1 to 1 | 0 |  |
+| `twist` | ねじれ | -1 to 1 | 0 |  |
+| `bend` | 左右の曲がり | -1 to 1 | 0 |  |
+| `curl` | 内巻き・外はね | -1 to 1 | 0 |  |
+| `wavy` | ウェーブの強さ | 0 % to 100 % | 0 % |  |
+| `waven` | ウェーブの数 | 0.5 to 6 | 2 |  |
+| `lean` | 向き（左右） | -1 to 1 | 0 |  |
+| `lift` | 向き（内外） | -1 to 1 | 0 |  |
+| `turn` | 位置（頭のまわり） | -1 to 1 | 0 |  |
 
 ## `wear` 服装
 

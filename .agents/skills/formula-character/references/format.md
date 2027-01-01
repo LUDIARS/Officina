@@ -8,6 +8,7 @@ JSON. Only what differs from the start values has to be in it; `{"format": "form
 | `limits` | `{ "height": [1.36, 1.58], "heads": [4.8, 5.8] }`: range of a young figure |
 | `frame` | proportions that belong to the design and are no slider: `arms`, `legs`, `stance`, `neck`, each about 1 |
 | `body face nose eye mouth hair wear glasses flower items auto swing pose` | values, see [parameters.md](parameters.md) |
+| `worn`, `area`, `lock` | hair in detail, [below](#hair-as-a-whole-and-in-detail) |
 | `left`, `right` | what one eye does differently, same keys as `eye` |
 | `surface` | `{ "outer": { "color": "#34808a", "kind": "twill" } }`: what a slot is made of |
 | `paint` | how it is drawn, next section |
@@ -40,6 +41,17 @@ There is no tool for taking these numbers off a model yet; the two examples were
 Eyes, brows, nose, mouth, ears and blush each have their place as values of their own group (`eye.ey`, `mouth.my`, `face.earZ` ...). `groupsFor(m)` shows them together as the group `place` and leaves them out of the others, so a page has one panel for them; `get` and `set` take `'place'`, `home('place', key)` names the group the value is kept in. A file never has a `place`.
 
 They are units of the drawn face, 2048 to 1.12 head heights, about a tenth of a millimetre. What is drawn moves over the skin and the skin goes with it: sockets, nose and lips are carried along and the pull fades out around them, the edge of the jaw stays, ears slide along the side of the head, and glasses follow eyes and ears and keep clear of a nose or brow that came closer. Nothing is moved while a value is at its start.
+
+## Hair as a whole and in detail
+
+`hair` holds the whole: style, length, volume, colours, and what is done to every lock, whatever it was made from, a formula or measured numbers: how closely it follows head, neck, shoulders and back (`fit`: 0 stands off, 0.5 as it was made, 1 tight), number, width, thickness, gaps, twist, bend, and for measured hair also taper, variation, start of the split, curl and waves.
+
+- **Places.** `area.bangs`, `left`, `right`, `rear` and `tail` take the same settings for one place. Untouched, a place follows the whole. The first change writes *all* its values down, so that later changes of the whole no longer reach it; `free(m, 'area.rear')` lets it follow again. `set` does this by itself. A program that stores single values writes what `grip(m, group, lock)` returns before the first one.
+- **Single locks.** `builder.build(m).locks` lists them: `id`, `area`, piece, first vertex and count, root, middle, tip. `set(m, 'lock.' + id, 'len', 1.3, lock)` changes one and keeps it the same way: length, width, thickness, direction (`lean`, `lift`), place around the head (`turn`), bend, curl and so on. `off` takes it away. `another(m, lock)` gives a copy as `lock.add1` with `from`. When the number of locks changes later, a measured lock stays where it is, and one from a formula takes the nearest place.
+- **Styles.** Some styles are a start for the values of an older one (`WIGS`). What is changed while one is worn is kept in `worn.<style>`, so every style comes back as it was left, and `hair` is never overwritten. Fit, number, colours and what was done to places carry over; the shape of a place belongs to the style it was touched in. `home(group, key, m)` names the group a value is kept in.
+- A file may write `{ "area": { "rear": {} } }` or `{ "area.rear": {} }`; `compact` writes the first.
+
+At the start values nothing of this changes a vertex. Hair never goes deeper into head or clothes than it was made, and a hat grows with the hair under it.
 
 ## Swing
 

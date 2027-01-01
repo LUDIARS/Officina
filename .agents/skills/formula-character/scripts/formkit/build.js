@@ -7,7 +7,7 @@ import { Wear } from './wear.js';
 import { flowers, ownPart } from './own.js';
 import { Made } from './mesh.js';
 import { eyeOf, LINE, SIZE } from './face2d.js';
-import { item, looksAdult, start } from './params.js';
+import { hairOf, item, locksOf, looksAdult, start } from './params.js';
 
 const now = () => globalThis.performance ? performance.now() : Date.now();
 /** What the body needs: every value a young figure doesn't have is the middle one. */
@@ -19,16 +19,17 @@ export class Builder {
   part(name, key, make) { const k = JSON.stringify(key), c = this.keep[name]; if (c && c.k === k) return c.v; const t = now(), v = make(); this.keep[name] = { k, v }; this.made.push([name, now() - t]); return v; }
   /** Returns { pieces: [...], bones: [[name, parent, place]], ends, face, height, lift, ms, made }. */
   build(m) {
-    this.made = []; const t0 = now(), M = measures(m), f = m.face, n = m.nose, w = m.wear, eyeKey = [m.eye.type, m.eye.eyeSize, m.eye.gap, m.eye.ey, m.eye.by, m.eye.up];
+    this.made = []; const t0 = now(), hw = hairOf(m), set = locksOf(m), M = measures(m), f = m.face, n = m.nose, w = m.wear, eyeKey = [m.eye.type, m.eye.eyeSize, m.eye.gap, m.eye.ey, m.eye.by, m.eye.up];
     const B = this.part('body', M, () => new Body(M)), sc = m.sculpt || {}, fk = [M, { ...f, skin: 0, blush: 0, blushX: 0, blushY: 0, earY: 0, earZ: 0 }, { ...n, noseLine: 0, noseX: 0 }, sc.jaw, sc.head], at = placesOf(m), H = this.part('head', [fk, at], () => new Head(B, { ...f, ...n }, sc, at)), eye = eyeOf(faceOf(m), 1), U = FACE.side / SIZE, spot = { x: eye.gap * U, y: -eye.ey * U };
-    const wk = [fk, w, m.items.hat, m.items.hatSize, m.hair.volume], W = this.part('wear', wk, () => { const o = new Wear(B, H, { ...w, hat: m.items.hat, hatSize: m.items.hatSize }, spot); o.pieces = o.build(.020 + .060 * m.hair.volume); return o; });
+    const wk = [fk, w, hw.volume], W = this.part('wear', wk, () => { const o = new Wear(B, H, w, spot); o.pieces = o.build(); return o; });
     const skin = this.part('skin', [wk, at, hides(m)], () => { const o = [H.piece(w.top === 'none' || ['dress', 'tee'].includes(w.top) ? .34 : .20), ...(hides(m) ? [] : [H.ears()]), hands(B)]; if (W.skinArm < .95) o.push(arms(B, W.skinArm)); if (W.skinLeg[1] - W.skinLeg[0] > .04) o.push(legs(B, ...W.skinLeg, w.shoes !== 'none')); return o; });
-    const hv = { ...m.hair, root: 0, tip: 0, mixAt: 0, mixSoft: 0, inner: 0, streaks: 0, ring: 0 }, hair = this.part('hair', [wk, hv, eyeKey, hv.style === 'traced' && sc.hair], () => { const h = new Hair(H, W.field(), m.hair, (eye.ey * -1 + 250 - eye.by) * U, sc.hair); h.pieces = h.build(); return h; });
+    const hv = { ...hw, root: 0, tip: 0, mixAt: 0, mixSoft: 0, inner: 0, streaks: 0, ring: 0 }, hair = this.part('hair', [wk, hv, eyeKey, set, hv.style === 'traced' && sc.hair], () => { const h = new Hair(H, W.field(), hw, (eye.ey * -1 + 250 - eye.by) * U, sc.hair, set); h.pieces = h.build(); return h; });
+    const hat = this.part('hat', [this.keep.hair.k, m.items], () => { const o = Object.create(W); o.out = []; o.w = { ...w, hat: m.items.hat, hatSize: m.items.hatSize }; if (m.items.hat !== 'none') o.hat(hair.stand(.020 + .060 * hw.volume)); return o.out.filter(p => p.count); });
     const g = m.glasses, glass = this.part('glass', [fk, at, g, eyeKey], () => { const o = g.frame && this.makers.glasses?.(g.frame, H.fitting(spot), Made); if (o) return o; return g.type === 'none' ? [] : H.glasses({ ...GLASS0, ...GLASSES.find(q => q.id === g.type).p, ...g }, spot); });
-    const fl = this.part('flower', [this.keep.hair.k, m.flower], () => flowers(m.flower, hair)), own = (m.parts || []).map(p => this.part('own_' + p.id, [wk, at, this.keep.hair.k, p.on, p.values, p.at, p.shapes, p.slots && Object.keys(p.slots)], () => ownPart(p, { body: B, head: H, wear: W.pieces, shell: (a, y) => W.under(a, y, 0), weight: q => W.weight(q), hair: [...hair.pieces, ...fl], bones: skeleton(B) })));
+    const fl = this.part('flower', [this.keep.hair.k, m.flower], () => flowers(m.flower, hair)), own = (m.parts || []).map(p => this.part('own_' + p.id, [wk, at, this.keep.hair.k, this.keep.hat.k, p.on, p.values, p.at, p.shapes, p.slots && Object.keys(p.slots)], () => ownPart(p, { body: B, head: H, wear: [...W.pieces, ...hat], shell: (a, y) => W.under(a, y, 0), weight: q => W.weight(q), hair: [...hair.pieces, ...fl], bones: skeleton(B) })));
     const S = skeleton(B), bones = [...S, ...hair.bones.map(([a, b, c]) => [a, b, c]), ...(W.skirt?.bones || [])], index = Object.fromEntries(bones.map((b, i) => [b[0], i])), ik = Object.keys(index).join();
-    const twist = p => B.twistAt(p), fin = (set, key) => this.part('fin_' + key, [this.keep[key]?.k, ik], () => set.map(p => p.finish(index, p.opt.hair ? softHair(H) : p.opt.face ? softFace(p) : null, twist))), pieces = [...fin(skin, 'skin'), ...fin(W.pieces, 'wear'), ...fin(hair.pieces, 'hair'), ...fin(glass, 'glass'), ...fin(fl, 'flower'), ...own.flatMap((o, i) => fin(o, 'own_' + m.parts[i].id))];
-    return { pieces, bones, index, ends: { ...hair.bones.end, ...W.skirt?.end }, skirt: W.skirt || null, body: B, head: H, face: { x: 0, y: H.eyeY, side: FACE.side * H.H, line: 1 - LINE / SIZE }, height: B.h, lift: B.lift, ms: now() - t0, made: this.made, tris: pieces.reduce((s, p) => s + p.idx.length / 3, 0), verts: pieces.reduce((s, p) => s + p.pos.length / 3, 0), stripe: { hem: W.skirtHem } };
+    const twist = p => B.twistAt(p), fin = (set, key) => this.part('fin_' + key, [this.keep[key]?.k, ik], () => set.map(p => p.finish(index, p.opt.hair ? softHair(H) : p.opt.face ? softFace(p) : null, twist))), pieces = [...fin(skin, 'skin'), ...fin(W.pieces, 'wear'), ...fin(hat, 'hat'), ...fin(hair.pieces, 'hair'), ...fin(glass, 'glass'), ...fin(fl, 'flower'), ...own.flatMap((o, i) => fin(o, 'own_' + m.parts[i].id))];
+    return { pieces, bones, index, ends: { ...hair.bones.end, ...W.skirt?.end }, skirt: W.skirt || null, body: B, head: H, face: { x: 0, y: H.eyeY, side: FACE.side * H.H, line: 1 - LINE / SIZE }, height: B.h, lift: B.lift, locks: hair.list, ms: now() - t0, made: this.made, tris: pieces.reduce((s, p) => s + p.idx.length / 3, 0), verts: pieces.reduce((s, p) => s + p.pos.length / 3, 0), stripe: { hem: W.skirtHem } };
   }
 }
 /** Hair is lit as a whole: normals lean towards the form of the head. */
@@ -46,6 +47,6 @@ export function placesOf(m) {
 /** Values of the drawn face in the form face2d wants. */
 export function faceOf(m) { const e = { ...m.eye }, q = { ...m.mouth }; for (const k of ['type', 'eyeSize', 'iris', 'lash', 'brow', 'ez']) delete e[k]; for (const k of ['type', 'line', 'inn', 'tongue', 'mz']) delete q[k]; return { eye: m.eye.type, eyeSize: m.eye.eyeSize, eyes: e, left: m.left || {}, right: m.right || {}, mouth: m.mouth.type, mouths: q, noseY: .165 * m.nose.noseL / FACE.side * SIZE, noseW: m.nose.noseW, noseX: m.nose.noseX, blushX: m.face.blushX, blushY: m.face.blushY }; }
 /** Hair that lies over the ears: then they aren't made, so they can't come through. */
-const hides = m => ['down', 'half'].includes(m.hair.style) && m.face.earPoint < .25 && m.hair.length > .2;
+const hides = m => { const h = hairOf(m), s = locksOf(m), a = k => ({ ...s.all, ...s.area[k] }), plain = ['rear', 'left', 'right'].every(k => { const o = a(k); return (o.fit ?? .5) >= .5 && (o.wide ?? 1) >= 1 && !(o.gap > 0) && (o.len ?? 1) >= 1 && !(o.many < 1); }); return ['down', 'half'].includes(h.style) && m.face.earPoint < .25 && h.length > .2 && plain; };
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
 export function colorsOf(m) { return { iris: m.eye.iris, lash: m.eye.lash, brow: m.eye.brow || mixHex(mixHex(m.hair.root, m.hair.tip, .3), '#4a3434', .25), line: m.mouth.line, inn: m.mouth.inn, tongue: m.mouth.tongue, blush: m.face.blush, nose: m.nose.noseLine, skinLine: mixHex(m.face.skin, '#8a3a34', .55) }; }
