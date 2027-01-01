@@ -62,9 +62,9 @@ export function looksAdult(m) {
 }
 /** Ranges that belong to the figure: an adult stays an adult, a young figure only changes a little. */
 export function range(m, g, i) {
-  if (g === 'body' && i.k === 'height') return m.figure === 'adult' ? [1.50, i.b] : m.limits?.height || [1.2, 1.65]; if (g === 'body' && i.k === 'heads') return m.figure === 'adult' ? [6.0, i.b] : m.limits?.heads || [5, 6.8]; if (g === 'body' && i.k === 'shoulder' && m.figure !== 'adult') return [.90, 1.10]; if (g === 'body' && i.k === 'build' && m.figure !== 'adult') return [-.6, .6]; return [i.a, i.b];
+  if (g === 'body' && i.k === 'height') return m.figure === 'adult' ? [1.50, i.b] : m.limits?.height || [1.2, 1.65]; if (g === 'body' && i.k === 'heads') return m.figure === 'adult' ? [6.0, i.b] : m.limits?.heads || [5, 6.8]; if (g === 'body' && i.k === 'shoulder' && m.figure !== 'adult') return [.90, 1.10]; if (g === 'body' && i.k === 'build' && m.figure !== 'adult') return [-.6, .6]; if (g === 'wear' && i.k === 'bottomLength' && m.figure !== 'adult') return [.15, 1]; return [i.a, i.b];
 }
-const TRACED = new Set(['style', 'traceLength', 'traceThick', 'bangsMix', 'root', 'tip', 'mixAt', 'mixSoft', 'inner', 'ring', 'streaks', 'ahoge', 'sideBraid', 'sideBraidLength', 'sideBraidWidth', 'volume']);
+const TRACED = new Set(['style', 'traceLength', 'traceBangs', 'traceThick', 'bangsMix', 'sideMix', 'root', 'tip', 'mixAt', 'mixSoft', 'inner', 'ring', 'streaks', 'ahoge', 'sideBraid', 'sideBraidLength', 'sideBraidWidth', 'volume']);
 export const shown = (m, g, i) => !(i.who === 'adult' && m.figure !== 'adult') && !(i.guard && !looksAdult(m)) && !(g === 'body' && m.figure !== 'adult' && !['height', 'build', 'shoulder'].includes(i.k)) && !(i.tail && ['down', 'traced'].includes(m.hair.style)) && !(g === 'hair' && m.hair.style === 'traced' && !TRACED.has(i.k)) && !(i.if && !i.if(m));
 
 /** Proportions of the bones that belong to the design of one character: lengths of the limbs and how far apart the legs stand. They come from its
