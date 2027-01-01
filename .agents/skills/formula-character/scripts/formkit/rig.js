@@ -1,7 +1,8 @@
 // Axes of the bones. Y runs along the bone, and a turn about +X bends it the way the joint bends: arms forward, elbows, knees and fingers
 // closed, hands towards the palm, thighs forward, toes up. Trunk, head and hair keep the axes of the room. A turn about Y twists.
 import { add, clamp, cross, dot, len, sub, unit } from './math.js';
-import { m3, mt, mv } from './pose.js';
+import { m3, mt, mv } from './turns.js';
+import { placeSkirt } from './skirt.js';
 
 const SIDE = { left: 1, right: -1 }, FINGER = /(Thumb|Index|Middle|Ring|Little)/;
 /** Other names for the same bones, for programs with short names: leftUpperArm -> upperArm_L. */
@@ -24,4 +25,6 @@ export function quat(m) { const t = m[0] + m[4] + m[8]; let q; if (t > 0) { cons
 export function rig(build) { const A = axesAtRest(build), { bones, index } = build; return bones.map(([name, parent, at]) => { const P = parent ? A[parent] : [1, 0, 0, 0, 1, 0, 0, 0, 1], o = parent ? bones[index[parent]][2] : [0, 0, 0]; return { name, short: shortName(name), parent, at, axes: A[name], t: mv(mt(P), sub(at, o)), q: quat(m3(mt(P), A[name])) }; }); }
 /** Pose from the axes other bones have in the room (a clip made for another body with the same rule): { bone: 3x3 }. Missing bones follow their
  *  parent. shift: how far the hips have moved. Gives what view.draw() and Sway take. */
-export function follow(build, world, shift = [0, 0, 0]) { const A = axesAtRest(build), { bones, index } = build, G = [], P = [], rest = bones.map(b => b[2]); bones.forEach(([n, p, at], i) => { const k = p ? index[p] : -1; G[i] = world[n] ? m3(world[n], mt(A[n])) : k < 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : G[k]; P[i] = k < 0 ? add(at, shift) : add(P[k], mv(G[k], sub(at, rest[k]))); }); return { G, P }; }
+export function follow(build, world, shift = [0, 0, 0]) { const A = axesAtRest(build), { bones, index } = build, G = [], P = [], rest = bones.map(b => b[2]); bones.forEach(([n, p, at], i) => { const k = p ? index[p] : -1; G[i] = world[n] && !/^skirt/.test(n) ? m3(world[n], mt(A[n])) : k < 0 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : G[k]; P[i] = k < 0 ? add(at, shift) : add(P[k], mv(G[k], sub(at, rest[k]))); }); placeSkirt(build, G, P); return { G, P }; }
+/** A pose for programs that keep bones in a tree: shift and turn of each bone against its parent, in the order of build.bones. */
+export function locals(build, { G, P }) { const A = axesAtRest(build), W = build.bones.map(([n], i) => m3(G[i], A[n])); return build.bones.map(([n, p], i) => { const k = p ? build.index[p] : -1; return k < 0 ? { name: n, t: P[i], q: quat(W[i]) } : { name: n, t: mv(mt(W[k]), sub(P[i], P[k])), q: quat(m3(mt(W[k]), W[i])) }; }); }

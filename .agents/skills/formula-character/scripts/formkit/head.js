@@ -2,6 +2,7 @@
 // crown); the origin lies at eye height on the axis of the head.
 import { Piece, frames, tube } from './mesh.js';
 import { add, bump, clamp, curve, lerp, mix, step, sub, unit } from './math.js';
+import { COLS, LOWS, bytes } from './traced.js';
 
 const DEG = Math.PI / 180, p = (q, e) => Math.sign(q) * Math.abs(q) ** e;
 // lower edge of the jaw: angle from the front, half width, forward, height. Sharp, middle and round
@@ -10,26 +11,33 @@ const JAW = {
   even: [[0, 0, .320, -.380], [14, .034, .314, -.377], [30, .094, .282, -.360], [48, .180, .204, -.318], [66, .262, .102, -.256], [84, .312, 0, -.184], [105, .306, -.138, -.150], [140, .190, -.312, -.178], [180, 0, -.364, -.192]],
   round: [[0, 0, .316, -.352], [14, .052, .310, -.350], [30, .130, .270, -.337], [48, .220, .192, -.304], [66, .292, .090, -.250], [84, .332, .006, -.182], [105, .318, -.138, -.150], [140, .195, -.312, -.178], [180, 0, -.364, -.192]],
 };
-const COLS = [0, 2.2, 4.6, 7.4, 11, 15.5, 21, 27.5, 35, 43, 52, 62, 73, 85, 98, 112, 126, 141, 156, 168, 180];
 
+const FEAT0 = { noseL: 1, noseH: 1, noseW: 1, noseTip: .2, bridge: 1, cheek: .5, lip: 1, chinOut: 1 };
 export class Head {
-  /** f: width, jaw (-1 sharp .. 1 round), jawW, chin (length), cheek, eyeLine, back, noseH, noseW, noseL, noseTip, ear, earPoint */
-  constructor(B, f) {
-    this.B = B; this.f = f; const H = this.H = B.head; this.eyeY = B.y.chin + H * .385 * f.eyeLine; this.z0 = .006 * B.h; this.half = .352 * f.width; this.front = .352; this.back = .400 * f.back; this.crown = 1 - .385 * f.eyeLine;
+  /** sculpt: { jaw: [[angle, half width, forward, height]], head: bytes } measured from a model or a drawing, in shares and thousandths of H.
+   *  f: width, jaw (-1 sharp .. 1 round), jawW, chin (length), cheek, eyeLine, back, noseH, noseW, noseL, noseTip, ear, earPoint */
+  constructor(B, f, sculpt) {
+    this.B = B; this.f = f; const own = this.own = sculpt?.jaw, T = this.T = sculpt?.head ? bytes(sculpt.head) : null; if (T && T.length !== LOWS * COLS.length) this.T = null; const H = this.H = B.head; this.eyeY = B.y.chin + H * .385 * f.eyeLine; this.z0 = .006 * B.h; this.half = .352 * f.width; this.front = .352; this.back = .400 * f.back; this.crown = 1 - .385 * f.eyeLine;
     const a = f.jaw < 0 ? JAW.sharp : JAW.round, k = Math.abs(f.jaw), low = .385 * f.eyeLine / .385;
-    this.jaw = curve(JAW.even.map((r, i) => { const q = a[i], side = bump(r[0] - 62, 26), tip = Math.exp(-((r[0] / 26) ** 2)); return [r[0], lerp(r[1], q[1], k) * (1 + (f.jawW - 1) * side) * (1 + (f.chinW - 1) * tip) * lerp(1, f.width, .8), lerp(r[2], q[2], k), lerp(r[3], q[3], k) * low - .030 * (f.chin - 1) * 4 * Math.exp(-((r[0] / 40) ** 2))]; }));
+    this.jaw = curve((own || JAW.even).map((g, n) => { const i = own ? JAW.even.findIndex(z => z[0] >= g[0] - 1e-6) : n, e = JAW.even[i], r = own ? g : e, q = own ? g.map((v, c) => c ? v + a[i][c] - e[c] : v) : a[i], side = bump(r[0] - 62, 26), tip = Math.exp(-((r[0] / 26) ** 2)); return [r[0], lerp(r[1], q[1], k) * (1 + (f.jawW - 1) * side) * (1 + (f.chinW - 1) * tip) * lerp(1, f.width, .8), lerp(r[2], q[2], k), lerp(r[3], q[3], k) * low - .030 * (f.chin - 1) * 4 * Math.exp(-((r[0] / 40) ** 2))]; }));
     this.bend = 2.25 + .55 * f.cheek; this.chinY = this.jaw(0)[2];
   }
   /** Smooth head without features. th: angle from the front, r: 1 crown, 0 eye height, -1 lower edge of the jaw. */
-  base(th, r) {
+  base(th, r) { const q = this.plain(th, r); if (!this.T) return q; const d = [q[0], q[1] + .12, q[2]], l = Math.hypot(...d) || 1, o = this.traced(th, r) / 1000 / l; return [q[0] + d[0] * o, q[1] + d[1] * o, q[2] + d[2] * o]; }
+  traced(th, r) {
+    const a = Math.abs(((th / DEG + 180) % 360 + 360) % 360 - 180), n = COLS.length; let j = 0; while (j < n - 2 && COLS[j + 1] < a) j++; const u = clamp((a - COLS[j]) / (COLS[j + 1] - COLS[j]), 0, 1), v = clamp((1 - r) / 2, 0, 1) * (LOWS - 1), i = Math.min(LOWS - 2, Math.floor(v)), t = v - i, g = (y, x) => this.T[y * n + x];
+    return lerp(lerp(g(i, j), g(i, j + 1), u), lerp(g(i + 1, j), g(i + 1, j + 1), u), t);
+  }
+  plain(th, r) {
     const sn = Math.sin(th), cs = Math.cos(th), lx = this.half * p(sn, .96), lz = cs > 0 ? this.front * p(cs, .80) : this.back * p(cs, .96), up = clamp(r, 0, 1) * Math.PI / 2;
     if (r >= 0) { const c = Math.cos(up) ** .76; return [lx * c, this.crown * Math.sin(up), lz * c - .035 * (1 - c)]; }
     const q = Math.abs(((th / DEG + 180) % 360 + 360) % 360 - 180), [jx, jz, jy] = this.jaw(q), t = clamp(-r, 0, 1), e = 1 - t ** this.bend;
     return [lerp(jx * Math.sign(sn), lx, e), jy * t, lerp(jz, lz, e)];
   }
   /** How far the face comes forward at a place seen from the front. */
-  features(x, y) {
-    const f = this.f, ax = Math.abs(x), ny = -.165 * f.noseL, out = .030 * f.noseH, tip = f.noseTip * .006, c = this.chinY; let d = 0;
+  features(x, y) { return this.T ? this.feature(x, y, this.f) - this.feature(x, y, FEAT0) : this.feature(x, y, this.f); } // a traced head has its nose and mouth in the trace: only what was changed is added
+  feature(x, y, f) {
+    const ax = Math.abs(x), ny = -.165 * f.noseL, out = .030 * f.noseH, tip = f.noseTip * .006, c = this.chinY; let d = 0;
     d += out * bump(x, .021 * f.noseW) * (y > ny + tip ? bump(y - ny - tip, .052) : bump(y - ny - tip, .0200)) + out * .30 * bump(x, .018 * f.noseW) * bump(y - ny - .085, .060);      // tip and ridge
     d -= .0165 * bump(x, .055) * bump(y - .006, .050) * f.bridge;                                            // root of the nose
     d -= .0120 * bump(ax - .165, .085) * bump(y + .006, .070);                                               // sockets
@@ -48,8 +56,9 @@ export class Head {
   piece(low = .22) {
     const B = this.B, P = new Piece('head', 'skin', { bone: 'head', face: 1, line: 1 }), th = [...COLS.map(d => d * DEG), ...COLS.slice(1, -1).reverse().map(d => (360 - d) * DEG)], n = th.length;
     const R = []; for (let i = 1; i <= 12; i++) R.push(1 - i / 13.0); for (let i = 0; i < 9; i++) R.push(-i / 27); for (let i = 0; i < 21; i++) R.push(-1 / 3 - i / 42); for (let i = 0; i <= 4; i++) R.push(-.8333 - i / 24); const f = B.field({ trunk: 0 }), rows = R.map(r => th.map(a => this.world(this.skin(a, r))));
+    if (this.own) rows.push(rows[rows.length - 1].map(q => q.slice())); // a traced jaw has an edge
     const J = rows[rows.length - 1], yN = this.eyeY + this.chinY * this.H - .012 * B.h, nk = (a, y) => { const q = B.trunkR(a, y), z = B.centreZ(y) - .010 * B.h * step(B.y.pit - .01 * B.h, yN, y); return [Math.sin(a) * q, y, z + Math.cos(a) * q]; };
-    const yT = J.map(q => q[1] - .011 * B.h); for (const [k, drop] of [[.10, -.003], [.40, -.004], [.74, -.001]]) rows.push(th.map((a, j) => { const q = mix(J[j], nk(a, yT[j]), k); q[1] += drop * B.h / 1.6 * clamp(Math.cos(a) * 1.3 + .2, 0, 1); return q; }));
+    const own = !!this.own, yT = J.map((q, j) => q[1] - (own ? lerp(.012, -.010, step(.0, .75, Math.cos(th[j]))) : .011) * B.h); for (const [k, drop] of [[.10, -.003], [.40, -.004], [.74, -.001]]) rows.push(th.map((a, j) => { const q = mix(J[j], nk(a, yT[j]), k); q[1] += drop * B.h / 1.6 * clamp(Math.cos(a) * 1.3 + .2, 0, 1); return q; }));
     const jawRows = rows.length; for (let i = 0; i <= 4; i++) rows.push(th.map((a, j) => nk(a, lerp(yT[j], B.y.pit + .012 * B.h, i / 4))));
     for (let i = 1; i <= 12; i++) { const y = B.down(low * i / 12); rows.push(th.map(a => B.onTrunk(f, a, y))); }
     const HJ = B.J.head[1]; P.grid(rows.length, n, (i, j) => rows[i][j], { closed: true, flip: true, fanStart: this.world([0, this.crown, -.035]),

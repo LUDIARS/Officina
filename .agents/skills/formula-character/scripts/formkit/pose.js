@@ -1,13 +1,10 @@
 // Poses as turns of the joints, hands that reach a place, and hair that swings. All turns are given in the axes of the resting figure.
 import { add, clamp, cross, dot, len, lerp, mix, mul, step, sub, unit } from './math.js';
+import { RAD, I3, axis, between, m3, mt, mv } from './turns.js';
+import { placeSkirt, SkirtSwing } from './skirt.js';
 
-const RAD = Math.PI / 180, I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-export const m3 = (a, b) => { const o = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]; return o; };
-export const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
-export const mt = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
-export function axis(u, deg) { const a = deg * RAD, c = Math.cos(a), s = Math.sin(a), t = 1 - c, [x, y, z] = u; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; }
+export { axis, m3, mt, mv } from './turns.js';
 const X = d => axis([1, 0, 0], d), Y = d => axis([0, 1, 0], d), Z = d => axis([0, 0, 1], d), all = (...m) => m.reduce(m3);
-const between = (a, b) => { a = unit(a); b = unit(b); const c = cross(a, b), l = len(c), d = dot(a, b); return l < 1e-6 ? I3 : axis(mul(c, 1 / l), Math.atan2(l, d) / RAD); };
 
 /** Joint turns of a named pose. t: seconds (walk, wave). Gives { bone: 3x3 }, { reach: {left, right} } for hands with a goal, and a lift of the hips. */
 export function poseOf(build, m, t = 0) {
@@ -24,9 +21,9 @@ export function poseOf(build, m, t = 0) {
   R.head = m3(all(Y(p.turnHead * 42), X(p.nod * 20)), R.head || I3); R.neck = m3(all(Y(p.turnHead * 18), X(p.nod * 8)), R.neck || I3); return { R, reach, up };
 }
 /** World matrices (rows, 3x4 per bone) from joint turns; also places of the joints. */
-export function solve(build, pose, extra = {}) {
+export function solve(build, pose) {
   const { bones, index } = build, G = [], P = [], rest = bones.map(b => b[2]);
-  bones.forEach(([name, parent, at], i) => { const r = extra[name] || pose.R[name], k = parent === null ? -1 : index[parent]; if (k < 0) { G[i] = r || I3; P[i] = add(at, [0, pose.up || 0, 0]); } else { P[i] = add(P[k], mv(G[k], sub(at, rest[k]))); G[i] = extra[name] ? extra[name] : r ? m3(G[k], r) : G[k]; } });
+  bones.forEach(([name, parent, at], i) => { const r = pose.R[name], k = parent === null ? -1 : index[parent]; if (k < 0) { G[i] = r || I3; P[i] = add(at, [0, pose.up || 0, 0]); } else { P[i] = add(P[k], mv(G[k], sub(at, rest[k]))); G[i] = r ? m3(G[k], r) : G[k]; } });
   const twist = {}; for (const side of ['left', 'right']) { // arm with a goal: the elbow is a hinge, its place follows from the lengths
     const g = pose.reach?.[side]; if (!g) continue; const iu = index[side + 'UpperArm'], il = index[side + 'LowerArm'], ih = index[side + 'Hand'], S = P[iu], a = len(sub(rest[il], rest[iu])), b = len(sub(rest[ih], rest[il])), frame = g.low ? [I3, [0, 0, 0]] : [G[index.chest], null]; let T = g.low ? add(g.to, [0, pose.up || 0, 0]) : add(P[index.chest], mv(G[index.chest], sub(g.to, rest[index.chest]))); const d = sub(T, S), L = Math.min(len(d), (a + b) * .995), n = unit(d); T = add(S, n, L);
     const c = clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1), pole = mv(frame[0], g.pole), q = unit(add(pole, n, -dot(pole, n))), E = add(add(S, n, a * c), q, a * Math.sqrt(1 - c * c)); const Gu = m3(between(mv(G[iu], sub(rest[il], rest[iu])), sub(E, S)), G[iu]); let Gl = m3(between(mv(Gu, sub(rest[ih], rest[il])), sub(T, E)), Gu), Gh = Gl;
@@ -34,24 +31,31 @@ export function solve(build, pose, extra = {}) {
       const ax = unit(sub(T, E)), dl = mv(Gl, n0), dh = mv(Gh, n0), u = unit(add(dl, ax, -dot(dl, ax))), v = unit(add(dh, ax, -dot(dh, ax))), tw = Math.atan2(dot(cross(u, v), ax), dot(u, v)) / RAD; if (Number.isFinite(tw)) twist[side] = m3(axis(ax, clamp(tw, -110, 110) * .5), Gl); } else if (g.turn) Gh = m3(axis(unit(sub(T, E)), 0), Gl);
     const old = G.slice(), set = (i, g2) => { G[i] = g2; }; set(iu, Gu); set(il, Gl); set(ih, Gh); P[il] = E; P[ih] = T; const it = index[side + 'ForearmTwist']; set(it, twist[side] || Gl); P[it] = mix(E, T, .5); bones.forEach(([nm, par, at], i) => { if (i > ih && nm.startsWith(side) && /Index|Middle|Ring|Little|Thumb/.test(nm)) { const k = index[par], local = pose.R[nm]; P[i] = add(P[k], mv(G[k], sub(at, rest[k]))); G[i] = local ? m3(G[k], local) : G[k]; } });
   }
-  return { G, P, M: pack(G, P, rest) };
+  placeSkirt(build, G, P); return { G, P, M: pack(G, P, rest) };
+}
+/** The pose s with what Sway.step() gave laid over it. Works on solve() and on follow(). */
+export function swung(build, s, q) {
+  const { bones, index } = build, G = s.G.slice(), P = s.P.slice(), rest = bones.map(b => b[2]); bones.forEach(([n, p, at], i) => { if (q.places[n]) { G[i] = q.turns[n]; P[i] = q.places[n]; } else if (q.turns[n]) { const k = index[p]; P[i] = add(P[k], mv(G[k], sub(at, rest[k]))); G[i] = q.turns[n]; } }); return { G, P, M: pack(G, P, rest) };
 }
 /** 3 rows of 4 numbers per bone: turn and shift that carry a resting point to its place. */
 export function pack(G, P, rest) { const M = new Float32Array(G.length * 12); G.forEach((g, i) => { const t = sub(P[i], mv(g, rest[i])); for (let r = 0; r < 3; r++) { M[i * 12 + r * 4] = g[r * 3]; M[i * 12 + r * 4 + 1] = g[r * 3 + 1]; M[i * 12 + r * 4 + 2] = g[r * 3 + 2]; M[i * 12 + r * 4 + 3] = t[r]; } }); return M; }
 
+const SWING = { on: true, strength: 1, weight: 1, damping: 1 };
 /** Chains of hair: weight, air, a pull back to their resting form, and the body they must stay out of. */
 export class Sway {
-  constructor(build, outer) { this.b = build; this.outer = outer; const C = {}; build.bones.forEach(([n, p, at], i) => { const q = /^(.*Hair(?:Back|Tail|Side|Braid)?[LR]?|hair(?:Back|Tail)[LR]?)(\d)$/.exec(n); if (!q) return; (C[q[1]] ||= []).push({ i, n, at }); }); this.chains = Object.entries(C).map(([k, L]) => ({ k, L, end: build.ends[k], p: null, v: null })); this.still = 0; }
-  /** S: result of solve() without hair. Gives turns of the hair bones in the world, and whether anything still moves. */
-  step(S, dt, power = .5) {
-    const b = this.b, hi = b.index.head, ci = b.index.chest, G = S.G[hi], H = S.P[hi], h0 = b.bones[hi][2], out = {}; let move = 0; const n = Math.max(1, Math.min(6, Math.ceil(dt / .012))), h = dt / n, ch0 = b.bones[ci][2], Gc = S.G[ci], Pc = S.P[ci], back = mt(Gc);
-    for (const c of this.chains) {
+  constructor(build, outer) { this.b = build; this.outer = outer; const C = {}; build.bones.forEach(([n, p, at], i) => { const q = /^(.*Hair(?:Back|Tail|Side|Braid)?[LR]?|hair(?:Back|Tail)[LR]?)(\d)$/.exec(n); if (!q) return; (C[q[1]] ||= []).push({ i, n, at }); }); this.chains = Object.entries(C).map(([k, L]) => ({ k, L, end: build.ends[k], p: null, v: null })); this.skirt = build.skirt ? new SkirtSwing(build) : null; }
+  /** S: result of solve() or follow(). o: swingOf(m), what swings and how: strength, weight and damping around 1. Gives turns (and for the
+   *  skirt places) of bones in the room for swung(), and whether anything still moves. */
+  step(S, dt, o) {
+    const wish = o?.hair || SWING, power = wish.strength * .5, b = this.b, hi = b.index.head, ci = b.index.chest, G = S.G[hi], H = S.P[hi], h0 = b.bones[hi][2], out = {}; let move = 0; const n = Math.max(1, Math.min(6, Math.ceil(dt / .012))), h = dt / n, ch0 = b.bones[ci][2], Gc = S.G[ci], Pc = S.P[ci], back = mt(Gc);
+    for (const c of wish.on && wish.strength > 0 ? this.chains : []) {
       const R = [...c.L.map(q => q.at), c.end].map(q => add(H, mv(G, sub(q, h0)))); if (!c.p || c.p.length !== R.length) { c.p = R.map(q => q.slice()); c.v = R.map(() => [0, 0, 0]); } const L = R.slice(1).map((q, i) => len(sub(q, R[i])));
-      for (let s = 0; s < n; s++) { c.p[0] = R[0]; for (let i = 1; i < R.length; i++) { const soft = i / (R.length - 1), k = lerp(90, 16, soft ** .6) / (.35 + power * 1.3), air = lerp(7, 3.2, soft) / (.5 + power), drop = add(R[i], [0, -1, 0], 0), a = add(mul(sub(drop, c.p[i]), k), c.v[i], -air); c.v[i] = add(c.v[i], a, h); let q = add(c.p[i], c.v[i], h); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]);
+      for (let s = 0; s < n; s++) { c.p[0] = R[0]; for (let i = 1; i < R.length; i++) { const soft = i / (R.length - 1), k = lerp(90, 16, soft ** .6) / (.35 + power * 1.3), air = lerp(7, 3.2, soft) * wish.damping / (.5 + power), drop = add(mix(sub(R[i], R[0]), sub([...c.L.map(z => z.at), c.end][i], c.L[0].at), .35 * wish.weight * soft), R[0]), a = add(mul(sub(drop, c.p[i]), k), c.v[i], -air); c.v[i] = add(c.v[i], a, h); let q = add(c.p[i], c.v[i], h); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]);
           if (this.outer) { const f = x => this.outer(x), loc = add(ch0, mv(back, sub(q, Pc))), d = f(loc), rest0 = f([...c.L.map(z => z.at), c.end][i]), want = Math.min(.012, rest0); if (d < want) { const e = .006, g = unit([f([loc[0] + e, loc[1], loc[2]]) - d, 0, f([loc[0], loc[1], loc[2] + e]) - d]), w = mv(Gc, g); q = add(q, w, want - d); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]); const vn = dot(c.v[i], w); if (vn < 0) c.v[i] = add(c.v[i], w, -vn); } }
           c.v[i] = mul(sub(q, c.p[i]), 1 / h); const sp = len(c.v[i]); if (sp > 4) c.v[i] = mul(c.v[i], 4 / sp); move = Math.max(move, sp); c.p[i] = q; } }
       c.L.forEach((q, i) => { const a = sub([...c.L.map(z => z.at), c.end][i + 1], q.at), d = sub(c.p[i + 1], c.p[i]); out[q.n] = m3(between(mv(G, a), d), G); });
     }
-    return { turns: out, moving: move > .004 };
+    const places = {}; if (this.skirt && o?.skirt?.on !== false && (o?.skirt?.strength ?? 1) > 0) move = Math.max(move, this.skirt.step(S, dt, o?.skirt || SWING, out, places)); else if (this.skirt) this.skirt.p = null;
+    return { turns: out, places, moving: move > .004 };
   }
 }

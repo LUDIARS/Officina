@@ -2,16 +2,18 @@
 // Locks of one row get their width from the distance to their neighbours, so a row is closed down to the split and free from there to the tips.
 import { Piece, frames, tube } from './mesh.js';
 import { add, bump, chance, clamp, curve, lerp, len, mix, mul, path, step, sub, unit, cross, dot } from './math.js';
+import { tracedHair } from './traced.js';
 
 const DEG = Math.PI / 180;
 // section of a lock: a lens, rounder outside
 const LENS = [[-1, -.12], [-.66, .55], [-.02, .86], [.66, .55], [1, -.12], [.5, -.5], [-.5, -.5]];
 export const BANGS = { natural: 'ナチュラル', blunt: 'ぱっつん', center: '真ん中分け', side: '斜め分け', spiky: 'ギザギザ', thin: 'うすめ', none: '上げる' };
-export const STYLES = { down: 'おろす', pony: 'ポニーテール', twin: 'ツインテール', sidetail: 'サイドテール', half: 'ハーフアップ', braid: '三つ編み', braids: 'おさげ（2本）', bun: 'お団子', buns: 'お団子（2つ）' };
+export const STYLES = { down: 'おろす', pony: 'ポニーテール', twin: 'ツインテール', sidetail: 'サイドテール', half: 'ハーフアップ', braid: '三つ編み', braids: 'おさげ（2本）', bun: 'お団子', buns: 'お団子（2つ）', traced: 'このモデルの形（写したもの）' };
 
 export class Hair {
   /** head: Head. outer: distance function of the clothes the hair lies on. v: the hair values of the model. */
-  constructor(head, outer, v, brow) {
+  constructor(head, outer, v, brow, traced) {
+    this.T_ = traced;
     Object.assign(this, { head, B: head.B, outer, v, H: head.H, brow }); this.puff = .020 + .060 * v.volume; this.bones = []; this.inner = null; this.cache = new Map();
     this.P = {}; for (const k of ['hairBangs', 'hairSides', 'hairBack', 'hairTail', 'hairInner']) this.P[k] = new Piece(k, 'hair', { bone: 'head', line: 1, hair: 1 }); this.use('hairBack'); this.T = new Piece('hairties', 'tie', { bone: 'head', line: 1 });
   }
@@ -34,6 +36,9 @@ export class Hair {
     const B = this.B, ys = B.y.pit, k = step(ys + .075 * B.h / 1.6, ys - .010 * B.h, w[1]); if (k <= 0) return w; const y = Math.max(w[1], B.y.ankle * 2), sp = dir < 0 ? this.v.spread : 0, lim = B.sw * (dir < 0 ? .98 + .55 * sp : .80), x = lerp(w[0], lim * Math.tanh(w[0] * (1 + .35 * sp * step(ys + .10 * B.h, ys - .12 * B.h, w[1])) / lim), k);
     const z0 = B.centreZ(y), d = [0, 0, dir], s = B.cast(this.outer, [x, y, z0], d, .45, .0), z = z0 + dir * (s + ease), want = dir < 0 ? Math.min(w[2], z) : Math.max(w[2], z); return [x, w[1], lerp(w[2], want, k) + dir * .045 * sp * B.h * step(ys, ys - .30 * B.h, w[1])];
   }
+
+  /** A place of traced hair, moved out of the clothes when they have become wider. */
+  clear(p, e = 0) { const d = this.outer(p), B = this.B; if (d > .002 + e * .001 || p[1] > B.y.pit + .05 * B.h) return p; const z = B.centreZ(p[1]), n = unit([p[0] * .6, 0, p[2] - z]); return add(p, n, Math.min(.05, .003 + e * .001 - d)); }
 
   /** One row of locks. R: list of { at(t) -> metres, w (factor), len } in order from side to side; closes gaps down to split. */
   row(list, { rows = 15, split = .55, sharp = 1, thick = .016, over = 1.16, inner = 0, blunt = 0, hollow = .22, root = .012, ends = 1, bones, minW = .004, t0 = 0, tone = 1 }) {
@@ -136,6 +141,7 @@ export class Hair {
   ahoge() { const v = this.v; if (v.ahoge <= 0) return; const H = this.H, top = this.head.crown + this.puff * .85, L = .12 + .26 * v.ahoge, g = path([[.005, top - .02, -.03], [.02, top + L * .45, -.03 - .05 * L], [.07, top + L * .78, .02], [.13 + .1 * L, top + L * .62, .10 * L * 3]]); this.row([{ loose: 1, width: .030, at: t => this.head.world(g(t)) }], { rows: 11, split: .25, thick: .014 }); }
   build() {
     const v = this.v, D = (x, y, z) => unit([x, y, z]), L = .80 + 3.05 * v.length ** 1.6, n = Math.round(v.split), tl = .35 + 2.6 * v.tailLength, tv = v.tailVolume, hi = lerp(-.24, .50, v.tailHeight);
+    if (v.style === 'traced' && this.T_) { tracedHair(this, this.T_); this.use('hairBack').ahoge(); return [...Object.values(this.P), this.T].filter(q => q.count); }
     this.use('hairInner').cap(); this.use('hairBangs').bangs(); this.use('hairSides').sides(); this.use('hairBack').ahoge(); if (v.sideBraid !== 'none') this.sideBraids(); const skull = (a, y) => { const q = this.onSkull(unit([Math.sin(a * DEG), (y - .04) / .42, Math.cos(a * DEG)]), .004); return q; };
     const side = (s, a, y, go) => { const c = skull(s * a, y); go(c, D(c[0], .12, c[2] * .9), s > 0 ? 'left' : 'right'); };
     if (v.style === 'down') this.back(L);
@@ -151,11 +157,11 @@ export class Hair {
   }
 }
 /** A bow: two loops, two ends and the knot. c: middle, X: along the loops, Y: up. */
-export function bow(P, c, X, Y, s, tails = 1, bones) {
-  const N = unit(cross(X, Y)), at = (x, y, z) => add(add(add(c, X, x * s), Y, y * s), N, z * s);
+export function bow(P, c, X, Y, s, tails = 1, bones, keep = q => q) {
+  const N = unit(cross(X, Y)), at = (x, y, z) => keep(add(add(add(c, X, x * s), Y, y * s), N, z * s));
   for (const m of [1, -1]) {
     P.grid(13, 9, (i, j) => { const a = i / 12 * 2 * Math.PI, v = j / 8 * 2 - 1, r = (1 - Math.cos(a)) / 2, x = .07 + .50 * r ** .85, w = lerp(.085, .235, r ** .8) * (1 - .10 * bump(r - .5, .3)), z = .105 * Math.sin(a) + .02 * v * v + .012 * Math.cos(v * 9) * bump(r - .25, .3); return at(m * x, v * w + .045 * r, z + .02); }, { closed: false, flip: m > 0, bones, aux: () => [.5, 0, 1, 0] });
-    if (tails) P.grid(7, 5, (i, j) => { const t = i / 6, v = j / 4 * 2 - 1, w = lerp(.055, .125, t), cut = t === 1 ? .05 * (1 - Math.abs(v)) : 0; return at(m * (.05 + .20 * t * tails) + v * w * .9 + m * t * .05, -.05 - .52 * t * tails + cut + v * m * .05 * t, .025 - .015 * t + .012 * Math.sin(t * 5 + v)); }, { bones, flip: false, aux: () => [.5, 0, 1, 0] });
+    if (tails) P.grid(7, 5, (i, j) => { const t = i / 6, v = j / 4 * 2 - 1, w = lerp(.060, .150, t), cut = t === 1 ? .05 * (1 - Math.abs(v)) : 0; return at(m * (.06 + .19 * t * tails) + v * w * .9 + m * t * .05, -.05 - .50 * t * tails + cut + v * m * .07 * t, .025 - .015 * t + .012 * Math.sin(t * 5 + v)); }, { bones, flip: false, aux: () => [.5, 0, 1, 0] });
   }
-  P.grid(7, 10, (i, j) => { const b = lerp(.1, .9, i / 6) * Math.PI, a = j / 10 * 2 * Math.PI, r = Math.sin(b) ** .6; return at(.078 * r * Math.cos(a), .088 * Math.cos(b), .030 + .070 * r * Math.sin(a)); }, { closed: true, flip: false, bones, fanStart: at(0, .09, .03), fanEnd: at(0, -.09, .03), aux: () => [.5, 0, 1, 0] });
+  P.grid(7, 10, (i, j) => { const b = lerp(.1, .9, i / 6) * Math.PI, a = j / 10 * 2 * Math.PI, r = Math.sin(b) ** .6; return at(.090 * r * Math.cos(a), .096 * Math.cos(b), .040 + .105 * r * Math.sin(a)); }, { closed: true, flip: false, bones, fanStart: at(0, .098, .04), fanEnd: at(0, -.098, .04), aux: () => [.5, 0, 1, 0] });
 }
