@@ -1,11 +1,14 @@
 """Opens a finished .glb again and takes pictures of it: views, face, expressions, poses. Works for any skinned .glb with the bone names of
 VRM 1.0, whoever made it.
-    pictures.py --glb character.glb --out previews [--poses poses.json] [--only views,face,expressions,poses,clay] [--samples 12] [--size 560]
+    pictures.py --glb character.glb --out previews [--poses poses.json] [--only views,face,expressions,poses,clay,outline] [--samples 12] [--size 560]
+    pictures.py --glb motion/clip.glb --out motion --only film [--yaw 25]      film.gif, film.mp4 (with ffmpeg) and the key poses as a strip
 The picture is drawn in cel shading with outlines, only to judge the shape: the file itself carries colours, not this look."""
 import argparse
 import json
 import math
 import os
+import shutil
+import subprocess
 import sys
 import bpy
 import bmesh                                                     # only there once bpy is loaded
@@ -67,8 +70,8 @@ def outline(scene, objects, width):
     return made
 
 
-def setup(path, samples, clay=False, line=.0011):
-    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
+def setup(path, samples, clay=False, line=.0011, fps=24):
+    bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.scene.render.fps = fps; bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
     for o in list(bpy.data.objects):                              # the importer adds a ball as a stand-in shape for bones
         if o.type == 'MESH' and not any(m.type == 'ARMATURE' for m in o.modifiers):
             bpy.data.objects.remove(o)
@@ -101,6 +104,44 @@ def shoot(s, cam, out, centre, height, yaw=0, pitch=0, size=(400, 700), perspect
     return Image.open(out).convert('RGB')
 
 
+def black(objects, colours=False):
+    """Everything in one dark tone, or every material in its middle colour without light: only the outline and the large areas are left to judge."""
+    for o in objects:
+        o.hide_render = 'Out' in o.modifiers                     # the drawn line would only make everything fatter
+        for m in o.data.materials:
+            t = m.node_tree; old = next((n for n in t.nodes if n.type == 'TEX_IMAGE'), None); e = t.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (.035, .035, .05, 1)
+            if colours and old:
+                t.links.new(old.outputs['Color'], e.inputs['Color'])
+            t.links.new(e.outputs[0], next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface'])
+
+
+def film(o, L):
+    """Frames of the clip as it is in the .glb, and a strip with the key poses: what cannot be read as a black shape will not be read in motion."""
+    side = os.path.splitext(o.glb)[0] + '.json'; c = json.load(open(side)) if os.path.exists(side) else dict(fps=24, keys=[], loop=True); s, arm, ms, cam = setup(o.glb, o.samples, fps=c['fps']); acts = [x.animation_data.action for x in [arm] if x.animation_data and x.animation_data.action]
+    if not acts:
+        sys.exit('There is no motion in this file.')
+    last = c.get('frames') or int(round(max(a.frame_range[1] for a in acts))); tmp = os.path.join(o.out, '.shot.png'); N = o.size; lo, hi = np.full(3, 9.), np.full(3, -9.)
+    for f in range(0, last + 1, 3):
+        s.frame_set(f); d = bpy.context.evaluated_depsgraph_get()
+        for m in ms:
+            b = np.array([m.matrix_world @ Vector(q) for q in m.evaluated_get(d).bound_box]); lo, hi = np.minimum(lo, b.min(0)), np.maximum(hi, b.max(0))
+    me = bpy.data.meshes.new('floor'); r = .30 * (hi[2] - lo[2]) / 1.5; me.from_pydata([(r * math.cos(i * math.pi / 32), r * math.sin(i * math.pi / 32), -.0005) for i in range(64)], [], [list(range(64))]); disc = bpy.data.objects.new('floor', me); s.collection.objects.link(disc); m = bpy.data.materials.new('floor'); t, new, link = nodes(m); e = new('ShaderNodeEmission'); e.inputs['Color'].default_value = (.60, .66, .70, 1); link(e.outputs[0], next(n for n in t.nodes if n.type == 'OUTPUT_MATERIAL').inputs['Surface']); me.materials.append(m)
+    mid = (float(lo[0] + hi[0]) / 2, 0, float(lo[2] + hi[2]) / 2); height = float(hi[2] - min(lo[2], 0)) * 1.08; size = (int(N * .9), N); every = 1; pics = []
+    for f in range(0, last if c.get('loop') else last + 1, every):
+        s.frame_set(f); pics.append(shoot(s, cam, tmp, mid, height, o.yaw, 6, size=size))
+    shots = [(f'{L("key")} {f}', pics[min(f, len(pics) - 1)]) for f in dict.fromkeys(c['keys']) if f < len(pics) or not c.get('loop')]
+    for i, p in enumerate(pics): p.save(os.path.join(o.out, f'.f{i:04d}.png'))
+    flat = [p.quantize(128, dither=Image.Dither.NONE) for p in pics[::2 if c['fps'] > 20 else 1]]; flat[0].save(os.path.join(o.out, 'film.gif'), save_all=True, append_images=flat[1:], duration=int(1000 / c['fps'] * (2 if c['fps'] > 20 else 1)), loop=0, optimize=True); print(os.path.join(o.out, 'film.gif'))
+    if shutil.which('ffmpeg'):
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-stream_loop', '2' if c.get('loop') else '0', '-framerate', str(c['fps']), '-i', os.path.join(o.out, '.f%04d.png'), '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-pix_fmt', 'yuv420p', '-crf', '18', os.path.join(o.out, 'film.mp4')], check=True); print(os.path.join(o.out, 'film.mp4'))
+    for i in range(len(pics)): os.remove(os.path.join(o.out, f'.f{i:04d}.png'))
+    if shots:
+        black([m for m in ms]); dark = []
+        for n, _ in shots: s.frame_set(int(n.split()[-1])); dark.append(('', shoot(s, cam, tmp, mid, height, o.yaw, 6, size=size)))
+        k = .6; small = lambda p: p.resize((int(p.width * k), int(p.height * k)), Image.LANCZOS); sheet([(n, small(p)) for n, p in shots] + [(' ', small(p)) for _, p in dark], len(shots), os.path.join(o.out, 'keys.png'))
+    os.remove(tmp)
+
+
 def font(size):
     for p in ('/usr/share/fonts/truetype/fonts-japanese-gothic.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 'C:/Windows/Fonts/meiryo.ttc'):
         if os.path.exists(p):
@@ -118,13 +159,17 @@ def sheet(pictures, columns, path, labels=True):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--glb', required=True); a.add_argument('--out', required=True); a.add_argument('--poses'); a.add_argument('--only', default='views,face,expressions,poses,clay')
-    a.add_argument('--samples', type=int, default=12); a.add_argument('--size', type=int, default=560); a.add_argument('--want', help='character.json, for the bones that follow others'); a.add_argument('--names', help='JSON file {label in English: label to print}'); o = a.parse_args()
-    known = ['views', 'face', 'expressions', 'poses', 'clay']; want = o.only.split(','); wrong = [k for k in want if k not in known]
+    a = argparse.ArgumentParser(); a.add_argument('--glb', required=True); a.add_argument('--out', required=True); a.add_argument('--poses'); a.add_argument('--only', default='views,face,expressions,poses,clay,outline')
+    a.add_argument('--samples', type=int, default=12); a.add_argument('--yaw', type=float, default=25); a.add_argument('--size', type=int, default=560); a.add_argument('--want', help='character.json, for the bones that follow others'); a.add_argument('--names', help='JSON file {label in English: label to print}'); o = a.parse_args()
+    known = ['views', 'face', 'expressions', 'poses', 'clay', 'outline', 'film']; want = o.only.split(','); wrong = [k for k in want if k not in known]
     if wrong:
         a.error(f'--only knows {", ".join(known)}, not {", ".join(wrong)}')
     os.makedirs(o.out, exist_ok=True); tmp = os.path.join(o.out, '.shot.png'); say = json.load(open(o.names, encoding='utf-8')) if o.names else {}
     L = lambda k: say.get(k, k)
+    if 'film' in want:
+        film(o, L); want = [k for k in want if k != 'film']
+        if not want:
+            return
     rules = json.load(open(o.want, encoding='utf-8')) if o.want else {}; follow = rules.get('follow'); poses = json.load(open(o.poses, encoding='utf-8')) if o.poses else POSES
     s, arm, ms, cam = setup(o.glb, o.samples); prepare(arm, rules); P = np.vstack([np.array([m.matrix_world @ v.co for v in m.data.vertices]) for m in ms]); lo, hi = P.min(0), P.max(0); H = hi[2] - lo[2]
     head = arm.matrix_world @ arm.data.bones['head'].head_local; top = hi[2]; fh = (top - head.z) * 1.16; fc = (head.x, 0, (top + head.z) / 2 - .02 * H / 1.4)
@@ -154,6 +199,11 @@ def main():
             apply(arm, p, follow); [show(k, v) for k, v in p.get('expressions', {}).items()]; yaw = p.get('yaw', 25)
             shots.append(go(n, (0, 0, full[2] + p.get('up', 0)), H * p.get('zoom', 1.14), yaw, p.get('pitch', 5), size=(N, N))); clear(arm); [show(k, 0) for k in p.get('expressions', {})]
         sheet(shots, min(5, len(shots)), os.path.join(o.out, 'poses.png'))
+    if 'outline' in want:
+        around = (('front', 0, 0), ('three quarters', 38, 0), ('side', 90, 0), ('back, turned', 215, 0), ('from above', 25, 35), ('from below', 25, -35)); z = (int(N * wide), N); rows = []
+        for colours in (True, False):
+            black(ms, colours); rows += [(n if colours else ' ', shoot(s, cam, tmp, full, H * 1.14, y, p, size=z)) for n, y, p in ((L(n), y, p) for n, y, p in around)]
+        sheet(rows, len(around), os.path.join(o.out, 'outline.png'))
     if 'clay' in want:
         s, arm, ms, cam = setup(o.glb, o.samples, clay=True); prepare(arm, rules); z = (int(N * wide), N)
         sheet([go(n, full, H * 1.06, y, 0, size=z) for n, y in (('front', 0), ('side', 90), ('back', 180))] + [go(n, fc, fh, y, 0, size=z) for n, y in (('face', 0), ('face 35', 35), ('face side', 90))], 6, os.path.join(o.out, 'clay.png'))

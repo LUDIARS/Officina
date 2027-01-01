@@ -33,9 +33,9 @@ One file holds the reading of the sheet and the assignment. It lies next to what
 | `model` | | names of the parts in the 3D model that this entry covers; `*` stands for anything |
 | `unseen` | | views in which the part is hidden, or what nobody can know |
 
-At the top level `language` (`ja` or nothing) sets the words on the pictures and `steps` gives the steps short names.
+At the top level `language` (`ja` or nothing) sets the words on the pictures, `steps` gives the steps short names, and `"ignore": ["p34"]` names pieces that are no part of the thing: background between the legs, a shadow on the ground, a caption.
 
-**Areas** are `{"polygon": [[x, y], ...]}`, `{"line": [[x, y], ...], "width": 5}`, `{"box": [x0, y0, x1, y1]}` or `{"circle": [x, y, radius]}`. They lie on top of the pieces, later entries over earlier ones. `"within": ["p16", "p18"]` keeps an area inside those pieces; use it for a band that buttons or straps lie on, so that it doesn't swallow them.
+**Areas** are `{"polygon": [[x, y], ...]}`, `{"line": [[x, y], ...], "width": 5}`, `{"box": [x0, y0, x1, y1]}` or `{"circle": [x, y, radius]}`. They lie on top of the pieces, later entries over earlier ones, so what is in front comes further down: eyes, then the lenses' rims. `check` fails when nothing is left of an entry. `"within": ["p16", "p18"]` keeps an area inside those pieces; use it for a band that buttons or straps lie on, so that it doesn't swallow them.
 
 To find pixels, crop and enlarge `sheet.png` around the part. Don't estimate them from a reduced picture.
 
@@ -46,11 +46,13 @@ To find pixels, crop and enlarge `sheet.png` around the part. Don't estimate the
 | Two views counted as one, or one as two | `--boxes boxes.json` with `{"front": [x0, y0, x1, y1], ...}`; `--views front,back` when there are other ones |
 | Hundreds of little pieces | the sheet is shaded or painted: `--painted`, or `--painted 10` for fewer colours. It reduces the drawing to flat colours for the split; the pictures are still drawn over the original. Raising `--soft` makes more pieces of a shaded sheet, not fewer |
 | Still too many, or the wrong ones | flatten the sheet yourself, in any way, and give the result with `--flat flat.png`; it has to be as large as the sheet |
-| Lines for the height, a background that changes from top to bottom | found and left out when they run across the whole sheet; otherwise `--boxes` |
+| Lines for the height, a background that changes from top to bottom | found and left out, also where they cross the figure; otherwise `--boxes` |
 | Enlarged heads, hands or shoes beside the views | `--views front,side,back,detail,detail2` with `--boxes`. A view whose name begins with `detail` has no height of its own, its pieces get their own numbers, and every part seen in it is written onto it once more |
 | One piece with two things in it (sole and boot in one brown) | leave the piece with the larger one and cut the other out as an area |
 | The same part as several numbers | list all of them in one entry |
-| A thin line is missing | lines under about 4 mm count as outline. Draw it as a `line` area |
+| A thin line is missing | lines under about 4 mm count as outline. Draw it as a `line` area. Thin frames of glasses are found in bits only: give them a `line` or two thin `polygon`s all around |
+| Lettering and arrows became pieces | small loose marks are left out by themselves; what is left goes into `ignore` |
+| A small loose ornament is missing | `--all` keeps every mark |
 
 Where a sheet has shadows painted in, the shadow is not a part: put its piece to the thing it lies on.
 

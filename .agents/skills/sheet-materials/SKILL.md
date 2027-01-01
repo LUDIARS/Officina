@@ -29,8 +29,8 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Python with numpy, scipy
    $PY $M/scripts/regions.py check $JOB/map/map.json
    $PY $M/scripts/regions.py draw $JOB/map/map.json
    ```
-   `check` fails on parts nobody took, parts two entries took, unknown materials and steps that don't exist, and lists what to ask. `draw` writes `materials.png` (what it is made of), `skills.png` (who makes the form), `callouts.png` (every part, large or small, with name, material and step on a leader line), `details.png` (crowded places enlarged) and the table `map.md`.
-4. **Show the person the pictures and ask only the open questions**, those under 60 %. Everything else is a reading they can correct. Put the answers into the map with `sure` 1 and the reason "said by ...", then draw again.
+   `check` fails on parts nobody took, parts two entries took, unknown materials and steps that don't exist, and lists what to ask. `draw` writes `materials.png` (what it is made of), `skills.png` (who makes the form), `callouts.png` (every part, large or small, with name, material and step on a leader line), `details.png` (crowded places enlarged), `page_01.png` and on (one place each with at most eight parts, large enough for a phone) and the table `map.md`.
+4. **Show the person the pictures**, the pages when they read on a phone, **and ask only the open questions**, those under 60 %. Everything else is a reading they can correct. Put the answers into the map with `sure` 1 and the reason "said by ...", then draw again.
 5. **Surfaces on the drawing first.**
    ```bash
    $PY $M/scripts/texture.py sheet $JOB/map/map.json

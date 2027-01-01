@@ -1,6 +1,6 @@
 """Clothes, legs, hands, boots: nets with loops where a body bends."""
 import numpy as np
-from .mesh import curve, step, unit
+from .mesh import Net, curve, step, unit
 
 
 def ring(cx, cy, z, half, front, back, n, power=2.):
@@ -40,6 +40,56 @@ def extend(net, loop, centres, radii, axis0, even=3, depth=None, marks=None, uv0
     ids = np.array(rows)
     net.skin(ids, uv0=uv0)
     return ids
+
+
+def lathe(profile, n=16, at=(0, 0, 0), axis=(0, 0, 1), attr=None):
+    """Hard round things (bell, button, bead, buckle): a profile of (radius, height) turned around an axis. A radius of 0 closes the end."""
+    t = unit(np.asarray(axis, float)); u = unit(np.cross(t, [0, 1, 0] if abs(t[1]) < .9 else [1, 0, 0])); v = np.cross(t, u); a = np.arange(n) * 2 * np.pi / n; net = Net(); rows = []
+    ends = [profile[i] if profile[i][0] < 1e-9 else None for i in (0, -1)]; body = [p for p in profile if p[0] >= 1e-9]
+    for i, (r, h) in enumerate(body):
+        rows.append(net.add(np.asarray(at) + t * h + (u * np.cos(a)[:, None] + v * np.sin(a)[:, None]) * r, np.tile((i, h, 0) if attr is None else attr, (n, 1))))
+    net.skin(np.array(rows))
+    for end, row in zip(ends, (rows[0], rows[-1])):
+        if end:
+            net.cap(row, point=np.asarray(at) + t * end[1])
+    return net
+
+
+def repeat(path, count, size=1., first=0.):
+    """Places along a path for copies of one thing, such as beads, stitches, studs: [(point, direction, size)]. size: number or table over 0..1."""
+    from .mesh import resample
+    P = resample(path, 200); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; T = unit(np.gradient(P, axis=0)); t = np.linspace(first, 1 - first, count); i = np.interp(t * d[-1], d, np.arange(200)).round().astype(int)
+    return [(P[j], T[j], float(size if np.isscalar(size) else curve(size)(k))) for j, k in zip(i, t)]
+
+
+class Folds:
+    """Folds of cloth, each a line on the surface: (points, half width, height). One side of the ridge falls steeply into a valley, the other
+    runs out softly. `press` moves the vertices of a net, `tone` gives the painter the same folds again, sharper than the vertices can show:
+    below 0 in the valleys, above 0 on the ridges."""
+    def __init__(self, folds):
+        from .mesh import resample
+        self.folds = [(resample(p, 24), w, h) for p, w, h in folds]
+
+    def _profile(self, P, N, k):
+        from scipy.spatial import cKDTree
+        L, w, _ = self.folds[k]; d, i = cKDTree(L).query(P, distance_upper_bound=w * 6); ok = np.isfinite(d); out = np.zeros(len(P)); i = np.minimum(i, len(L) - 1); T = unit(np.gradient(L, axis=0))[i]
+        q = P - L[i]; s = np.einsum('ij,ij->i', q, np.cross(N, T)) / w; off = np.einsum('ij,ij->i', q, N) / w; end = np.sin(np.pi * np.clip(i / (len(L) - 1), .04, .96)) ** .6
+        beyond = np.abs(np.einsum('ij,ij->i', q, T)) / w; out[ok] = ((np.exp(-s ** 2) - .85 * np.exp(-((s - 1.35) / .8) ** 2) - .12 * np.exp(-((s + 2.2) / 1.2) ** 2)) * end * np.exp(-beyond ** 2) * np.exp(-(off / 2.5) ** 2))[ok]
+        return out
+
+    def height(self, P, N):
+        return sum(self._profile(P, N, k) * f[2] for k, f in enumerate(self.folds)) if self.folds else np.zeros(len(P))
+
+    def press(self, net, where=None):
+        """Moves the vertices of the net. where: function of the places, 0 to 1, for hems and borders that should stay."""
+        from .mesh import normals, orient
+        P = net.points(); F, _ = orient(P, np.array(net.f), np.array(net.t, float)); N = normals(P, F); h = self.height(P, N) * (1 if where is None else where(P)); new = P + N * h[:, None]; i = 0
+        for k, p in enumerate(net.p):
+            net.p[k] = new[i:i + len(p)]; i += len(p)
+        return net
+
+    def tone(self, P, N):
+        return np.clip(sum(self._profile(P, N, k) for k in range(len(self.folds))), -1, 1) if self.folds else np.zeros(len(P))
 
 
 def split_legs(net, last, drop=.02, depth_points=1):

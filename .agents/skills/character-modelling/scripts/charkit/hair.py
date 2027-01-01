@@ -1,6 +1,7 @@
 """Hair from locks that lie on a guide surface: the skull, pushed out, and below it a hanging curtain."""
 import numpy as np
-from .mesh import Net, curve, step, unit
+from .atlas import blend
+from .mesh import Net, bump, curve, step, unit
 
 
 class Guide:
@@ -54,6 +55,67 @@ def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False):
                   np.stack([np.repeat(t[:, None], 6, 1), np.tile([x for x, _ in X], (rows, 1)), np.full((rows, 6), mark)], -1))
     net.skin(ids); net.cap(ids[0], attr=(0, 0, mark)); net.cap(ids[-1], point=C[-1] + T[-1] * (.001 if blunt else w[-1] * .9), attr=(1, 0, mark))
     return net, C
+
+
+def block(guide, strands, width, thick, rows=12, split=.55, hollow=.35, mark=0.):
+    """Several strands in one piece: joined from the root to `split`, free from there to their tips. First think of every strand as a bent,
+    tapering tube that follows the flow from the crown; this joins neighbours, so that no lines and holes show where they would overlap.
+    strands: list of (path, share of the width) from one side to the other, paths as for `lock`. width, thick: tables over 0..1.
+    The painter's second number counts on across the block: strand i lies between 2i - 1 and 2i + 1. Returns the net and the centre lines."""
+    k = len(strands); t = np.linspace(0, 1, rows); cut = int(np.clip(round(split * (rows - 1)), 1, rows - 2)); fine = np.linspace(0, 1, 120); Q = []
+    for path, wide in strands:
+        way = curve([(i / (len(path) - 1), a, float(guide.run(z)), b) for i, (a, z, b) in enumerate(path)]); spot = lambda u: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2]))(way(u))
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spot(fine)[0], axis=0), axis=1))]; C, N = spot(np.interp(t, d / d[-1], fine)); T = unit(np.gradient(C, axis=0)); S = unit(np.cross(N, T)); Q.append((C, S, unit(np.cross(T, S)), T, curve(width)(t) * wide, curve(thick)(t)))
+    if k > 1 and (Q[1][0][0] - Q[0][0][0]) @ Q[0][1][0] < 0 and (Q[1][0][cut] - Q[0][0][cut]) @ Q[0][1][cut] < 0:
+        return block(guide, strands[::-1], width, thick, rows, split, hollow, mark)
+    def at(i, r, x, y):
+        C, S, N, _, w, h = Q[i]; return C[r] + S[r] * w[r] * x + N[r] * (h[r] * y - hollow * w[r] * x * x)
+    def seam(i, r, y):                                                          # between strand i and i + 1, a little lower than the backs of both
+        return (at(i, r, 1, y) + at(i + 1, r, -1, y)) / 2
+    net = Net(); rowsets = []; A = lambda r, xs: np.stack([np.full(len(xs), t[r]), np.array(xs, float), np.full(len(xs), mark)], -1)
+    for r in range(cut + 1):
+        p, x = [at(0, r, -1, -.25)], [-1.]
+        for i in range(k):
+            p += [at(i, r, -.52, .75), at(i, r, .52, .75)]; x += [2 * i - .52, 2 * i + .52]
+            p.append(seam(i, r, .10) if i < k - 1 else at(i, r, 1, -.25)); x.append(2 * i + 1.)
+        for i in range(k - 1, -1, -1):
+            p += [at(i, r, .5, -.75), at(i, r, -.5, -.75)]; x += [2 * i + .5, 2 * i - .5]
+            if i:
+                p.append(seam(i - 1, r, -.55)); x.append(2 * i - 1.)
+        rowsets.append(net.add(p, A(r, x)))
+    net.skin(np.array(rowsets)); net.cap(rowsets[0], attr=(0, k - 1., mark)); last = rowsets[-1]
+    for i in range(k):
+        low = 3 * k + 1 + 3 * (k - 1 - i)                                       # where the under side of this strand begins in the ring
+        loop = [last[3 * i], last[3 * i + 1], last[3 * i + 2], last[3 * i + 3]]; X = [(-1, -.05 if i else -.25), (-.52, .75), (.52, .75), (1, -.05 if i < k - 1 else -.25)]
+        if i < k - 1:
+            loop.append(last[low - 1]); X.append((1, -.45))
+        loop += [last[low], last[low + 1]]; X += [(.5, -.75), (-.5, -.75)]
+        if i:
+            loop.append(last[low + 2]); X.append((-1, -.45))
+        ids = [np.array(loop)] + [net.add([at(i, r, x, y) for x, y in X], A(r, [2 * i + x for x, _ in X])) for r in range(cut + 1, rows)]
+        net.skin(np.array(ids), uv0=(0, 1.)); C, _, _, T, w, _ = Q[i]; net.cap(ids[-1], point=C[-1] + T[-1] * w[-1] * .9, attr=(1, 2. * i, mark))
+    return net, [q[0] for q in Q]
+
+
+def strands_of(u):
+    """The painter's second number -> (number of the strand, place across it from -1 to 1)."""
+    i = np.floor((np.asarray(u) + 1) / 2); return i, u - 2 * i
+
+
+def colour(base, tip, dark, shine, band=None, guide=None, tips=(.55, 1.), strength=1.):
+    """Painter for hair: soft streaks along every strand, darker in the valleys and at the root, another tone at the tips, and light on the
+    backs of the strands instead of one ring around the head. band: (height, half height) of that light, in metres."""
+    def paint(P, A, N):
+        t, (i, x), m = A[:, 0], strands_of(A[:, 1]), A[:, 2] * 40; m = m + i * 2.7; n = len(P)
+        fine = .5 + .30 * np.sin(x * 7.3 + m * 3 + t * 1.5) + .20 * np.sin(x * 15.1 - m * 5 - t * 2.3); o = np.tile(np.asarray(base, float), (n, 1))
+        o = blend(o, tip, step(tips[0], tips[1], t + .10 * (fine - .5)) * .9)
+        o = blend(o, np.asarray(dark), strength * (.50 * step(.50, 1.0, np.abs(x)) + .30 * step(.22, 0, t) + .26 * step(.45, .05, fine) * step(1., .6, np.abs(x))))
+        o = blend(o, np.asarray(o) * .4 + np.asarray(shine) * .6, strength * .30 * step(.62, .95, fine) * step(.95, .55, np.abs(x)))
+        if band is not None:
+            z, half = band; d = (P[:, 2] - z - half * .8 * np.sin(m * 1.7 + 1)) / (half * (.35 + .65 * np.sin(m * 2.3) ** 2) * (1.05 - np.minimum(1, np.abs(x)) ** 2) * (.55 + .7 * fine) + 1e-6)
+            o = blend(o, shine, .55 * strength * step(1.25, .45, np.abs(d)) * step(.35, .55, fine))
+        return o
+    return paint
 
 
 def rim(net, n=6):

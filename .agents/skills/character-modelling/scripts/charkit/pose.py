@@ -49,16 +49,22 @@ def rotations(pose, direction):
     return out
 
 
+def facing(arm):
+    """How the object is turned, and a function for the resting direction of a bone in the world."""
+    turn = arm.matrix_world.to_quaternion()                                   # other programs leave the skeleton lying on its back and turn the object
+    def direction(b):                                                         # importers guess the ends of bones, so go by the next joint
+        b = arm.data.bones[b]; c = [x for x in b.children if not x.name.startswith(('leftThumb', 'rightThumb'))]
+        return turn @ ((sum((x.head_local for x in c), Vector()) / len(c) if c else b.tail_local) - b.head_local)
+    return turn, direction
+
+
 def apply(arm, pose, follow=None):
     """Each rotation is given for the resting pose of the bone and carried along by its parents.
 
     follow: {bone: [leader, share, 'forward' | 'back' | 'both']} for bones that a game moves by rule or physics, such as the front of a skirt
     that is pushed up by the thigh. Without it such bones would stay still here and the picture would be worse than the game. Several rules
     for one bone: [[leader, share, way], ...], the first that fits counts."""
-    turn = arm.matrix_world.to_quaternion()                                   # other programs leave the skeleton lying on its back and turn the object
-    def direction(b):                                                         # importers guess the ends of bones, so go by the next joint
-        b = arm.data.bones[b]; c = [x for x in b.children if not x.name.startswith(('leftThumb', 'rightThumb'))]
-        return turn @ ((sum((x.head_local for x in c), Vector()) / len(c) if c else b.tail_local) - b.head_local)
+    turn, direction = facing(arm)
     q = rotations(pose, direction)
     posed = set(q)
     for b, rules in (follow or {}).items():

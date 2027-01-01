@@ -11,13 +11,16 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `window(ids, r0, r1, c0, c1)` | the rim of a rectangular hole and the cells to skip. It has 2 × (rows + columns) vertices |
 | `spread(n, F, known, values)` | values for all vertices, evenly between the known ones |
 | `curve(table)`, `resample(points, n)`, `step(a, b, x)`, `bump(x, width)` | smooth function from measured points; equal steps along a path; soft edge; soft spot |
-| `Part(name, net, material, group, weights, paint, keys, levels=1, sharp=(), density=1, proxy=None)` | a finished piece. Parts of one `group` become one mesh. `weights`: bone name, `{bone: array}`, or a function of the positions. `.mirrored(name)` makes the other side, bones and expressions included |
+| `Part(name, net, material, group, weights, paint, keys, levels=1, sharp=(), density=1, proxy=None, ambient=1)` | a finished piece. Parts of one `group` become one mesh. `weights`: bone name, `{bone: array}`, or a function of the positions. `.mirrored(name)` makes the other side, bones and expressions included |
 
 | `body` | |
 |---|---|
 | `ring(cx, cy, z, half, front, back, n, power=2)` | level ring; vertex 0 is in front, counting to the character's left |
 | `around(centres, radii, n, up, depth=None)` | rings across a path |
 | `extend(net, loop, centres, radii, axis0, even=3, depth, marks)` | goes on from a loop. Returns the rows, the loop first |
+| `lathe(profile, n, at, axis)` | round hard things from a profile of (radius, height) |
+| `repeat(path, count, size)` | places, directions and sizes for copies along a path |
+| `Folds([(points, half width, height), ...])` | `.press(net, where)` into the form, `.tone(P, N)` for the painter |
 | `split_legs(net, last, drop, depth_points)` | two leg openings from the lowest ring |
 | `hand(net, wrist, forward, down, size, curl, fan, palm, lengths)` | **left** hand; its first ring has 18 vertices. Returns joints and rows. Then `hand_weights(V, A, joints, (elbow, wrist))` |
 
@@ -26,6 +29,8 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `Head(**numbers)`, `scaled(size, eye_z, face, **change)`, `FACES` | see [shape.md](shape.md#head) |
 | `.build()`, then `.expressions()` | the net, and `{name: movement of every vertex}` |
 | `.eyeballs()`, `.lash(moves)`, `.brow()`, `.teeth()`, `.tongue()`, `.ear()` | left eye, brow and ear; mirror the parts. `lash`, `brow` and `teeth` return their net and their movements |
+| `.flicks(moves, where, length)`, `.crease(moves, grow, span)`, `.lower_lash(moves)` | further lines at the eye, with their movements |
+| `.masks(P, A)` | for the painter: edge of the lid, wall behind it, lip, inside of the mouth |
 | `.at(x, z, lift)` | a point on the face seen from the front, for freckles, glasses, a scar |
 | `Head.BROWS`, `Head.TEETH`, `MOUTHS` | numbers of the expressions. Set them on your head object to change them |
 
@@ -33,6 +38,8 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 |---|---|
 | `Guide(head, puff, hang, flare, back, front, part)` | the surface hair lies on; `back` and `front` lead long hair over shoulders and breast |
 | `lock(guide, path, width, thick, rows, hollow, mark, blunt)` | one lock and its centre line. With `blunt=True` pass `sharp=rim(net)` to the part |
+| `block(guide, strands, width, thick, rows, split, hollow, mark)` | several strands in one piece, joined down to `split`. `strands`: list of (path, share of the width) |
+| `colour(base, tip, dark, shine, band, tips, strength)` | painter for locks and blocks |
 | `cap(guide, edge)` | undercoat |
 
 | `rig` | |

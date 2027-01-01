@@ -74,9 +74,11 @@ test('a shaded drawing needs --painted', need, () => room((d) => {
 test('check names what is wrong, draw writes every picture', need, () => room((d) => {
   hut(d); const good = HUT(read(d)), map = join(d, 'map/map.json'); put(d, good);
   let r = py(regions, 'check', map); assert.equal(r.code, 0, r.text); assert.match(r.text, /ask roof/); assert.match(r.text, /5 entries for 4 of 4 pieces/);
-  r = py(regions, 'draw', map); assert.equal(r.code, 0, r.text); for (const f of ['materials.png', 'skills.png', 'callouts.png', 'details.png', 'map.md']) assert.ok(existsSync(join(d, 'map', f)), f);
+  r = py(regions, 'draw', map); assert.equal(r.code, 0, r.text); for (const f of ['materials.png', 'skills.png', 'callouts.png', 'details.png', 'page_01.png', 'map.md']) assert.ok(existsSync(join(d, 'map', f)), f);
   const wrong = (change, say) => { const m = structuredClone(good); change(m.entries); put(d, m); const q = py(regions, 'check', map); assert.equal(q.code, 1, String(say)); assert.match(q.text, say); };
-  wrong((e) => e.pop(), /p\d+.*no entry|belongs to no|nobody/i);
+  wrong((e) => e.pop(), /p\d+ .*has no entry/);
+  wrong((e) => e.push({ ...e[3], name: 'plate' }), /hinge: nothing of it is left to see, .* covers it/);
+  const base = good.entries.at(-1).pieces; put(d, { ...good, entries: good.entries.slice(0, -1), ignore: base }); assert.equal(py(regions, 'check', map).code, 0);
   wrong((e) => { e[0].pieces = e[1].pieces; }, /is in "roof" and in "wall"|no entry/);
   wrong((e) => { e[0].material = 'cheese'; }, /no material "cheese"/);
   wrong((e) => { e[0].form = 'model-reference/references/none.md'; }, /has no references\/none\.md/);
@@ -107,4 +109,9 @@ test('the map becomes texture: on the drawing, and in a model whose shape stays 
   for (const i of [0, 1, 2, 3, 4]) assert.deepEqual(b.part(b.g.accessors[i].bufferView), a.part(a.g.accessors[i].bufferView));
   for (const t of b.g.materials) { assert.ok(t.normalTexture); assert.ok(t.pbrMetallicRoughness.metallicRoughnessTexture); assert.notEqual(t.normalTexture.index, t.pbrMetallicRoughness.baseColorTexture.index); }
   m.entries[0].model = ['*/chimney']; put(d, m); r = py(texture, 'bake', map, '--glb', glb, '--out', out, '--size', '128', '--jobs', '1'); assert.equal(r.code, 1); assert.match(r.text, /no entry names these parts.*roof/); assert.match(r.text, /no part called \*\/chimney/);
+}));
+
+test('height lines, a frame and lettering are no parts', need, () => room((d) => {
+  hut(d); const plain = read(d).length; writeFileSync(join(d, 'mark.py'), "import sys\nfrom PIL import Image, ImageDraw\nim = Image.open(sys.argv[1]); d = ImageDraw.Draw(im)\nfor y in (100, 200, 300): d.line((8, y, 620, y), fill=(160, 165, 180), width=2)\nd.rectangle((3, 3, 896, 416), outline=(90, 90, 90), width=2)\nfor x in range(4): d.rectangle((430 + 12 * x, 20, 436 + 12 * x, 32), fill=(20, 20, 20))\nim.save(sys.argv[1])");
+  assert.equal(py(join(d, 'mark.py'), join(d, 'sheet.png')).code, 0); assert.equal(read(d).length, plain);
 }));

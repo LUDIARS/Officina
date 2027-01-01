@@ -36,6 +36,16 @@ def views(im, names, boxes=None):
     if np.linalg.norm(left - np.median(left, 0), axis=-1).max() > 2.5:
         mask &= ~(even[:, None] & (np.minimum(np.linalg.norm(L - left[:, None], axis=-1), np.linalg.norm(L - right[:, None], axis=-1)) < 3.5)); calm = median_filter(left, (25, 1)); rule = np.flatnonzero(even & (np.linalg.norm(left - calm, axis=-1) > 2))
         for y in rule: a = [k for k in range(y, max(-1, y - 9), -1) if k not in rule]; b = [k for k in range(y, min(len(L), y + 9)) if k not in rule]; mask[y] = mask[a[0]] & mask[b[0]] if a and b else mask[y]; im[y] = im[a[0]] if a else im[y]      # a line that runs over the figure is taken out of it
+    long = max(25, im.shape[1] // 40); flat = binary_opening(mask, np.ones((1, long))) & ~binary_opening(mask, np.ones((8, 1))); tall = binary_opening(mask, np.ones((long, 1))) & ~binary_opening(mask, np.ones((1, 8)))
+    for thin, axis in ((flat, 0), (tall, 1)):                                  # rules, frames and height lines, also those that end half way; where one crosses the figure it is taken out of it
+        part, n = label(binary_dilation(thin, np.ones((3, 3))) & mask)
+        for k, sl in enumerate(find_objects(part), 1):
+            on = part[sl] == k; y, x = np.nonzero(on); y, x = y + sl[0].start, x + sl[1].start; bare = [~mask[np.clip(y + d * (axis == 0), 0, mask.shape[0] - 1), np.clip(x + d * (axis == 1), 0, mask.shape[1] - 1)] for d in (-9, 9)]
+            thick = on.sum(axis); thick = thick[thick > 0]
+            if (bare[0] & bare[1]).mean() < .6 or np.ptp(np.quantile(thick, [.15, .85])) > 1: continue      # the edge or the tip of something thick, not a line by itself
+            c = np.median(L[sl][on], 0); mask[sl] &= ~on; a, b = sl[axis].start, sl[axis].stop
+            if b - a > 9 or a < 3: continue
+            row = (slice(a, b), slice(None)) if axis == 0 else (slice(None), slice(a, b)); same = (np.linalg.norm(L[row] - c, axis=-1) < 12) & mask[row]; before = im[(slice(a - 2, a - 1), slice(None)) if axis == 0 else (slice(None), slice(a - 2, a - 1))]; im[row] = np.where(same[..., None], before, im[row])
     if boxes:
         found = {n: boxes[n] for n in names if n in boxes}
     else:
@@ -87,6 +97,9 @@ def read(o):
     paper = Image.open(o.sheet).convert('RGB'); im = np.array(paper).astype(float); names = o.views.split(','); boxes = json.load(open(o.boxes)) if o.boxes else None; at, mask = views(im, names, boxes); tall = max(b[3] - b[1] for b in at.values()); wide = max(b[2] - b[0] for b in at.values()); names = [n for n in names if n in at]; details = [n for n in names if n.startswith('detail')]; tall = max(b[3] - b[1] for n, b in at.items() if n not in details); wide = max(b[2] - b[0] for n, b in at.items() if n not in details); scale = o.height / tall if o.height else o.width / wide
     drawn = np.zeros_like(mask)
     for x0, y0, x1, y1 in at.values(): drawn[y0:y1, x0:x1] = mask[y0:y1, x0:x1]
+    if not o.all:                                                              # lettering and arrows beside the figure
+        part, n = label(binary_dilation(drawn, np.ones((3, 3)))); size = np.bincount(part[drawn], minlength=n + 1); small = [k for k in range(1, n + 1) if size[k] < .004 * size[1:].max()]
+        if small: drawn &= ~np.isin(part, small); print(f'{len(small)} small loose marks were taken for lettering and left out; --all keeps them.')
     if o.flat:
         im = np.asarray(Image.open(o.flat).convert('RGB')).astype(float)
         if im.shape[:2] != (paper.height, paper.width): sys.exit(f'{o.flat} is not as large as the sheet')
@@ -167,7 +180,7 @@ def load(path):
 
 def laid(job, m, r):
     """The numbered drawing with every pixel given to an entry (1, 2, ...; 0 is nobody's). Areas drawn by hand lie on top of the pieces found by colour."""
-    N = np.load(os.path.join(job, 'regions.npz'))['pieces']; give = np.zeros(len(r['pieces']) + 1, int)
+    N = np.load(os.path.join(job, 'regions.npz'))['pieces']; give = np.zeros(len(r['pieces']) + 1, int); skip = [int(p[1:]) for p in m.get('ignore', []) if re.fullmatch(r'p\d+', p)]
     for i, e in enumerate(m['entries'], 1):
         for p in e.get('pieces', []):
             if re.fullmatch(r'p\d+', p) and int(p[1:]) < len(give): give[int(p[1:])] = i
@@ -181,7 +194,7 @@ def laid(job, m, r):
             elif 'circle' in a: x, y, k = a['circle']; d.ellipse((x - k, y - k, x + k, y + k), fill=1)
             on = np.array(on) > 0
             if 'within' in a: on &= np.isin(N, [int(p[1:]) for p in a['within']])
-            out[on] = i
+            out[on & ~np.isin(N, skip)] = i
     return np.where(N > 0, out, 0)
 
 
@@ -200,7 +213,7 @@ def place(target):
 
 def check(path, quiet=False):
     """Errors, what a person should be asked, and what was noticed."""
-    job, m, r = load(path); have = {p['piece']: p for p in r['pieces']}; said, errors, ask, notes = {}, [], [], []; names = {}
+    job, m, r = load(path); have = {p['piece']: p for p in r['pieces']}; said, errors, ask, notes = {}, [], [], []; names, half = {}, []; said.update({p: 'ignore' for p in m.get('ignore', [])}); errors += [f'ignore: the drawing has no piece {p}' for p in said if p not in have]
     for e in m.get('entries', []):
         n = e.get('name', '?'); lost = [k for k in ('name', 'material', 'why', 'sure', 'form') if k not in e] + ([] if e.get('pieces') or e.get('areas') or e.get('model') and e.get('unseen') else ['pieces or areas'])
         if lost: errors.append(f'{n}: {", ".join(lost)} missing'); continue
@@ -221,12 +234,19 @@ def check(path, quiet=False):
         for a in e.get('areas', []):
             if not any(k in a for k in ('polygon', 'line', 'box', 'circle')): errors.append(f'{n}: an area needs a polygon, line, box or circle, in pixels of sheet.png')
         seen = {v for p in e.get('pieces', []) if p in have for v in have[p]['views']} | {v for a in e.get('areas', []) for v, (x0, y0, x1, y1) in r['views'].items() for x, y in [(a.get('polygon') or a.get('line') or [a['box'][:2] if 'box' in a else a.get('circle', [-1, -1])[:2]])[0]] if x0 <= x < x1 and y0 <= y < y1}; away = [v for v in r['views'] if v not in seen and not v.startswith('detail')]
-        if away and 'unseen' not in e: notes.append(f'{n}: not drawn in {", ".join(away)}. Hidden, or is a piece missing from the entry? Say so under "unseen"')
+        if away and 'unseen' not in e: half.append(f'{n} ({", ".join(away)})')
         if away and 'unseen' not in e: ask.append(f'{n}: nothing is drawn of it in {", ".join(away)}') if e['sure'] < .75 else None
         L = lab([[int(have[p]['colour'][i:i + 2], 16) for i in (1, 3, 5)] for p in e.get('pieces', []) if p in have] or [[0, 0, 0]])
         if len(L) > 1 and np.ptp(L[:, 1:], axis=0).max() > 45 and 'colours' not in e: notes.append(f'{n}: its pieces differ much in colour')
     open_ = [p for p in r['pieces'] if p['piece'] not in said]
     for p in open_: errors.append(f'{p["piece"]} ({p["colour"]}, {p["share"] * 100:.1f} % of the drawing, {"/".join(p["views"])}) has no entry')
+    if half: notes.append(f'{len(half)} entries are not drawn in every view and have no "unseen". Hidden, or is a piece missing from the entry? ' + ', '.join(half))
+    if not errors:                                                             # areas lie on top of pieces, later ones on earlier ones
+        N = laid(job, m, r); raw = np.load(os.path.join(job, 'regions.npz'))['pieces']
+        for i, e in enumerate(m['entries'], 1):
+            own = np.isin(raw, [int(p[1:]) for p in e.get('pieces', [])]); kept = int((N == i).sum()); over = np.bincount(N[own & (N != i)], minlength=len(m['entries']) + 1)[1:] if own.any() else []; by = ', '.join(m['entries'][k]['name'] for k in np.argsort(-np.asarray(over))[:2] if over[k]) if len(over) else 'an area further down'
+            if (e.get('pieces') or e.get('areas')) and kept < 4: errors.append(f'{e["name"]}: nothing of it is left to see, {by} covers it. What lies on top comes later in the list')
+            elif own.any() and (N == i)[own].sum() < .4 * own.sum(): notes.append(f'{e["name"]}: more than half of it is covered by {by}. Meant?')
     by = {}
     for p, n in said.items():
         if n in names: by.setdefault(have[p]['colour'], {}).setdefault(names[n]['material'], []).append(n)
@@ -318,6 +338,43 @@ def callouts(job, m, r, N, words):
     if lost: print('note: nothing to be seen of ' + ', '.join(lost))
 
 
+def phone(job, m, r, N, words):
+    """The same for a narrow screen: page_01.png, page_02.png ... with one place of the drawing each, enlarged, and at most eight parts beside it in letters that stay readable when 1240 pixels become 390."""
+    for f in os.listdir(job):
+        if re.fullmatch(r'page_\d+\.png', f): os.remove(os.path.join(job, f))
+    pic = washed(job, N, np.array([rgb_of(MATERIALS[e['material']][3]) for e in m['entries']])); H, W = N.shape; big, small = font(31), font(25); wide, left = 1240, 720; every = {}
+    for i in range(1, len(m['entries']) + 1):
+        for t in spots(N, i, r['views']): every.setdefault(i, []).append(t)
+    load_of, home, pages = {v: 0 for v in r['views']}, {}, []
+    for i in sorted(every, key=lambda i: -max(t[3] for t in every[i])):
+        most = max(t[3] for t in every[i]); t = min((t for t in every[i] if t[3] >= .7 * most), key=lambda t: load_of[t[0]]); home[i] = t; load_of[t[0]] += 1
+    for v, (x0, y0, x1, y1) in r['views'].items():
+        q = sorted((i for i in every if home[i][0] == v), key=lambda i: home[i][2]); tall = y1 - y0
+        while q:
+            k = 1
+            while k < min(8, len(q)) and home[q[k]][2] - home[q[0]][2] < .34 * tall: k += 1
+            if len(q) - k == 1 and k == 8: k = 7
+            pages.append((v, q[:k])); q = q[k:]
+    for n, (v, q) in enumerate(pages, 1):
+        x0, y0, x1, y1 = r['views'][v]; at = np.array([home[i][1:3] for i in q], float); lo, hi = at.min(0), at.max(0); pad = max(.05 * (y1 - y0), 16); w, h = (hi - lo) + 2 * pad; w = max(w, h * .62); h = max(h, w * .8); c = (lo + hi) / 2; a, b = np.clip(c - [w / 2, h / 2], 0, [max(0, W - w), max(0, H - h)]); crop = [int(v) for v in (a, b, min(W, a + w), min(H, b + h))]; zoom = left / (crop[2] - crop[0]); p = pic.crop(crop); p = p.resize((left, int(p.height * zoom)), Image.LANCZOS)
+        rows = []
+        for i in q:
+            name, more = words(i, m['entries'][i - 1]); lines = ['']
+            for ch in more:
+                if small.getlength(lines[-1] + ch) > wide - left - 120: lines.append('')
+                lines[-1] += ch
+            rows.append((i, name, lines[:3], 52 + 32 * len(lines[:3]) + 20))
+        top, need = 64, sum(t[3] for t in rows); tall = max(p.height, need) + top + 16; out = Image.new('RGB', (wide, tall), 'white'); oy = top + (tall - top - 16 - p.height) // 2; out.paste(p, (0, oy)); d = ImageDraw.Draw(out); d.text((16, 14), f'{dict(front="正面", side="横", back="後ろ").get(v, v) if m.get("language") == "ja" else v}   {n} / {len(pages)}', font=big, fill=(40, 40, 55)); free = (tall - top - 16 - need) / len(rows); y = top
+        ys = []
+        for t in rows: ys.append(y + free / 2); y += t[3] + free
+        for (i, name, lines, tall_), y in zip(rows, ys):
+            tint = tuple(int(c) for c in rgb_of(MATERIALS[m['entries'][i - 1]['material']][3])); px, py = (home[i][1] - crop[0]) * zoom, oy + (home[i][2] - crop[1]) * zoom; path = [(px, py), (left + 14, y + 30), (left + 44, y + 30)]; d.line(path, fill='white', width=8); d.line(path, fill=(40, 40, 55), width=3); d.ellipse((px - 9, py - 9, px + 9, py + 9), fill=tint, outline='white', width=3)
+            d.rounded_rectangle((left + 44, y, wide - 10, y + tall_ - 14), 8, fill=(248, 249, 252), outline=(150, 155, 170), width=2); d.rectangle((left + 50, y + 6, left + 62, y + tall_ - 20), fill=tint); d.text((left + 76, y + 8), f'{name}', font=big, fill=(20, 20, 30))
+            for k, t in enumerate(lines): d.text((left + 76, y + 50 + 32 * k), t, font=small, fill=(85, 85, 105))
+        out.save(os.path.join(job, f'page_{n:02d}.png'))
+    print(f'{len(pages)} pages for a phone: {os.path.join(job, "page_01.png")} and on')
+
+
 def rgb_of(h):
     return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
@@ -333,7 +390,7 @@ def draw(path):
     use = {k: rgb_of(SKILLS[i % len(SKILLS)]) for i, k in enumerate(skills)}
     overlay(job, m, r, N, lambda e: rgb_of(MATERIALS[e['material']][3]), [(rgb_of(MATERIALS[k][3]), made(q[0][1]), fold([f'{i} {say(e)} {e["sure"] * 100:.0f}%' + ('?' if e['sure'] < SURE else '') for i, e in q])) for k, q in by.items()], os.path.join(job, 'materials.png'), '材質と確信の度合い' if ja else 'Materials, and how sure')
     overlay(job, m, r, N, lambda e: use[e['form']], [(use[k], short(k), fold([f'{i} {say(e)}' for i, e in q])) for k, q in skills.items()], os.path.join(job, 'skills.png'), '形を作るスキルと手順' if ja else 'Skill and step for the form')
-    callouts(job, m, r, N, lambda i, e: (f'{i} {say(e)}', f'{made(e)} / {short(e["form"])}'))
+    words = lambda i, e: (f'{i} {say(e)}', f'{made(e)} / {short(e["form"])}'); callouts(job, m, r, N, words); phone(job, m, r, N, words)
     head = ('番号', '部品', '場所', '材質', '確信', '根拠', '形の手順', '質感の計算', '人に聞くこと') if ja else ('no.', 'part', 'pieces', 'material', 'sure', 'why', 'form', 'surface', 'to ask'); cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
     with open(os.path.join(job, 'map.md'), 'w', encoding='utf-8') as f:
         f.write('| ' + ' | '.join(head) + ' |\n|' + '---|' * len(head) + '\n')
@@ -343,7 +400,7 @@ def draw(path):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); b = a.add_subparsers(dest='do', required=True); q = b.add_parser('read'); q.add_argument('sheet'); g = q.add_mutually_exclusive_group(required=True); g.add_argument('--height', type=float); g.add_argument('--width', type=float); q.add_argument('--out', required=True); q.add_argument('--boxes'); q.add_argument('--views', default='front,side,back'); q.add_argument('--soft', type=float, default=4., help='how much a colour may drift from pixel to pixel within one area; higher for painted sheets')
-    q.add_argument('--painted', type=int, nargs='?', const=16, metavar='COLOURS', help='for shaded and painted sheets: reduce to this many flat colours first; the pictures are still drawn over the original'); q.add_argument('--flat', metavar='PICTURE', help='the same sheet in flat colours, made elsewhere; only the split is taken from it')
+    q.add_argument('--all', action='store_true', help='keep small loose marks beside the figure'); q.add_argument('--painted', type=int, nargs='?', const=16, metavar='COLOURS', help='for shaded and painted sheets: reduce to this many flat colours first; the pictures are still drawn over the original'); q.add_argument('--flat', metavar='PICTURE', help='the same sheet in flat colours, made elsewhere; only the split is taken from it')
     for k in ('check', 'draw'): b.add_parser(k).add_argument('map')
     o = a.parse_args()
     if o.do == 'read': return read(o)

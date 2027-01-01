@@ -226,7 +226,9 @@ def orient(V, F, T, facing_in=False):
 class Part:
     """A finished surface with everything that travels with it."""
 
-    def __init__(self, name, net, material, group='Body', weights=None, paint=None, keys=None, levels=1, sharp=(), density=1., proxy=None, facing_in=False):
+    def __init__(self, name, net, material, group='Body', weights=None, paint=None, keys=None, levels=1, sharp=(), density=1., proxy=None, facing_in=False, ambient=1.):
+        """ambient: how much of the baked soft shade the texture takes, 0 for none."""
+        self.ambient = ambient
         self.name, self.material, self.group, self.paint, self.density = name, material, group, paint, density
         self.V = net.points(); self.A = np.concatenate(net.a); self.F = np.array(net.f); self.T = np.array(net.t, float)
         n = len(self.V)
@@ -262,6 +264,14 @@ class Part:
         o.bones = [other_side(b) for b in self.bones]; o.W = self.W.copy()
         o.K = {other_side(k): d * m for k, d in self.K.items()}
         return o
+
+
+def sided(paint):
+    """For the painter of a part that has a mirrored twin: it always sees the left one, so places can be written down once."""
+    def both(P, A, N):
+        m = np.where(P[:, :1] < 0, -1., 1.) * [1, 0, 0] + [0, 1, 1]
+        return paint(P * m, A, N * m)
+    return both
 
 
 def other_side(name):

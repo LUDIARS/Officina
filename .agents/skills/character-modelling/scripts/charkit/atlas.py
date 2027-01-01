@@ -3,6 +3,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from .mesh import unit
 
 GAP = 6                                         # texels between charts, so neighbours don't bleed in at a distance
 
@@ -54,8 +55,22 @@ def pack(parts, size):
     return lo
 
 
-def paint(parts, size, shade=None):
-    """Calls part.paint(P, A, N) -> rgb (0..1, as on screen) for all texels of the part. Returns an image (size, size, 3)."""
+AMBIENT = dict(skin=(.90, .66, .62), face=(.90, .66, .62), hair=(.50, .42, .62), cloth=(.48, .46, .66), default=(.55, .52, .66))   # what a covered place turns into, as a factor: a colour, never grey
+STILL = ('eye', 'line', 'mouth', 'glow')        # materials by the start of their name that get none: they move over the skin, or make their own light
+
+
+def ambient(part, rgb, covered, N):
+    """Soft light from all sides: places that are covered get darker and richer in colour, and the under sides a little. No direction, no cast
+    shadow, so it stays true however the character moves."""
+    if part.ambient <= 0 or part.material.lower().startswith(STILL):
+        return rgb
+    key = next((k for k in AMBIENT if part.material.lower().startswith(k)), 'default'); t = part.ambient * np.clip(.85 * covered + .10 * np.clip(-N[:, 2], 0, 1), 0, 1)
+    return rgb * (1 - t[:, None] * (1 - np.array(AMBIENT[key])))
+
+
+def paint(parts, size, shade=None, covered=None):
+    """Calls part.paint(P, A, N) -> rgb (0..1, as on screen) for all texels of the part. covered: picture (size, size) from the ambient
+    occlusion bake, 0 open to 1 closed in. Returns an image (size, size, 3)."""
     img = np.zeros((size, size, 3)); got = np.zeros((size, size), bool)
     for p in parts:
         if p.paint is None:
@@ -76,6 +91,8 @@ def paint(parts, size, shade=None):
         mix = lambda X: (X[F[tr]] * ba[..., None]).sum(1)
         rgb = np.asarray(p.paint(mix(p.V), mix(p.A), mix(p.N)), float)
         rgb = np.broadcast_to(rgb, (len(px), 3))
+        if covered is not None:
+            rgb = ambient(p, rgb, covered[px[:, 0], px[:, 1]], unit(mix(p.N)))
         if shade is not None:
             rgb = shade(p, rgb, mix)
         img[px[:, 0], px[:, 1]] = rgb; got[px[:, 0], px[:, 1]] = True
