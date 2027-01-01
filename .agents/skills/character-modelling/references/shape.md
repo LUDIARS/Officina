@@ -38,6 +38,8 @@ The kit smooths each net once (`levels=1`), which makes four faces out of one. S
 
 **Bare arms** have no cuff to hide the wrist. Give the arm as many columns as the hand has, 18, by cutting a hole of 5 × 4 cells for it, and sew the two rings together (`body` in `example/stargazer.py`). The rim of a hole is a rectangle; move its vertices onto an oval when the armhole shows, as `dress` does there.
 
+## Shoes
+
 Feet: the shaft's rings tilt at the ankle until they face forward at the toe (`boot` in the example). Put the sole's lowest row at z = 0 exactly.
 
 ## Head
@@ -59,6 +61,8 @@ Feet: the shaft's rings tilt at the ankle until they face forward at the toe (`b
 | `eye_depth`, `eye_radius` | how far the eyeball lies behind the face, and how round it is. Too near, and the iris comes through the shut lid; the build prints a note below 0.4 mm | 3 to 4.5 mm, 50 mm |
 | `iris`, `iris_shift` | its half axes | see below |
 | `mouth`, `lip`, `brow`, `ear` | place and size | |
+
+## Eyes
 
 **Eyes decide whether the face is liked.** The upper lid covers a tenth or more of the iris and the lower edge touches the lower lid. White all the way round the iris means fright. The pupil is soft and large, the lower half of the iris lighter, one or two highlights on the same side in both eyes. A mirrored eye has mirrored highlights: turn them back by the sign of x, as the examples do. The upper lash line is the thickest line of the face, 3 to 5 mm; the lower one is barely there.
 
@@ -87,6 +91,9 @@ Clothes are the body here: rings, holes for the sleeves, `extend`. What makes th
 - Edges have thickness: two rows 1 mm apart at the hem, then the inside.
 - Sleeves are 8 to 15 mm wider than the arm and wider at the end.
 - Folds belong into the shape only when they are wider than 15 mm and stay in every pose. The rest is texture.
-- Buttons, buckles and rings are own parts, sunk 1 to 2 mm into the cloth, with `ride` weights.
 
 A skirt is a torso without legs: rings down to the hem, 24 or more columns, an inside, and its own bones from the start. Folds are a wave around the ring that grows towards the hem; 10 waves of 4 % in 40 columns look like soft pleats. Sharp pleats need columns of their own at every edge (not tried).
+
+## Small parts
+
+Buttons, buckles and rings are own parts, sunk 1 to 2 mm into the cloth, with `ride` weights.

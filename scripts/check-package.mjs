@@ -63,11 +63,11 @@ async function inspect(directory) {
   }
 }
 await inspect(root);
-for (const name of ['lod-remodel', 'sonus-se', 'character-modelling']) {                      // skills that Claude Code must be able to find
+for (const name of ['lod-remodel', 'sonus-se', 'character-modelling', 'sheet-materials']) {                      // skills that Claude Code must be able to find
   try { await lstat(resolve(pointers, name, 'SKILL.md')); }
   catch { errors.push(`Claude pointer is missing: ${name}`); }
 }
-if (skills !== 8) errors.push(`Expected eight skills, found ${skills}`);
+if (skills !== 9) errors.push(`Expected nine skills, found ${skills}`);
 if (total > 50_000_000) errors.push('Harness exceeds 50 MB');
 if (errors.length) {
   process.stderr.write(errors.join('\n') + '\n');
