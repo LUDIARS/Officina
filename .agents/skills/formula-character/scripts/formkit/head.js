@@ -52,6 +52,12 @@ export class Head {
   /** Surface of the face seen from the front at (x, y), by search along the angle and the height. */
   faceZ(x, y) { const r = y >= 0 ? Math.asin(clamp(y / this.crown, 0, 1)) * 2 / Math.PI : y / -this.chinY * 1; let lo = 0, hi = 1.5; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (this.base(m, r)[0] < Math.abs(x)) lo = m; else hi = m; } return this.base(lo, r)[2] + this.features(x, y); }
 
+  /** What a maker of glasses has to know, in metres at rest: middle of the eyes (x for one side), half width of the head at the height of the eyes
+   *  (side(z)), where the ear begins, and how far the face comes forward at a place seen from the front (front(x, y); null beside it). */
+  fitting(eye) {
+    const E = this.world(this.earPlace()), H = this.H, half = y => { let w = 0; for (let i = 0; i <= 24; i++) w = Math.max(w, this.base((70 + i * 1.5) * DEG, y)[0]); return w; }, w = half(-.02);
+    return { H, eye: [eye.x * H, this.eyeY + eye.y * H], wide: w * H, ear: [E[0], E[1] + .060 * H, E[2] + .012 * H], side: z => { let m = 0; for (let i = 4; i <= 44; i++) { const q = this.base(i * 3 * DEG, .02); if (Math.abs(q[2] * H + this.z0 - z) < .05 * H) m = Math.max(m, q[0] * H - Math.abs(q[2] * H + this.z0 - z) * .02); } return m || w * H; }, front: (x, y) => { const X = Math.abs(x) / H, Y = (y - this.eyeY) / H; if (Y > .5 || Y < this.chinY * .98 || X > w * .97) return null; const z = this.faceZ(X, Y); return z > .02 ? z * H + this.z0 : null; } };
+  }
   /** Head, neck and the skin down to `low` (share of the way down the trunk). */
   piece(low = .22) {
     const B = this.B, P = new Piece('head', 'skin', { bone: 'head', face: 1, line: 1 }), th = [...COLS.map(d => d * DEG), ...COLS.slice(1, -1).reverse().map(d => (360 - d) * DEG)], n = th.length;

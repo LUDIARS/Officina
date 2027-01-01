@@ -116,6 +116,9 @@
   },
   "sole": {
    "color": "#231f38"
+  },
+  "base": {
+   "color": "#7a63ab"
   }
  },
  "parts": [

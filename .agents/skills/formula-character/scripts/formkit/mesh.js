@@ -46,6 +46,12 @@ export class Piece {
     for (let i = 0; i < 4; i++) { this.B.push(s[i] ? s[i][0] : (s[0] ? s[0][0] : 'hips')); this.W.push(s[i] ? s[i][1] / sum : 0); }
   }
 
+  /** Leaves out the triangles whose three corners are all hidden(i), and corners nobody needs any more. */
+  drop(hidden) {
+    const I = this.I, h = Array.from({ length: this.count }, (_, i) => hidden(i)), keep = [], to = new Map(), at = i => { if (!to.has(i)) to.set(i, to.size); return to.get(i); }; for (let k = 0; k < I.length; k += 3) if (!(h[I[k]] && h[I[k + 1]] && h[I[k + 2]])) keep.push(at(I[k]), at(I[k + 1]), at(I[k + 2]));
+    const old = [...to.keys()], take = (A, n) => old.flatMap(i => A.slice(i * n, i * n + n)); this.P = take(this.P, 3); this.UV = take(this.UV, 2); this.A = take(this.A, 4); this.B = take(this.B, 4); this.W = take(this.W, 4); this.I = keep; this.weld = this.weld.filter(q => q.every(i => to.has(i))).map(q => q.map(at)); return this;
+  }
+
   /** Normals from the triangles; seams of closed grids are joined. bend(p, n) may change a normal (hair uses it). */
   finish(index, bend, twist) {
     const n = this.count, pos = new Float32Array(this.P), nor = new Float32Array(n * 3), I = this.I, q = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
@@ -59,6 +65,14 @@ export class Piece {
     const joints = new Uint8Array(n * 4); for (let k = 0; k < n * 4; k++) joints[k] = index[this.B[k]] ?? 0;
     return { name: this.name, slot: this.slot, opt: this.opt, pos, nor, uv: new Float32Array(this.UV), aux: new Float32Array(this.A), joints, weights: new Float32Array(this.W), idx: n > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
   }
+}
+
+/** A piece that another program has made, on one bone. mesh: pos, nor, idx in metres at rest, may have col (4 numbers a corner). look: how it is to be
+ *  painted, handed on as it is. */
+export class Made {
+  constructor(name, slot, bone, mesh, look, opt = {}) { Object.assign(this, { name, slot, bone, mesh, look, opt: { line: 1, thin: 1, ...opt, bone } }); }
+  get count() { return this.mesh.pos.length / 3; }
+  finish(index) { const n = this.count, M = this.mesh, fill = (k, v) => { const a = new Float32Array(n * k); for (let i = 0; i < n; i++) a.set(v, i * k); return a; }, joints = new Uint8Array(n * 4).fill(index[this.bone] ?? 0); return { name: this.name, slot: this.slot, opt: this.opt, look: this.look, pos: Float32Array.from(M.pos), nor: Float32Array.from(M.nor), ...(M.col ? { col: Float32Array.from(M.col) } : {}), uv: new Float32Array(n * 2), aux: fill(4, [.5, .5, 1, 0]), joints, weights: fill(4, [1, 0, 0, 0]), idx: n > 65535 ? Uint32Array.from(M.idx) : Uint16Array.from(M.idx) }; }
 }
 
 /** Steady frames along a path of points: tangent T, side S, out N. out(i) -> wanted outward direction, or a constant vector. */

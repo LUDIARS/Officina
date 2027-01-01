@@ -40,7 +40,7 @@ const builder = new Builder(); let m = clean(JSON.parse(text)), r = builder.buil
 m = set(m, 'hair', 'length', .7); r = builder.build(m);              // only what depends on it is made again
 ```
 
-`r.pieces` are ready arrays: `pos nor uv aux idx joints weights`, with a `slot` that names the surface. `rig(r)` gives the skeleton with axes along the bones, `solve` and `Sway` poses, swinging hair and skirts, `View` a finished picture in WebGL2. A program with shaders of its own takes the pieces and, for the face, `FACE_GLSL` with `faceUniforms`. [references/build.md](references/build.md)
+`r.pieces` are ready arrays: `pos nor uv aux idx joints weights`, with a `slot` that names the surface. `rig(r)` gives the skeleton with axes along the bones, `solve` and `Sway` poses, movements, swinging hair and skirts, `View` a finished picture in WebGL2. A program with shaders of its own takes the pieces and, for the face, `FACE_GLSL` with `faceUniforms`. [references/build.md](references/build.md)
 
 Keep the three apart, as the file does: **paint**, **outline** and **shadow** each have a setting for the whole figure and may have one of their own per part. A part with its own keeps it when the whole changes.
 
@@ -64,4 +64,4 @@ Eyes, nose and mouth are not in the mesh. They are distance fields, sharp at eve
 
 ## Tried and not tried
 
-Three files, all made up here: an adult, and both characters of `character-modelling` after their sheets. Overlap of the outlines with the sheets, sizes and times are in `docs/validation.md`. **Not tried:** a real browser and a phone (the page ran in Node with WebGL2), an engine's import of the `.glb`, sheets drawn by hand, realistic figures, male figures with broad builds, animals, and a tool that measures head and hair off a model.
+Three files, all made up here: an adult, and both characters of `character-modelling` after their sheets. Overlap of the outlines with the sheets, sizes and times are in `docs/validation.md`. Walking, sitting down, looking around, raising the arms and bowing were looked at on all three. **Not tried:** a real browser and a phone (the page ran in Node with WebGL2), an engine's import of the `.glb`, sheets drawn by hand, realistic figures, male figures with broad builds, animals, and a tool that measures head and hair off a model.
