@@ -163,3 +163,10 @@ test('hair: what shows between locks of tied hair is outer hair, and curls turn 
 test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });
+
+test('a mesh for real light: every side of a lock and of the face looks where its triangles look', async () => {
+  const { trueSides } = await kit('mesh.js'); for (const file of ['stargazer_v2.json', 'lamplighter.json']) { const r = b.build(clean(read(file))); let seen = 0;
+    for (const p of r.pieces) { const N = trueSides(p); assert.equal(N.length, p.nor.length); if (!p.opt.hair && !p.opt.face) { assert.equal(N, p.nor); continue; } seen++; let wrong = 0, all = 0;
+      for (let k = 0; k < p.idx.length; k += 3) { const [a, c, d] = [0, 1, 2].map((i) => p.idx[k + i] * 3), u = [0, 1, 2].map((i) => p.pos[c + i] - p.pos[a + i]), v = [0, 1, 2].map((i) => p.pos[d + i] - p.pos[a + i]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...g) < 1e-10) continue; all++; if ([a, c, d].reduce((t, q) => t + g[0] * N[q] + g[1] * N[q + 1] + g[2] * N[q + 2], 0) < 0) wrong++; }
+      assert.ok(wrong < all * .03, `${file} ${p.name}: ${wrong} of ${all}`); } assert.ok(seen > 3); }
+});
