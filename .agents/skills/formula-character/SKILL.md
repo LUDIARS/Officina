@@ -18,7 +18,7 @@ That page is one file with the formulas inside: turn the figure, change every va
 
 ## From a sheet to a file
 
-1. **Start from the nearest example**, never from nothing. Set `figure` first: `young` for everyone who looks like a child, a pupil or a student, `adult` only for a figure that is plainly grown up. In doubt `young`. [references/format.md](references/format.md) has the format, [references/parameters.md](references/parameters.md) every value.
+1. **Start from the nearest example**, never from nothing. For a detailed figure with pleats, frills and layered hair, start from `stargazer_v2.json`, `courier_v2.json` or `lamplighter.json` ([references/format.md](references/format.md), `sculpt.fine`). Set `figure` first: `young` for everyone who looks like a child, a pupil or a student, `adult` only for a figure that is plainly grown up. In doubt `young`. [references/format.md](references/format.md) has the format, [references/parameters.md](references/parameters.md) every value.
 2. **Choose the types** by eye: hair, bangs, top, outer, bottom, shoes, collar, neck. Then the colours, slot by slot.
 3. **Measure, then let the outline decide the numbers.**
    ```bash
