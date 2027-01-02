@@ -54,7 +54,10 @@ export function pack(G, P, rest) { const M = new Float32Array(G.length * 12); G.
 const SWING = { on: true, strength: 1, weight: 1, damping: 1 };
 /** Chains of hair: weight, air, a pull back to their resting form, and the body they must stay out of. */
 export class Sway {
-  constructor(build, outer) { this.b = build; this.outer = outer; const C = {}; build.bones.forEach(([n, p, at], i) => { const q = /^(.*Hair(?:Back|Tail|Side|Braid)?[LR]?|hair(?:Back|Tail)[LR]?)(\d)$/.exec(n); if (!q) return; (C[q[1]] ||= []).push({ i, n, at }); }); this.chains = Object.entries(C).map(([k, L]) => ({ k, L, end: build.ends[k], p: null, v: null })); this.skirt = build.skirt ? new SkirtSwing(build) : null; }
+  constructor(build, outer) { this.b = build; this.outer = outer; const C = {}; build.bones.forEach(([n, p, at], i) => { const q = /^(.*Hair(?:Back|Tail|Side|Braid)?[LR]?|hair(?:Back|Tail)[LR]?)(\d)$/.exec(n); if (!q) return; (C[q[1]] ||= []).push({ i, n, at }); }); this.chains = Object.entries(C).map(([k, L]) => ({ k, L, end: build.ends[k], p: null, v: null })); 
+    for (const c of this.chains) { const q = /^hairBack([LR])$/.exec(c.k), s = q && this.chains.find(z => z.k === (q[1] === 'L' ? 'left' : 'right') + 'HairSide'); if (!s || !s.end || !c.end) continue; // the back hair stays behind the sides
+      const A = [...s.L.map(z => z.at), s.end]; c.ahead = { s, at: [...c.L.map(z => z.at), c.end].map(w => { let b = null; for (let j = 0; j < A.length - 1; j++) { const d = sub(A[j + 1], A[j]), t = Math.max(0, Math.min(1, dot(sub(w, A[j]), d) / dot(d, d))), p = add(A[j], d, t), l = len(sub(w, p)); if (!b || l < b.l) b = { l, j, t, gap: p[2] - w[2] }; } return b; }) }; }
+    this.skirt = build.skirt ? new SkirtSwing(build) : null; }
   /** S: result of solve() or follow(). dt: seconds; 0 keeps the swing and only fits it to the new place of the head and hips. o: swingOf(m), what swings and how: strength, weight and damping around 1. Gives turns (and for the
    *  skirt places) of bones in the room for swung(), and whether anything still moves. */
   step(S, dt, o) {
@@ -64,6 +67,7 @@ export class Sway {
       const L = R.slice(1).map((q, i) => len(sub(q, R[i])));
       for (let s = 0; s < n; s++) { c.p[0] = R[0]; for (let i = 1; i < R.length; i++) { const soft = i / (R.length - 1), k = lerp(90, 16, soft ** .6) / (.35 + power * 1.3), air = lerp(7, 3.2, soft) * wish.damping / (.5 + power), drop = add(mix(sub(R[i], R[0]), sub([...c.L.map(z => z.at), c.end][i], c.L[0].at), .35 * wish.weight * soft), R[0]), a = add(mul(sub(drop, c.p[i]), k), c.v[i], -air); c.v[i] = add(c.v[i], a, h); let q = add(c.p[i], c.v[i], h); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]);
           if (this.outer) { const f = x => this.outer(x), loc = add(ch0, mv(back, sub(q, Pc))), d = f(loc), rest0 = f([...c.L.map(z => z.at), c.end][i]), want = Math.min(.012, rest0); if (d < want) { const e = .006, g = unit([f([loc[0] + e, loc[1], loc[2]]) - d, 0, f([loc[0], loc[1], loc[2] + e]) - d]), w = mv(Gc, g); q = add(q, w, want - d); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]); const vn = dot(c.v[i], w); if (vn < 0) c.v[i] = add(c.v[i], w, -vn); } }
+          if (c.ahead?.s.p) { const { j, t, gap } = c.ahead.at[i], f = mv(G, [0, 0, 1]), m = dot(sub(mix(c.ahead.s.p[j], c.ahead.s.p[j + 1], t), q), f); if (gap > 0 && m < gap - 1e-4) { q = add(q, f, m - gap); q = add(c.p[i - 1], unit(sub(q, c.p[i - 1])), L[i - 1]); } }
           if (h) c.v[i] = mul(sub(q, c.p[i]), 1 / h); const sp = len(c.v[i]); if (sp > 4) c.v[i] = mul(c.v[i], 4 / sp); move = Math.max(move, sp); c.p[i] = q; } }
       c.L.forEach((q, i) => { const a = sub([...c.L.map(z => z.at), c.end][i + 1], q.at), d = sub(c.p[i + 1], c.p[i]); out[q.n] = m3(between(mv(G, a), d), G); });
     }

@@ -191,6 +191,11 @@ test('hair: bangs and a swept-up hairline have no even row of teeth', () => {
     assert.ok(spread(gaps) > .15, `${name} ${style} ${spread(gaps)}`);
   }
 });
+test('hair: in a deep bow the back hair stays behind the sides', () => {
+  const m = set(clean(read('courier.json')), 'hair', 'style', 'medium'), r = b.build(m), w = new Sway(r, null), c = w.chains.find((q) => q.k === 'hairBackL'); assert.ok(c.ahead?.at.every((q) => Number.isFinite(q.gap)));
+  let least = 9; for (let i = 0; i < 75; i++) { const s = solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose: i < 10 ? 'stand' : 'bow' } }, 0)), G = s.G[r.index.head]; w.step(s, 1 / 60, P.swingOf(m)); const f = [G[2], G[5], G[8]]; if (i > 30) c.ahead.at.forEach(({ j, t, gap }, k) => { if (k && gap > 0) { const A = c.ahead.s.p, d = [0, 1, 2].reduce((q, e) => q + (A[j][e] * (1 - t) + A[j + 1][e] * t - c.p[k][e]) * f[e], 0); least = Math.min(least, d - gap); } }); }
+  assert.ok(least > -.012, String(least));
+});
 test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });
