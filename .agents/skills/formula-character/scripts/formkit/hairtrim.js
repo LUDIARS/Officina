@@ -3,7 +3,7 @@
 import { add, clamp, cross, dot, len, lerp, mix, mul, sub, unit } from './math.js';
 
 /** Which part gives way to which. */
-const ORDER = { hairBangs: ['hairSides'], hairBack: ['hairSides'], hairInner: ['hairSides', 'hairBangs'] };
+const ORDER = { hairBangs: ['hairSides'], hairBack: ['hairSides', 'hairBangs'], hairInner: ['hairSides', 'hairBangs'] };
 const ring = (P, g, i) => { const o = []; for (let j = 0; j < g.cols - 1; j++) { const k = (g.base + i * g.cols + j) * 3; o.push([P[k], P[k + 1], P[k + 2]]); } return o; };
 const middle = R => mul(R.reduce((s, p) => add(s, p), [0, 0, 0]), 1 / R.length);
 

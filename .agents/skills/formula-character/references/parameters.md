@@ -150,11 +150,14 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
-| `style` | 髪型 | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` `short` `bob` `medium` `hime` `wolf` `loose` `curly` `ponyHigh` `ponyLow` `halftwin` `sideflow` `rolls` | `down` |  |
+| `style` | 髪型 | `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` `short` `bob` `medium` `hime` `wolf` `loose` `curly` `ponyHigh` `ponyLow` `halftwin` `sideflow` `topDown` `topShort` `pompadour` `rolls` | `down` |  |
+| `rear` | 後ろ髪の型 | `auto` `down` `pony` `twin` `sidetail` `half` `braid` `braids` `bun` `buns` `traced` `short` `bob` `medium` `hime` `wolf` `loose` `curly` `ponyHigh` `ponyLow` `halftwin` `sideflow` `topDown` `topShort` `pompadour` `rolls` | `auto` |  |
 | `traceLength` | 長さ | 40 % to 150 % | 100 % |  |
 | `length` | 後ろ髪の長さ | 0 % to 100 % | 42 % |  |
 | `tailLength` | 結んだ髪の長さ | 10 % to 100 % | 50 % |  |
 | `volume` | 量（ふくらみ） | 0 % to 160 % | 40 % |  |
+| `swell` | 横と後ろのふくらみ | -1 to 1 | 0 |  |
+| `topHeight` | 頭頂の高さ | 30 % to 160 % | 100 % |  |
 | `fit` | 頭と体へのフィット率 | 0 % to 100 % | 50 % |  |
 | `many` | 束の数 | 50 % to 250 % | 100 % |  |
 | `wide` | 束の太さ | 50 % to 180 % | 100 % |  |
@@ -178,6 +181,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `uneven` | 毛先のばらつき | 0 % to 100 % | 50 % |  |
 | `layers` | 段（レイヤー） | 0 % to 100 % | 20 % |  |
 | `spread` | 長い後ろ髪の横の広がり | 0 % to 100 % | 0 % |  |
+| `side` | サイドの型 | `straight` `blunt` `tuft` `none` `own` | `straight` |  |
 | `sides` | 横の房の数 | 0 to 3 | 1 |  |
 | `sideLength` | 横の房の長さ | 0 % to 100 % | 22 % |  |
 | `sideBack` | 横の房の前後 | -1 to 1 | 0 |  |
@@ -191,7 +195,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | `tailFront` | 結んだ髪を前へ | true, false | `false` |  |
 | `tie` | 髪どめ | `band` `ribbon` `none` | `band` |  |
 | `tieSize` | リボンの大きさ | 60 % to 180 % | 100 % |  |
-| `bangs` | 前髪の型 | `natural` `blunt` `center` `side` `spiky` `thin` `none` | `natural` |  |
+| `bangs` | 前髪の型 | `natural` `blunt` `center` `side` `spiky` `thin` `none` `own` | `natural` |  |
 | `traceBangs` | 前髪の長さ | 40 % to 150 % | 100 % |  |
 | `bangsLength` | 前髪の長さ | 0 % to 100 % | 50 % |  |
 | `bangsSplit` | 前髪の分割 | 3 to 16 | 9 |  |
