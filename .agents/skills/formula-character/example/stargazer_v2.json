@@ -798,6 +798,9 @@
     ]
    },
    "wear": {
+    "shoe": {
+     "length": 0.76
+    },
     "pleats": {
      "n": 16,
      "deep": 26,
@@ -871,12 +874,14 @@
      {
       "f": "flounce",
       "slot": "own.cloth.white",
-      "h": 17,
+      "h": 27,
       "n": 54,
       "cols": 216,
-      "deep": 4.2,
-      "up": 34,
-      "out": 6
+      "deep": 7.5,
+      "up": 24,
+      "out": -4,
+      "follow": 0.3,
+      "tooth": 1.5
      },
      {
       "f": "dots",
@@ -1033,7 +1038,7 @@
      },
      {
       "f": "shoe",
-      "z": 122,
+      "z": 82,
       "y": 37,
       "lean": 22,
       "list": [

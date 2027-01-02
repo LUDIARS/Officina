@@ -164,6 +164,19 @@ test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });
 
+test('detailed clothes: no lace through a hem, no lining through a coat, and shoes as long as asked', () => {
+  const span = (p, i, f = () => true) => { let lo = 9, hi = -9; for (let k = 0; k < p.pos.length; k += 3) if (f(p.pos[k])) { lo = Math.min(lo, p.pos[k + i]); hi = Math.max(hi, p.pos[k + i]); } return hi - lo; };
+  const cuts = (A, B) => { // edges of A that go through a triangle of B
+    const S = .02, cell = new Map(), at = (p, i) => [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]], sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], cross = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    const cells = (Q, f) => { const [lo, hi] = [Math.min, Math.max].map((m) => [0, 1, 2].map((c) => Math.floor(m(...Q.map((q) => q[c])) / S))); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) f(`${x},${y},${z}`); };
+    for (let t = 0; t < B.idx.length; t += 3) { const Q = [0, 1, 2].map((e) => at(B, B.idx[t + e])); cells(Q, (k) => { if (!cell.has(k)) cell.set(k, []); cell.get(k).push(Q); }); }
+    const hit = (o, e, [a, b2, c]) => { const d = sub(e, o), u = sub(b2, a), v = sub(c, a), h = cross(d, v), k = dot(u, h); if (Math.abs(k) < 1e-14) return false; const s = sub(o, a), x = dot(s, h) / k, q = cross(s, u), y = dot(d, q) / k, t = dot(v, q) / k; return x >= 0 && y >= 0 && x + y <= 1 && t > 0 && t < 1; };
+    let n = 0; for (let t = 0; t < A.idx.length; t += 3) for (let e = 0; e < 3; e++) { const i = A.idx[t + e], j = A.idx[t + (e + 1) % 3]; if (i > j) continue; const o = at(A, i), q = at(A, j); let yes = false; cells([o, q], (k) => { if (!yes) yes = (cell.get(k) || []).some((Q) => hit(o, q, Q)); }); if (yes) n++; } return n; };
+  const r = b.build(clean(read('stargazer_v2.json'))), lace = r.pieces.find((p) => /flounce/.test(p.name)), hem = r.pieces.find((p) => /^fine_hem/.test(p.name)), n = cuts(lace, hem) + cuts(hem, lace); assert.equal(n, 0, `${n} edges go through`);
+  const coat = b.build(clean(read('courier_v2.json'))), turn = (p, low) => { const o = []; let y = 9; for (let k = 1; k < p.pos.length; k += 3) y = Math.min(y, p.pos[k]); for (let k = 0; k < p.pos.length; k += 3) if (p.pos[k + 1] < y + low) o.push(Math.atan2(p.pos[k], p.pos[k + 2])); return o; }, of = (re) => coat.pieces.find((p) => re.test(p.name)), cloth = turn(of(/^outer$/), .05); // a band has its columns where the cloth has them
+  const off = Math.max(...turn(of(/^fine_hem/), .04).map((a) => Math.min(...cloth.map((c) => Math.abs(a - c))))); assert.ok(off < .004, `a column lies ${off} beside the folds`);
+  const long = clean(read('lamplighter.json')), short = clean(read('lamplighter.json')); long.sculpt.fine.wear.shoe = { length: 1 }; short.sculpt.fine.wear.shoe = { length: .8 }; const [l, s] = [long, short].map((m) => span(b.build(m).pieces.find((p) => p.name === 'soles'), 2, (x) => x > 0)); assert.ok(Math.abs(s / l - .8) < .03, `${s / l}`);
+});
 test('a mesh for real light: every side of a lock and of the face looks where its triangles look', async () => {
   const { trueSides } = await kit('mesh.js'); for (const file of ['stargazer_v2.json', 'lamplighter.json']) { const r = b.build(clean(read(file))); let seen = 0;
     for (const p of r.pieces) { const N = trueSides(p); assert.equal(N.length, p.nor.length); if (!p.opt.hair && !p.opt.face) { assert.equal(N, p.nor); continue; } seen++; let wrong = 0, all = 0;
