@@ -165,7 +165,9 @@ Node 22 in a container with four cores and no graphics card; WebGL2 drawn by sof
 - **formkit:** ten of its files are newer here than in the page. The three characters came out the same with both.
 - **The page's own run through the interface,** in Node with a stand-in for the browser, on page and export: pick parts, compare views, choose every option there is (145 here, 143 on the page), move sliders to both ends for 45 seconds (not all of 197 were reached), settings as text. The answers were the same except for what was left out on purpose: the sculpted version of each character and its button.
 - **Private words:** searched in contents, file names and pictures of the export and in this record: none. Pictures were stripped of everything but the picture.
-- `tests/model-tuner.test.mjs`: 11 cases, no dependency.
+- **Lens, hair and the export for Ergo (added the same day):** again the same settings on page and export, eight pictures, with `formkit` as it is in main and with the one that holds the hair by places (pull request 14). No shader error with either; whole bodies differ by 1.5 to 4.8 of 255. The run through camera (43 steps), lens (32), export (16) and every option gave the same answers on page and export.
+- **Files for Ergo:** one of each character, each in another paint, 6.6 to 8.2 MB. All 112 shaders in them compiled for Vulkan with `glslangValidator` 15.1. They were not opened in Ergo from here.
+- `tests/model-tuner.test.mjs`: 13 cases, no dependency.
 
 Not tested: a real browser, a graphics card, a phone, Windows and macOS, and the page's two functions that need claude.ai (they don't appear here).
 

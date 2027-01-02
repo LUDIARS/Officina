@@ -11,10 +11,9 @@ export const SCENES={
  room:{n:3,name:'教室',la:-62,le:38,kc:'#fff0d8',sc:'#c8c2c0',hc:'#efe6da',ex:0},
  night:{n:4,name:'夜の街',la:-46,le:38,kc:'#b2b4ea',sc:'#3a4cb8',hc:'#2a3058',ex:-1.1,edge:5,wrap:.9},
  forest:{n:5,name:'森の道',la:-52,le:56,kc:'#fff6d0',sc:'#9dbb98',hc:'#cfe6c4',ex:-.05},
+ desk:{n:7,name:'撮影台',la:-38,le:44,kc:'#fff4e6',sc:'#cfd6e2',hc:'#dfe6ec',ex:.05,wall:[1.85,2.9],
+  /* 奥の小さな電球 [横, 高さ, 半径][m]。カメラのぼけで、丸く大きくなる */bulbs:Array.from({length:26},(_,i)=>{const r=a=>{const s=Math.sin((i+1)*a)*43758.5453;return s-Math.floor(s)},w=i%2;return[-2.05+(i+.5)/26*4.3+(r(12.98)-.5)*.08,1.72+w*.34+.10*Math.cos(i*.55+w*2)+(r(78.2)-.5)*.08,.012+.005*r(3.7)]})},
  plain:{n:6,name:'無地',la:-34,le:42,kc:'#ffffff',sc:'#dfe3ea',hc:'#ffffff',ex:0}};
-/** 人形の撮影台(まだ選べない。ぼけと一緒に SCENES へ足す) */
-export const DESK={n:7,name:'撮影台',la:-38,le:44,kc:'#fff4e6',sc:'#cfd6e2',hc:'#dfe6ec',ex:.05,wall:[1.85,2.9],
-  /* 奥の小さな電球 [横, 高さ, 半径][m]。カメラのぼけで、丸く大きくなる */bulbs:Array.from({length:26},(_,i)=>{const r=a=>{const s=Math.sin((i+1)*a)*43758.5453;return s-Math.floor(s)},w=i%2;return[-2.05+(i+.5)/26*4.3+(r(12.98)-.5)*.08,1.72+w*.34+.10*Math.cos(i*.55+w*2)+(r(78.2)-.5)*.08,.012+.005*r(3.7)]})};
 export const isBg=b=>!!b&&(b.k=='img'||!!SCENES[b.k]);
 /** つまみ: [項目, 名前, 最小, 最大, 刻み, 両端の名前] */
 export const BG_P={

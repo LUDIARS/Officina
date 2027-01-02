@@ -11,7 +11,8 @@ export function createSize(o){let t=0,gen=0,done='',val=null,keep={},seed=null,e
   if(my!=gen)return;o.note(err?'最終容量':`容量 ${big(val.now.raw)}`);if(!err&&o.key(o.st())!=done)soon()};
  const soon=(ms=1100)=>{clearTimeout(t);t=setTimeout(()=>(globalThis.requestIdleCallback||setTimeout)(go),ms)};
  return{soon,/** 作り込んだ版: 読み込んだままの部品と画像を覚える */async seed(S3,buf){const my=gen;const{grab,pictures}=await import('./size.js');if(my==gen)seed={L:grab(S3),images:pictures(buf)}},reset(){gen++;clearTimeout(t);done='';val=null;keep={};seed=null;err=false;run=false;o.note('容量を計算中')},get val(){return val},get err(){return err},get busy(){return run},now:go}}
-export function sizePane({el,size,close}){const v=size.val,out=[el('div',{className:'row'},el('h2',{textContent:'最終容量',style:'flex:1;margin:0'}),el('button',{id:'closesize',textContent:'閉じる',onclick:close}))];
+/** extra=上に足す欄(Ergo への書き出し) */
+export function sizePane({el,size,close,extra=[]}){const v=size.val,out=[el('div',{className:'row'},el('h2',{textContent:'最終容量',style:'flex:1;margin:0'}),el('button',{id:'closesize',textContent:'閉じる',onclick:close})),...extra,...(extra.length?[el('h3',{textContent:'大きさ'})]:[])];
  if(!v){out.push(el('p',{id:'sizemsg',role:'status',textContent:size.err?'量れませんでした。':'計算しています'}));if(size.err)out.push(el('button',{textContent:'もう一度量る',onclick:()=>size.now()}));return out}
  const N=v.now,C={form:'#b3242f',image:'#2f7fa8',move:'#c98a1b',bone:'#7d6f69'},NM={form:['形',`三角形 ${nf(N.tris)}、頂点 ${nf(N.verts)}`],image:['画像',N.images?`${N.images}枚（${SET.live?'顔、1024×1024':'顔など'}）`:'なし'],move:['動き',`${N.clips}種類`],bone:['骨と材質','つながりと色の情報']},z=n=>n===null?'':big(n),tr=(c,...x)=>el('tr',{className:c},...x),th=(t,s,c)=>el('th',{scope:'row'},...(c?[el('i',{style:`background:${c}`})]:[]),t,...(s?[el('small',{textContent:s})]:[])),td=t=>el('td',{textContent:t}),
   head=a=>el('thead',{},tr('',el('th',{textContent:a}),el('th',{textContent:'圧縮前'}),el('th',{textContent:'圧縮後'})));

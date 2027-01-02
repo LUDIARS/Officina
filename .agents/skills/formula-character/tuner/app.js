@@ -16,16 +16,17 @@ import {F,isFace0} from './shape.js';
 import {createStore} from './store.js';
 import {STY,clone,fresh,base,clean,toText,fromText,modelOf,adopt,view,gemOld,lookOf,shadeAt,lineAt,hwLook,hwShade,hwLine,ownLook,ownShade,ownLine,owned,PH_P,PHG} from './state.js';
 import {STYLES,NEW} from './styles.js';
-import {isBg,shotView,window0,toWorld} from './bg.js';
+import {BG0,pickBg,isBg,shotView,window0,toWorld} from './bg.js';
 import * as photo from './photo.js';
 import {bgPane} from './bgpane.js';
 import {createKnobs} from './knobs.js';
 import {talkPane,stopTalk} from './talkpane.js';
 import {sizePane,createSize} from './sizepane.js';
+import {ergoBox,ergoReset} from './ergopane.js';
 import {sdfPane,sdState,useTimes,forgetTimes} from './sdfpane.js';
-import {SD0,sdSleep,sdPlain} from './sdf.js';
-import {USES,useOf,effect,heavy} from './sduse.js';
-import {CAM0,isCam,camClean,lensOf,viewOf,highOf,sideOf,turn as turn180} from './campose.js';
+import {sdSleep,sdSame,sdNow} from './sdf.js';
+import {USES,useOf,effect,heavy,rest,cam as sdCam} from './sduse.js';
+import {CAM0,SHOT,isCam,camClean,lensOf,poseOf,shotOf,viewOf,highOf,sideOf,turn as turn180} from './campose.js';
 import {gate} from './physcam.js';
 import {camPane,syncCam} from './campane.js';
 import {createPrep} from './prep.js';
@@ -60,6 +61,7 @@ recall();
 let hist=[],pend=0,rough=false;
 const snap=()=>{hist.push(clone(st));if(hist.length>60)hist.shift();$('#undo').disabled=false};
 // ---- SDF と写真のカメラの、この場だけの様子 ----
+let lensOn=false,lensMsg='';/* カメラの写り。保存しない。開いた時は必ず切 */
 let sdOn=false,sdMsg='',sdOpen=false;const sdDrop=new Set();
 // ---- 写真のカメラ。値は st.c、計算は campose.js ----
 let camKey='',camT=0,camMove=false,camFly=false,quick=false;
@@ -72,13 +74,21 @@ function camNote(){if(!ui.sel&&ui.gtab=='cam'&&!saving&&!aux)syncCam();clearTime
 /** 今の見え方と同じに写る、写真のカメラの値 */
 function camOf(){const V=C.V,S=S3?.shot,c={...CAM0,on:1,yaw:r4(V.yaw)};if(isBg(st.b)&&S){const o=window0(S,V.at,V.span,V.yaw),f=c.sensorY/(S.t*o.W),x=o.u/o.W*c.sensorY/c.sensorX,y=(o.v-S.h)/o.W;if(f<=300&&f>=10&&Math.abs(x)<=1&&Math.abs(y)<=1){const[X,Y,Z]=toWorld([S.cx,S.eye,0],V.yaw);return camClean({...c,focalLength:r4(f),shiftX:r4(x),shiftY:r4(y),x:r4(X),y:r4(Y),z:r4(Z),dist:r4(S.d)})}c.focalLength=Math.min(300,Math.max(10,c.sensorY/S.t))}
  return camClean({...c,pitch:r4(V.pitch),x:r4(V.at[0]),y:r4(V.at[1]),z:r4(V.at[2]),dist:r4(V.span*c.focalLength/c.sensorY)})}
-const camNow=()=>{if(isCam(st.c))return st.c;const c=camOf();if(!st.c||isBg(st.b))return c;const q={...c};for(const k of['focalLength','sensorX','sensorY','gateFit','shiftX','shiftY','roll','keep'])q[k]=st.c[k];q.dist=C.V.span*q.focalLength/gate(q,aspect())[1];return camClean(q)};
+const camNow=()=>{if(isCam(st.c))return st.c;const c=camOf();if(!st.c||isBg(st.b))return c;const q={...c};for(const k of['focalLength','sensorX','sensorY','gateFit','shiftX','shiftY','roll','keep',...SHOT])q[k]=st.c[k];q.dist=C.V.span*q.focalLength/gate(q,aspect())[1];return camClean(q)};
 /** 一部を変える。high=カメラの高さ side=横の位置。レンズを変えた時は、keep なら体の大きさを、でなければ距離を保つ */
-function camPut(o,only){const c={...camNow()},h=()=>gate(c,aspect())[1]/c.focalLength,t0=h();if(o.high!==undefined)c.y+=o.high-highOf(c);if(o.side!==undefined){const d=o.side-sideOf(c),y=c.yaw*Math.PI/180;c.x+=Math.cos(y)*d;c.z-=Math.sin(y)*d}for(const k in o)if(k in CAM0)c[k]=o[k];if(c.keep&&!('dist'in o))c.dist*=t0/h();if(!only||isCam(st.c)){const was=isCam(st.c);c.on=1;for(const k of POSE)c[k]=r4(c[k]);st.c=camClean(c);camT=0;camKey=camKey||'-';camGive();if(!was){views();setTimeout(adj)}}else st.c=camClean({...c,on:0})}
-function camTurn(v){snap();if(v)st.c=st.c?{...st.c,on:1}:camOf();else{st.c={...st.c,on:0}}camKey=v?'-':camKey;changed();views();adj()}
+function camPut(o,only){const c={...camNow()},h=()=>gate(c,aspect())[1]/c.focalLength,t0=h();if(o.high!==undefined)c.y+=o.high-highOf(c);if(o.side!==undefined){const d=o.side-sideOf(c),y=c.yaw*Math.PI/180;c.x+=Math.cos(y)*d;c.z-=Math.sin(y)*d}for(const k in o)if(k in CAM0)c[k]=o[k];if(c.keep&&!('dist'in o))c.dist*=t0/h();if(!only||isCam(st.c)){const was=isCam(st.c);c.on=1;for(const k of POSE)c[k]=r4(c[k]);c.focusDistance=r4(c.focusDistance);c.shutter=+c.shutter.toPrecision(5);st.c=camClean(c);camT=0;camKey=camKey||'-';camGive();if(!was){views();bar();setTimeout(adj)}}else st.c=camClean({...c,on:0})}
+function camTurn(v){snap();if(v)st.c=st.c?{...st.c,on:1}:camOf();else{st.c={...st.c,on:0}}camKey=v?'-':camKey;changed();views();adj();bar()}
 /** すぐ選べる位置。写す所は向きを、向きは写す所を変えない */
 function camGo(n){const H=SET.live?.r?.height||SET.height,V=C.V,y=SET.eye[1]/SET.height*H,F={全身:[H*.498,H*1.085],上半身:[H*.72,H*.56],顔:[y+.014,.40],足もと:[H*.12,H*.30]}[n],D={真正面:0,斜め:35,横:SET.align?.side?.yaw??90,後ろ:180}[n];if(isCam(st.c)){snap();if(F)camPut({shiftX:0,shiftY:0,roll:0});camFly=true}F?fly([0,F[0],0],V.yaw,V.pitch,F[1]):fly([0,V.at[1],0],D,0,V.span,true)}
-const camBox=()=>camPane({el,seg,c:camNow,on:isCam(st.c),back:isBg(st.b),asp:aspect,snap,put:camPut,live(){camMove=true;draw();syncCam()},done(){camMove=false;changed()},turn:camTurn,go:camGo,redo:()=>{if(!ui.sel&&ui.gtab=='cam')all()},reset(){snap();delete st.c;changed();if(!isBg(st.b))goTab(TABS[0]);adj()}});
+/** 顔の場所[m](静止姿勢) */
+const faceAt=()=>{const H=SET.live?.r?.height||SET.height;return[0,SET.eye[1]/SET.height*H,.07*H/1.58]};
+const lensNow=()=>{const L=lens();return lensOn&&L&&!cmp&&!prep.lite?shotOf(st.c,poseOf(C.V,L),faceAt()):null};
+function lensTurn(v){if(v&&prep.lite){toast('軽い塗りの間は使えません。「全体」の「表示の重さ」で戻せます');return}lensOn=sdCam.on=!!v;lensMsg='';if(v&&!isCam(st.c))camTurn(true);show(st);draw();bar();camRedo()}
+const camRedo=()=>{if(!ui.sel&&!aux&&!saving&&ui.gtab=='cam')all()};
+const lensSay=()=>!lensOn?lensMsg:!isCam(st.c)?'「写真のカメラ」にすると効きます。':prep.lite?'軽い塗りの間は休んでいます。':S3?.lensWait!==false?'式を準備しています。終わるまでは、写りなしの絵です。':'';
+/** 写真風フィギュア: 塗り、撮影台、カメラ、写り、SDF を一度に入れる。個別に決めた部位は変えない */
+function photoFig(){if(prep.lite){toast('軽い塗りの間は使えません。「全体」の「表示の重さ」で戻せます');return}snap();const H=SET.live?.r?.height||SET.height,a=aspect();st.g.style='fig';/* 首や脚の影が赤く寄りすぎないよう、樹脂の透けと影の塗装を弱める(人が変えていない時だけ) */if(st.g.fig.ss==STYLES.fig.d.ss&&st.g.fig.sp==STYLES.fig.d.sp)st.g.fig={...st.g.fig,ss:.25,sp:.35};st.l.g={...LINE_STD.fig};const b0=isBg(st.b)?st.b:{...BG0};st.b={...pickBg(b0,'desk'),blur:0,turn:0,rot:0};const c={...CAM0,on:1,focalLength:85,aperture:2,scale:7,af:1,yaw:22,pitch:2,y:r4(H*.575)};const L=lensOf(c,a);c.dist=r4(H*1.2*Math.max(1,.62/a)/L.t);st.c=camClean(c);camKey='-';camT=0;lensOn=sdCam.on=true;lensMsg='';if(sim()){st.sd={...sdNow(st.sd),q:0};sdOn=true;sdMsg='';sdDrop.clear()}changed();camGive();views();refresh();bar();toast('写真風フィギュアにしました。「1つ戻す」で前に戻ります')}
+const camBox=()=>camPane({el,lx:lensOn&&isCam(st.c),lxNote:lensSay(),lxTurn:lensTurn,look:photoFig,focus:()=>lensNow()?.c.focusDistance??st.c?.focusDistance??3,seg,c:camNow,on:isCam(st.c),back:isBg(st.b),asp:aspect,snap,put:camPut,live(){camMove=true;draw();syncCam()},done(){camMove=false;changed()},turn:camTurn,go:camGo,redo:()=>{if(!ui.sel&&ui.gtab=='cam')all()},reset(){snap();delete st.c;changed();if(!isBg(st.b))goTab(TABS[0]);adj()}});
 // ---- 背景 ----
 /** 描く側に渡す値。手持ちの画像は、届いていれば付ける */
 const see=(s,twin)=>{const v=view(s);if(sdOn&&!twin&&!cmp&&!prep.lite)v.sd=effect(s.sd,sdDrop);else delete v.sd;if(s.b?.k=='img'){const id=s.b.img,c=photo.get(id);v.b={...s.b,pic:c};if(!c&&!photo.gone(id))photo.need(id).then(()=>{T2.again();show(st);draw();if(!ui.sel&&ui.gtab=='bg')all()})}return v};
@@ -91,7 +101,7 @@ const usedBy=id=>new Set([...docs,...mem()].filter(d=>d.st?.b?.img==id).map(d=>d
 function hzPos(){const e=$('#hz'),S=S3?.shot,on=S&&!lens()&&!ui.sel&&ui.gtab=='bg'&&ui.hz&&view3();e.hidden=!on;if(!on)return;const[,h]=area(),o=window0(S,C.V.at,C.V.span,C.V.yaw);[S.h,S.f].forEach((v,i)=>e.children[i].style.transform=`translateY(${(h/2-(v-o.v)/o.W*h).toFixed(1)}px)`)}
 // 値を 3D へ。眼鏡の部品は、要るときだけ読み込む
 let gkey='',gerr=false,at0={};
-function show(s,r){if(!S3)return;camGive();if(sim()){reform(s,r);S3.apply(see(s),r);framed(s,r);return}const g=s.s.glasses,k=g.id=='now'||(!SET.ownGlasses&&!g.on)?'':JSON.stringify(g);
+function show(s,r){if(!S3||outing)return;/* 書き出しの間は、終わってからまとめて入れる */camGive();if(sim()){reform(s,r);S3.apply(see(s),r);framed(s,r);return}const g=s.s.glasses,k=g.id=='now'||(!SET.ownGlasses&&!g.on)?'':JSON.stringify(g);
  if(k!=gkey){if(k&&!ready())need().then(()=>{show(st);draw()},()=>{gerr=true});else{gkey=k;const b=k?make(g):null;S3.setGlasses(b);M.reset();for(const[i,q]of['frame','corner','temple','lens'].entries()){const n=SET.glassNo[i];at0[n]??=byN[n].at;byN[n].at=b?.anchors?[...b.anchors[q]]:at0[n]}}}
  shapes(s);S3.show(['glasses','lens'],g.on!==0);S3.apply(see(s),r);framed(s,r);swing(s)}
 // 数式で作る部品(花、ブローチ)。部品は要る時だけ読み込み、形の値が変わった時だけ作り直す
@@ -308,12 +318,12 @@ let ownOpen=false;
 /** SDF の欄が出ている時だけ作り直す */
 const sdRedo=()=>{bar();if(!ui.sel)all()};
 // ---- SDF の大元のスイッチ。入は保存しない(開いた時は必ず切)。使う物は sduse.js ----
-const sdX=()=>({on:sdOn,sim:sim(),lite:prep.lite,S:S3,msg:sdMsg,drop:sdDrop,any:USES.some(u=>useOf(st.sd,u)&&!sdDrop.has(u.k))});
+const sdX=()=>({on:sdOn,sim:sim(),lite:prep.lite,S:S3,msg:sdMsg,drop:sdDrop,any:USES.some(u=>!rest(u)&&useOf(st.sd,u)&&!sdDrop.has(u.k))});
 function sdTurn(v){sdOn=!!v&&sim()&&!prep.lite;sdMsg='';sdDrop.clear();if(sdOn)sdOpen=true;show(st);draw();sdRedo()}
 /** 遅すぎた時: 重い物から1つずつ外し、残りが無ければ大元を切る */
-function sdSlow(ms,b){if(!sdOn)return;const s=v=>(v/1000).toFixed(1)+'秒';if(!sdDrop.has('q')&&(st.sd?.q??1)>0){sdDrop.add('q');show(st);draw();sdRedo();toast(`1枚に${s(ms)}かかるので、SDF を粗くしました`);return}const u=heavy(st.sd,sdDrop,useTimes()),left=USES.filter(q=>useOf(st.sd,q)&&!sdDrop.has(q.k)).length;if(u&&left>1){sdDrop.add(u.k);show(st);draw();sdRedo();toast(`1枚に${s(ms)}かかるので、SDF の「${u.n}」を外しました`);return}sdTurn(false);sdMsg=`1枚に${s(ms)}かかるので、自動で切にしました（切なら${s(b)}）。`;sdRedo();toast(sdMsg)}
+function sdSlow(ms,b){const s=v=>(v/1000).toFixed(1)+'秒';if(!sdOn){if(lensOn){lensTurn(false);lensMsg=`1枚に${s(ms)}かかるので、写りを自動で切にしました（切なら${s(b)}）。`;camRedo();toast(lensMsg)}return}if(!sdDrop.has('q')&&(st.sd?.q??1)>0){sdDrop.add('q');show(st);draw();sdRedo();toast(`1枚に${s(ms)}かかるので、SDF を粗くしました`);return}const u=heavy(st.sd,sdDrop,useTimes()),left=USES.filter(q=>!rest(q)&&useOf(st.sd,q)&&!sdDrop.has(q.k)).length;if(u&&left>1){sdDrop.add(u.k);show(st);draw();sdRedo();toast(`1枚に${s(ms)}かかるので、SDF の「${u.n}」を外しました`);return}sdTurn(false);sdMsg=`1枚に${s(ms)}かかるので、自動で切にしました（切なら${s(b)}）。`;sdRedo();toast(sdMsg)}
 const sdGo=()=>{sdOpen=true;ui.sel?select(0):all();$('#adj').scrollTop=0;$('#sdsw')?.scrollIntoView?.({block:'nearest'})};
-const sdBox=()=>sdfPane({el,seg,slider,st,X:sdX(),open:sdOpen,setOpen(v){sdOpen=v},turn:sdTurn,put(n){snap();if(sdPlain(n))delete st.sd;else st.sd=n;changed();sdRedo()},take(k){k?sdDrop.delete(k):sdDrop.clear();show(st);draw();sdRedo()},draw,redo:sdRedo,compare(k){cp.a=k;cp.b='model';cp.way='line';keepCp();bar();C.touch();setLine(.5);draw()}});
+const sdBox=()=>sdfPane({el,seg,slider,st,X:sdX(),open:sdOpen,setOpen(v){sdOpen=v},turn:sdTurn,put(n){snap();if(sdSame(n))delete st.sd;else st.sd=n;changed();sdRedo()},take(k){k?sdDrop.delete(k):sdDrop.clear();show(st);draw();sdRedo()},draw,redo:sdRedo,compare(k){cp.a=k;cp.b='model';cp.way='line';keepCp();bar();C.touch();setLine(.5);draw()}});
 function all(){const g=st.g,box=$('#adj'),T=ui.gtab,mk='*'+T,same=box.dataset.m==mk,top=box.scrollTop;box.dataset.m=mk;const L=[];
  const tl=[...(sim()?[['shape','形']]:[]),['mat','質感'],['shade','影'],['line','輪郭線'],['cam','カメラ'],['bg','背景'],...(SET.physics?[['phys','揺れ']]:[])],tabs=seg('変えるもの',tl,T,()=>{});tabs.className='seg n6'+(tl.length>6?' n7':'');[...tabs.children].forEach((b,i)=>b.onclick=()=>{ui.gtab=tl[i][0];keepUi();all();draw()});tabs.id='ptab';
  const ow=owned(st),n=Object.keys(ow).length,reset=(t,f)=>el('button',{textContent:t,onclick(){snap();f();changed();adj()}});
@@ -321,7 +331,7 @@ function all(){const g=st.g,box=$('#adj'),T=ui.gtab,mk='*'+T,same=box.dataset.m=
   el('div',{className:'row'},el('button',{id:'freeall',textContent:'まとめて全体と同じに戻す',onclick(){snap();st.o={};st.ho={};st.l.o={};changed();adj()}})))]:[];
  if(T=='shape')L.push(el('p',{className:'note',textContent:'数式版です。値から形を作ります。眼鏡の24種は「眼鏡の枠」で選べます。'}),...formAll(st,{el,snap,seg,redo:adj,hair:()=>select(HW,{zoom:true}),live(){rough=true;changed()},done(){changed()}}));
  else if(T=='mat'){const sty=stySeg('全体の塗り',Object.entries(STY),g.style,k=>{g.style=k;setTimeout(refresh)});sty.id='styles';
-  L.push(el('h3',{textContent:'塗り'}),sty,...(STYLES[g.style].note?[el('p',{className:'note',textContent:STYLES[g.style].note})]:[]),...(eq(st.l.g,LINE_STD[g.style])?[]:[el('div',{className:'row'},el('button',{id:'stdline2',textContent:'この塗りに合う輪郭線にする',onclick(){snap();st.l.g={...LINE_STD[g.style]};changed();adj()}}))]),...(g.style=='toon'?[seg('色',[[0,'白黒'],[1,'カラー']],g.toon.color,k=>{g.toon.color=k;re()})]:[]),...(g.style=='cel'&&SET.weave?[seg('布目',[[1,'布目あり'],[0,'布目なし']],g.cel.weave,k=>{g.cel.weave=k;re()})]:[]),
+  L.push(el('h3',{textContent:'塗り'}),sty,el('button',{className:'dr',id:'photofig2',onclick:photoFig},el('b',{textContent:'写真風フィギュア'}),el('span',{textContent:'フィギュアの塗り、撮影台、写真のカメラ、ぼけ、SDF をまとめて入れます'})),...(STYLES[g.style].note?[el('p',{className:'note',textContent:STYLES[g.style].note})]:[]),...(eq(st.l.g,LINE_STD[g.style])?[]:[el('div',{className:'row'},el('button',{id:'stdline2',textContent:'この塗りに合う輪郭線にする',onclick(){snap();st.l.g={...LINE_STD[g.style]};changed();adj()}}))]),...(g.style=='toon'?[seg('色',[[0,'白黒'],[1,'カラー']],g.toon.color,k=>{g.toon.color=k;re()})]:[]),...(g.style=='cel'&&SET.weave?[seg('布目',[[1,'布目あり'],[0,'布目なし']],g.cel.weave,k=>{g.cel.weave=k;re()})]:[]),
    ...styCtl('g-',g.style,g[g.style],(k,v)=>g[g.style][k]=v),el('div',{className:'row'},reset('全体の質感を初期に戻す',()=>{const{style,az,el}=g;st.g={...clone(GLOBAL0),style,az,el}}),el('button',{textContent:'部位もふくめて全部を初期に戻す',onclick(){snap();Z.log(SET.id,'全部を初期に戻す前',st);st=fresh(g.style);changed();refresh()}})),toHair())}
  else if(T=='bg')L.push(...bgPane(st,{el,slider,colorRow,snap,live(){rough=true},done(){rough=false;changed()},redo:()=>{if(!ui.sel&&ui.gtab=='bg')all()},used:usedBy,home,cam:isCam(st.c)?()=>{ui.gtab='cam';all()}:null,line:{on:!!ui.hz,set(v){ui.hz=v;keepUi();draw()}}}));
  else if(T=='shade')L.push(el('h3',{textContent:'光の向き'}),...(isBg(st.b)?[el('button',{className:'dr',id:'tobg',onclick(){ui.gtab='bg';all()}},el('b',{textContent:'背景の光'}),el('span',{textContent:'背景がある間は、光の向きを「背景」で変えます'}))]:[]),slider('g-az','左右',g.az,-170,170,1,v=>g.az=v),slider('g-el','高さ',g.el,-10,85,1,v=>g.el=v),el('p',{className:'note',textContent:'光はカメラについて回ります。個別の部位にも効きます。'}),el('button',{className:'dr',id:'tosd',onclick:sdGo},el('b',{textContent:'SDF の AO と影'}),el('span',{textContent:'一番上の「SDF」にまとめました。押すと開きます'})),
@@ -376,7 +386,7 @@ $('#undo').onclick=()=>{if(hist.length){st=hist.pop();changed();refresh()}$('#un
 // ---- ビューの上のメニュー: 左右に出す物と、見比べ方 ----
 function bar(){const B=$('#cbar'),sel=(id,label,v,opts,on)=>{const e=el('select',{id,ariaLabel:label},...opts.map(([k,t,off])=>el('option',{value:k,textContent:t,selected:k==v,disabled:!!off})));e.onchange=()=>{on(e.value);keepCp();bar();C.touch();draw()};return e},P=plan(),L=Object.keys(ITEMS).map(k=>[k,iname(k),gone(k)]),
   pick=(s,o)=>v=>{const A={a:P.a,b:P.b},was=A[s];A[s]=v;if(A[o]==v)A[o]=was;if(own2(A.a)&&own2(A.b))A[o]='model';cp.a=A.a;cp.b=A.b},rng=(id,label,a,b,stp,v,on)=>{const r=el('input',{type:'range',id,min:a,max:b,step:stp,value:v,ariaLabel:label});r.oninput=()=>{on(+r.value);C.touch();lay()};r.onchange=keepCp;return r};
- const[ss,sy,sk]=sdState(sdX()),sb=el('button',{id:'sdb',className:sk,textContent:'SDF '+ss,title:sy||'AO、やわらかい影、照り返し、透けをまとめて入り切りします',onclick(){sk=='no'||sk=='err'?toast(sy):sdTurn(!sdOn)}});sb.setAttribute('aria-pressed',sdOn);const sg=el('button',{id:'sdgo',textContent:'詳しく',ariaLabel:'SDF を詳しく',onclick:sdGo});B.replaceChildren(sel('ca','左に出す物',P.a,L,pick('a','b')),el('button',{id:'swap',textContent:'⇄',title:'左右を入れ替える',ariaLabel:'左右を入れ替える',onclick(){cp.a=P.b;cp.b=P.a;keepCp();bar();C.touch();draw()}}),sel('cb','右に出す物',P.b,L,pick('b','a')));$('#sdw').replaceChildren(...(sdOn||sk=='auto'?[sg]:[]),sb);$('#cwb').replaceChildren(sel('cway','見比べ方',cp.way,Object.entries(WAY),v=>cp.way=v));
+ const[ss,sy,sk]=sdState(sdX()),sb=el('button',{id:'sdb',className:sk,textContent:'SDF '+ss,title:sy||'AO、やわらかい影、照り返し、透けをまとめて入り切りします',onclick(){sk=='no'||sk=='err'?toast(sy):sdTurn(!sdOn)}});sb.setAttribute('aria-pressed',sdOn);const sg=el('button',{id:'sdgo',textContent:'詳しく',ariaLabel:'SDF を詳しく',onclick:sdGo});B.replaceChildren(sel('ca','左に出す物',P.a,L,pick('a','b')),el('button',{id:'swap',textContent:'⇄',title:'左右を入れ替える',ariaLabel:'左右を入れ替える',onclick(){cp.a=P.b;cp.b=P.a;keepCp();bar();C.touch();draw()}}),sel('cb','右に出す物',P.b,L,pick('b','a')));const lb=el('button',{id:'lxb',className:lensOn?S3?.lensWait!==false?'wait':'on':'off',textContent:'写り '+(lensOn?S3?.lensWait!==false?'準備中':'入':'切'),title:'カメラのぼけと明るさを入り切りします',onclick:()=>lensTurn(!lensOn)});lb.setAttribute('aria-pressed',lensOn);$('#sdw').replaceChildren(...(sdOn||sk=='auto'?[sg]:[]),...(isCam(st.c)?[lb]:[]),sb);$('#cwb').replaceChildren(sel('cway','見比べ方',cp.way,Object.entries(WAY),v=>cp.way=v));
  const X=$('#cx'),pv=P.a=='prev'||P.b=='prev',R=[];if(cp.way=='mix')R.push(el('label',{className:'cr',htmlFor:'cmix'},el('span',{textContent:iname(P.a)}),rng('cmix','左と右の濃さ',0,1,.01,cp.m,v=>cp.m=v),el('span',{textContent:iname(P.b)})));
  if(cp.way=='fade')R.push(el('label',{className:'cr',htmlFor:'csec'},el('span',{textContent:'速い'}),rng('csec','入れ替わる速さ',.5,6,.1,cp.sec,v=>cp.sec=v),el('span',{textContent:'遅い'})));
  if(pv)R.push(sel('cprev','前の値',cp.prev,Object.entries(PREV),v=>cp.prev=v),el('button',{id:'cmark',textContent:'覚える',title:'今の値を覚える',ariaLabel:'今の値を覚える',onclick(){marked=clone(st);keep(MK(),marked);cp.prev='mark';keepCp();bar();draw()}}),el('button',{id:'cdiff',ariaExpanded:diffOn,onclick:()=>openDiff(!diffOn)}));
@@ -394,19 +404,24 @@ let aux='';
 function openAux(k){if(k==aux)return;if(k){openSave(false);openDiff(false)}aux=k;$('#adj').hidden=!!k||saving||diffOn;for(const[q,b]of[['talk','#talkb'],['size','#sizeb']]){$('#'+q).hidden=k!=q;$(b).setAttribute('aria-expanded',k==q);$(b).setAttribute('aria-pressed',k==q)}if(k){$('#'+k).scrollTop=0;auxPane()}}
 $('#talkb').hidden=!globalThis.claude?.use;$('#talkb').onclick=()=>openAux(aux=='talk'?'':'talk');$('#sizeb').onclick=()=>openAux(aux=='size'?'':'size');
 const K=createKnobs(STY_P,{lock:lockNow,color:(r,m)=>{const M=S3?.meshes.find(M=>M.rid==r&&M.name==m)||S3?.mats[m];return M?'#'+M.base.getHexString():''},guess:id=>photo.get(id)?.guess});
+/** 書き出せない時の理由 */
+const ergoWhy=()=>busy||!S3?'モデルを読み込んでいます。終わってから押してください。':prep.lite?'「軽い塗り」の間は書き出せません。「全体」の「表示の重さ」で、いつもの塗りに戻してください。':!globalThis.__warmSync&&!S3.warm.stat.ready?'塗りを準備しています。終わってから押してください。':'';
+let outing=false;
+/** 今の見た目を1つのファイルに。背景、SDF、写りは外して描くので、終わったら必ず画面を戻す */
+async function ergoMake(step){const S=S3,my=gen,{exportFigure,cameraOf,spansOf}=await import('./figout.js'),MV=S.live?await import('../scripts/formkit/moves.js'):null;if(my!=gen)throw Error('モデルが替わった');const lx=lensOn&&isCam(st.c),v={...view(st)};if(sdOn)v.sd=effect(st.sd,sdDrop);else delete v.sd;outing=true;cancelAnimationFrame(raf);raf=0;S.setLens(null);S.aim(C.V,...area(),null);try{const{bytes,info}=await exportFigure(S,v,{name:SET.id,tool:'モデル調整ツール',...(MV?spansOf(MV,S.live.m):{}),camera:cameraOf(st.c,C.V),step});return{name:SET.id+'.fig',bytes,info,skipped:[...info.skipped.map(s=>s.startsWith('SDF')?'SDF':s),...(lx?['ぼけと明るさ']:[])]}}finally{outing=false;if(my==gen&&S3==S){cur=0;S.play(act);S.step(0);show(st);swayT=performance.now()+4000;draw();Size.soon()}}}
 function auxPane(){if(!aux)return;const b=$('#'+aux),f=document.activeElement?.id,top=b.scrollTop,at=document.activeElement?.selectionStart;
  if(aux=='talk'){if(!globalThis.Glasses)need().then(()=>{},()=>{});if(SET.form&&!formReady())needForm().then(()=>{},()=>{});b.replaceChildren(...talkPane({el,K,P:STY_P,st:()=>st,sel:()=>ui.sel,same,diff:rows2,pics:portrait,redo:()=>{if(aux=='talk')auxPane()},close:()=>openAux(''),open(no,tab){if(no){ui.ptab=tab||ui.ptab;select(+no,{zoom:true})}else{if(tab)ui.gtab=tab;select(0)}},
    put(n,was,back){snap();st=clone(n);changed();refresh();if(back)toast('言葉で変える前の値に戻しました')}}))}
- else b.replaceChildren(...sizePane({el,size:Size,close:()=>openAux('')}));b.scrollTop=top;if(f=='say'){const e=$('#say');e.focus();if(at>=0)e.setSelectionRange?.(at,at)}}
+ else b.replaceChildren(...sizePane({el,size:Size,close:()=>openAux(''),extra:ergoBox({el,why:ergoWhy,make:ergoMake,redo:()=>{if(aux=='size')auxPane()}})}));b.scrollTop=top;if(f=='say'){const e=$('#say');e.focus();if(at>=0)e.setSelectionRange?.(at,at)}}
 /** 今の見た目の画像: 今の見え方と、全身。読み込んだ背景の写真は外して描く */
 async function portrait(){if(!S3||!cam)return null;const[w,h]=area(),s=clone(st),V=C.V,keep={at:V.at.slice(),yaw:V.yaw,pitch:V.pitch,span:V.span},H=SET.live?.r?.height||SET.height,ph=s.b?.k=='img',out=[];if(ph)delete s.b;
  const take=()=>{S3.render();const c=S3.R.domElement,k=Math.min(1,760/Math.max(c.width,c.height)),o=el('canvas',{width:Math.max(1,Math.round(c.width*k)),height:Math.max(1,Math.round(c.height*k))}),g=o.getContext('2d');g.fillStyle='#c4c9cc';g.fillRect(0,0,o.width,o.height);g.drawImage(c,0,0,o.width,o.height);return new Promise(r=>o.toBlob(r,'image/jpeg',.86))};
  try{if(ph)S3.apply(see(s));S3.glow('',null,0);S3.markLock(null);const go=()=>{C.camera(cam);S3.aim(C.V,w,h,lens())};go();out.push(take());if(keep.span<H*.95||ph){const sh=!ph&&!lens()&&S3.shot,v=sh&&shotView(sh,st.b.turn,w/h);Object.assign(V,v?{at:v.at,yaw:st.b.turn,pitch:0,span:v.span}:{at:[0,H*.5,0],yaw:20,pitch:2,span:Math.max(H*1.1,H*.62*h/w)});go();out.push(take())}}
  finally{Object.assign(V,keep);if(ph)S3.apply(see(st));draw()}return(await Promise.all(out)).filter(Boolean)}
 // ---- 表示の準備(開くまでの段階と時間、軽い表示) ----
-const prep=createPrep({el,seg,load,keep,box:$('#prep'),draw:()=>draw(),relight(){if(prep.lite)sdOn=false;show(st);draw();bar()},ready(){Size.soon()},redo:()=>{if(!ui.sel)adj()}});
+const prep=createPrep({el,seg,load,keep,box:$('#prep'),draw:()=>draw(),relight(){if(prep.lite)sdOn=lensOn=sdCam.on=false;show(st);draw();bar()},ready(){Size.soon();if(aux=='size')auxPane()},redo:()=>{if(!ui.sel)adj()}});
 // ---- 最終容量 ----
-const Size=createSize({S3:()=>S3,st:()=>st,base:()=>fresh(st.g.style),vals:formVals,key:s=>JSON.stringify([SET.id,s.m,s.ph,s.s,s.l.g.inn]),note(t){$('#sizeb').textContent=t;if(aux=='size')auxPane()}});
+const Size=createSize({S3:()=>outing?null:S3,st:()=>st,base:()=>fresh(st.g.style),vals:formVals,key:s=>JSON.stringify([SET.id,s.m,s.ph,s.s,s.l.g.inn]),note(t){$('#sizeb').textContent=t;if(aux=='size')auxPane()}});
 // ---- 3D ----
 const VIEWS=()=>{const H=SET.height,y=SET.eye[1];return[['斜め',35,4,H*.498,H*1.085],['顔',18,2,y+.014,.40],['上半身',0,0,H*.72,H*.56],['足元',0,0,H*.12,H*.30]]};
 let cam,dirty=true,raf=0,glowT=0,Q=1,slow=0,fast=0,lastF=0,moving=false,idle=0;
@@ -434,11 +449,11 @@ function layers(P,vis){const paper=$('#paper'),c3=$('#cv3'),t=P.flat?'sheet':P[P
  const k=vis.find(own2);if(k&&S3){const id=k=='prev'?SET.id:otherOf(SET.id);if(k=='prev'){const s=prevSt();T2.want(id,'p'+JSON.stringify(s),()=>sdSleep(s))}else T2.want(id,'o'+JSON.stringify([st.g,st.h,st.l,st.o,st.ho,st.b]),()=>{const o=family(id)=='banko'&&!sim2(id)?'banko-tune-1':`tune-${id}-1`;return{...clean(load(o)?.st||{}),...adopt(clone(st))}})}}
 const sim2=id=>id.endsWith('_f');
 /** 見えている物を描く */
-function paint(P,vis){const[w,h]=area(),d=cur,tk=P[P.top],one=(S,k)=>k=='wire'||k=='form'?S.wire(k,{sel:SET.live||!ui.sel?ui.sel:+RID[ui.sel],w,h,dpr:d}):k=='nosd'||k=='sdform'||k=='sdfull'?S.sdView(k):S.render();C.camera(cam);S3.aim(C.V,w,h,lens(),quick);
+function paint(P,vis){const[w,h]=area(),d=cur,tk=P[P.top],one=(S,k)=>k=='wire'||k=='form'?S.wire(k,{sel:SET.live||!ui.sel?ui.sel:+RID[ui.sel],w,h,dpr:d}):k=='nosd'||k=='sdform'||k=='sdfull'?S.sdView(k):S.render();C.camera(cam);S3.aim(C.V,w,h,lens(),quick);S3.setLens(lensNow());
  if(vis.includes(tk)&&!own2(tk)){one(S3,tk);const c=$('#cv2'),s=S3.R.domElement;if(c.width!=s.width||c.height!=s.height){c.width=s.width;c.height=s.height}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.drawImage(s,0,0)}
  const bk=P[P.top=='a'?'b':'a'];if(vis.includes(bk)&&bk!='sheet'&&!own2(bk))one(S3,bk);
  if(vis.some(own2)&&T2.ready){const f=fine([w,h],cur/fine([w,h]).d,.5);T2.S.size(w,h,f.d,f);C.camera(T2.S.cam);T2.S.aim(C.V,w,h,lens(),quick);T2.S.render()}}
-function tick(t){raf=0;let go=C.tick(t);if(camStep())camNote();if(!go)camFly=false;const P=plan(),L=C.layout(),vis=shownNow(P),vk=vis.join()+P.top,on=S3&&vis.length;if(vk!=seenKey){seenKey=vk;dirty=true}layers(P,vis);$('#fitb').hidden=P.flat||!P.sheet||!act&&C.off()<=2.5;if(!on){dirty=true;$('#marks').hidden=!cp.pins;if(cp.pins)M.place();tagPos();if(go)draw();return}
+function tick(t){raf=0;if(outing)return;let go=C.tick(t);if(camStep())camNote();if(!go)camFly=false;const P=plan(),L=C.layout(),vis=shownNow(P),vk=vis.join()+P.top,on=S3&&vis.length;if(vk!=seenKey){seenKey=vk;dirty=true}layers(P,vis);$('#fitb').hidden=P.flat||!P.sheet||!act&&C.off()<=2.5;if(!on){dirty=true;$('#marks').hidden=!cp.pins;if(cp.pins)M.place();tagPos();if(go)draw();return}
  if(glowT){const k=(t-glowT)/1500,p=byN[ui.sel];if(k<1&&p){S3.glow(p.mat,p.sub,halo?.6*(1-k):(.35+.65*Math.abs(Math.cos(k*9.42)))*(1-k*k),+RID[p.n]);go=true}else{S3.glow('',null,0);glowT=0;dirty=true}}
  if(act?!hold:(S3.phys||S3.live)&&t<swayT){const dt=lastT0?Math.min(.1,(t-lastT0)/1000):0;S3.step(dt);if(T2.ready){T2.play(act);T2.S.step(dt)}lastT0=t;go=true}else lastT0=0;if(go||dirty){S3.markLock(act?null:lockMark());const m=go||moving;quick=m||camMove;fit(!m);paint(P,vis);if(m){const dt=t-lastF;if(lastF&&dt<1500){slow=slow*.8+dt*.2;if(slow>42&&Q>LOWQ){Q*=slow>80?.66:.82;slow=24;fast=0}else if(slow<15&&Q<1){if(++fast>24){Q=Math.min(1,Q*1.15);fast=0}}else fast=0}lastF=t;clearTimeout(idle);idle=setTimeout(()=>{lastF=0;draw()},160)}else{lastF=0;if(cp.pins)M.look()}dirty=false}
  $('#marks').hidden=!cp.pins;if(cp.pins)M.place();tagPos();
@@ -459,7 +474,7 @@ let gen=0,busy=false,ro=null;
 async function boot(){const msg=$('#msg'),cv=$('#cv'),my=++gen;msg.hidden=false;msg.textContent='3Dを読み込み中';prep.begin();
  try{if(!document.createElement('canvas').getContext('webgl2'))throw 0}catch{msg.textContent='この表示では3D（WebGL 2）が使えません。シートと値の調整、保存はこのまま使えます。';return}
  try{const[mod,buf]=await Promise.all([import('./stage.js'),SET.source?null:(async()=>{const r=await fetch(SET.glb);if(!r.ok)throw Error('モデルを取得できません（'+r.status+'）');if(!r.body?.getReader)return r.arrayBuffer();const rd=r.body.getReader(),b=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n+=value.length;if(my==gen)msg.textContent=`3Dを読み込み中 ${(n/1048576).toFixed(1)} MB`}return new Blob(b).arrayBuffer()})()]);
-  if(my!=gen)return;prep.step('build');msg.textContent='3Dを組み立て中';await new Promise(r=>setTimeout(r,30));const phone=Math.min(screen.width,screen.height)<600;if(SET.live){fkey=formKey(st);SET.live.m=formVals(st)}const s3=await mod.createStage({canvas:cv,glb:buf,shadow:phone?1536:2048,set:SET,source:SET.source,lite:prep.lite});if(my!=gen)return s3.lose();S3=s3;prep.attach(s3);forgetTimes();S3.onSd(()=>{draw();sdRedo()});S3.onSlow(sdSlow);cam=S3.cam;if(buf)await Size.seed(S3,buf);if(my!=gen)return;
+  if(my!=gen)return;prep.step('build');msg.textContent='3Dを組み立て中';await new Promise(r=>setTimeout(r,30));const phone=Math.min(screen.width,screen.height)<600;if(SET.live){fkey=formKey(st);SET.live.m=formVals(st)}const s3=await mod.createStage({canvas:cv,glb:buf,shadow:phone?1536:2048,set:SET,source:SET.source,lite:prep.lite});if(my!=gen)return s3.lose();S3=s3;prep.attach(s3);forgetTimes();S3.onSd(()=>{draw();sdRedo();if(lensOn)camRedo()});S3.onSlow(sdSlow);cam=S3.cam;if(buf)await Size.seed(S3,buf);if(my!=gen)return;
   if(S3.live)S3.play(null);show(st);spots();rowsNow();fit(true);
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(my!=gen)return;msg.hidden=false;msg.textContent='3Dの表示が止まりました。ページを開き直してください。調整は残っています。'});
   ro?.disconnect();ro=new ResizeObserver(draw);ro.observe($('#stage'));msg.hidden=true;prep.step('warm');acts();draw();adj()}
@@ -467,11 +482,11 @@ async function boot(){const msg=$('#msg'),cv=$('#cv'),my=++gen;msg.hidden=false;
 /** モデルを替える。前のモデルの値は残し、3Dは捨ててから、選んだ物だけを読み込む */
 async function useModel(id,auto0){if(busy||id==SET.id)return;busy=true;autosave();all();const back=SET.id,msg=$('#msg');msg.hidden=false;msg.textContent='モデルを替えています';
  try{await start0(id)}catch{busy=false;try{await start0(back)}catch{}msg.textContent='モデルの設定を読み込めませんでした。通信を確かめて、もう一度押してください。';all();return}
- if(!auto0)Z.opened(SET.id);res=null;auto=null;gen++;cancelAnimationFrame(raf);raf=0;C.stop();glowT=0;late=null;act=null;hold=false;cmp=false;dirty=true;sdOn=false;sdMsg='';sdDrop.clear();camKey='';T2.free();touch=saved=marked=null;openDiff(false);openAux('');stopTalk();Size.reset();S3?.lose();S3=null;cam=null;shotKey='';
+ if(!auto0)Z.opened(SET.id);res=null;auto=null;gen++;cancelAnimationFrame(raf);raf=0;C.stop();glowT=0;late=null;act=null;hold=false;cmp=false;dirty=true;sdOn=false;sdMsg='';sdDrop.clear();lensOn=sdCam.on=false;lensMsg='';camKey='';T2.free();touch=saved=marked=null;openDiff(false);openAux('');stopTalk();Size.reset();ergoReset();S3?.lose();S3=null;cam=null;shotKey='';
  const a=$('#cv'),c=a.cloneNode(false);a.replaceWith(c);hist=[];$('#undo').disabled=true;gkey='';fkey='';cur=0;kit=null;kitP=null;kitErr=false;at0={};ids={};ownOpen=false;recall();ui.sel=0;name_();stabs();views();acts();list();mark();sheet();adj();badge();gather();high(ui.h);C.line=ui.line;M.build();bar();goTab(tabOf());camGive();busy=false;all();if(saving){savePane();readLogs()}await boot()}
 const name_=()=>{$('#cv').setAttribute('aria-label',`3Dの${SET.name}。押すと部位が選ばれる`)};
 document.fonts?.ready.then(()=>S3&&draw());
 window.claude?.hot?.snapshot?.(()=>({st,ui,model:SET.id}));
 const start=d=>{name_();stabs();views();list();if(d?.st&&d.model==SET.id){st=sdSleep(clean(d.st));ui={...ui,...d.ui}}mark();sheet();adj();badge();high(ui.h);C.line=ui.line;M.build();bar();goTab(tabOf());camGive();boot()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
-window.__tune={view,owned,useModel,get SET(){return SET},get PARTS(){return PARTS},get TABS(){return TABS},get RID(){return RID},get REG(){return REG},get st(){return st},get ui(){return ui},get S3(){return S3},select,hit,toText,fromText,get sets(){return sets},area,draw,C,split:v=>setLine(v),goTab,setLine,tapSheet,tapModel,focus,cp,bar,M,T2,plan,prevSt,rowsOf,get cam(){return cam},Z,use,get res(){return res},get base0(){return base0},K,Size,openAux,portrait,get aux(){return aux},get sdOn(){return sdOn},get sdDrop(){return sdDrop},sdTurn,sdSlow,lens,camPut,camTurn,get camKey(){return camKey}};
+window.__tune={view,owned,useModel,get SET(){return SET},get PARTS(){return PARTS},get TABS(){return TABS},get RID(){return RID},get REG(){return REG},get st(){return st},get ui(){return ui},get S3(){return S3},select,hit,toText,fromText,get sets(){return sets},area,draw,C,split:v=>setLine(v),goTab,setLine,tapSheet,tapModel,focus,cp,bar,M,T2,plan,prevSt,rowsOf,get cam(){return cam},Z,use,get res(){return res},get base0(){return base0},K,Size,openAux,portrait,get aux(){return aux},get sdOn(){return sdOn},get sdDrop(){return sdDrop},get lensOn(){return lensOn},lensTurn,photoFig,lensNow,ergoMake,ergoWhy,sdTurn,sdSlow,lens,camPut,camTurn,get camKey(){return camKey}};

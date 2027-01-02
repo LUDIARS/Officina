@@ -18,9 +18,9 @@ const of=(g,k)=>!g.startsWith('own.')&&!!X.P.item(g,k)?.of;
 /** 服装は項目が多いので、部位ごとに分けて出す */
 export const WEAR={top:['トップス',/^(top|puff|neckline|collar|tuck$|front$)/],sash:['腰に結ぶ帯',/^sash$/],outer:['上着',/^(outer|trim$)/],bottom:['ボトムス',/^(bottom|pleats|rise|belt|stripe|hem|gather|skirt)/],legs:['靴下',/^leg/],shoes:['靴',/^(shoes|boot|sole)/],neck:['首もと',/^neck(?!line)/],seam:['縫い目',/^seam/]};
 /** 髪の項目: 「髪全体」と、場所ごとの「髪の細部」。どこにも入らない新しい項目は「髪全体」に出る。別の組(束、フィット率など)は、formset.js の form.hair(髪全体)と at(場所ごと)に足す */
-export const HAIRS={sides:['横の髪',/^side/],back:['後ろ髪',/^(traceThick|layers|spread|flare)$/],tail:['結び方',/^(tail|tie)/],in:['髪の内側',/^inner$/]};
+export const HAIRS={sides:['サイド',/^side/],back:['後ろ髪',/^(rear|length|topHeight|swell|split|splitAt|sharp|uneven|layers|spread|flare)$/],tail:['結び方',/^(tail|tie)/],in:['髪の内側',/^inner$/]};
 HAIRS.all=['髪型、長さ、色',{test:k=>!Object.entries(HAIRS).some(([n,[,r]])=>n!='all'&&r.test(k))}];
-const HMAIN=['style','traceLength','length','volume','fit','many','split','wide','wavy','wave','root','tip'];
+const HMAIN=['style','traceLength','volume','fit','many','wide','wavy','wave','root','tip'];
 /** 髪の細部の組: area.場所 と lock.束 */
 const DETAIL=/^(area|lock)\./;let now=null;
 /** これから触る束(形の r.locks の1つ)を知らせる */

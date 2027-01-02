@@ -3,13 +3,20 @@
 import {panelWeights} from '../scripts/formkit/skirt.js';
 /** 値: ao=AO sh=影(0=切 1=今の影に足す 2=今の影の代わり) ak=AOの濃さ ar=届く距離[cm] sk=影の濃さ sf=影のやわらかさ q=細かさ lr=計算する解像度(短い辺の画素。0=全画素)
  *  pk=使う物を1つずつ選んだか(0 なら、大元を入れた時に全部 入。sduse.js)
+ *  lf=レンズの採光(カメラの「ぼけ」が入の時だけ。lenscone.js)
  *  光の試作: env=環境光と照り返し(ek=環境光 bk=照り返し) tr=透け(tk=強さ tw=透ける厚み[cm]) */
-export const SD0={ao:0,sh:0,ak:1,ar:8,sk:1,sf:.45,q:1,lr:480,env:0,ek:.7,bk:.9,tr:0,tk:.8,tw:1.2,pk:0};
+export const SD0={ao:0,sh:0,ak:1,ar:8,sk:1,sf:.45,q:1,lr:480,env:0,ek:.7,bk:.9,tr:0,tk:.8,tw:1.2,pk:0,lf:0};
+/** まとめて入れた時の、初めの強さ。光るほど強く見えるので控えめ(st.sd が無い時だけ使う。前の保存と文字列の値は変えない) */
+export const SOFT={ek:.45,bk:.2,tk:.12};
+/** 今の値。まだ何も変えていなければ、初めの強さ */
+export const sdNow=sd=>sd?{...SD0,...sd}:{...SD0,...SOFT};
+/** 初めの強さのままか(持たなくてよい) */
+export const sdSame=s=>!s||Object.keys(SD0).every(k=>s[k]===(SOFT[k]??SD0[k]));
 export const SD_P={ao:[['ak','AO の濃さ',0,1.5,.01],['ar','AO の届く距離（cm）',2,12,.5]],sh:[['sk','影の濃さ',0,1,.01],['sf','影のやわらかさ',0,1,.01]],
  env:[['ek','環境光の強さ',0,1.5,.01],['bk','照り返しの強さ',0,1.5,.01]],tr:[['tk','透けの強さ',0,2,.01],['tw','透ける厚み（cm）',.3,5,.1]]};
-export const isSd=s=>!!s&&!!(s.ao||s.sh||s.env||s.tr);
+export const isSd=s=>!!s&&!!(s.ao||s.sh||s.env||s.tr||s.lf);
 const LIM=Object.fromEntries(Object.values(SD_P).flat().map(r=>[r[0],r]));
-export function sdClean(x){const o={...SD0};for(const k in o){const v=x?.[k];if(typeof v!='number'||!isFinite(v))continue;const r=LIM[k];o[k]=k=='lr'?[0,240,360,480,720].reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a):r?Math.min(r[3],Math.max(r[2],v)):/^(ao|env|tr|pk)$/.test(k)?(v?1:0):Math.min(2,Math.max(0,Math.round(v)))}if(o.ao||o.sh||o.env||o.tr)o.pk=1;return o}
+export function sdClean(x){const o={...SD0};for(const k in o){const v=x?.[k];if(typeof v!='number'||!isFinite(v))continue;const r=LIM[k];o[k]=k=='lr'?[0,240,360,480,720].reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a):r?Math.min(r[3],Math.max(r[2],v)):/^(ao|env|tr|pk|lf)$/.test(k)?(v?1:0):Math.min(2,Math.max(0,Math.round(v)))}if(o.ao||o.sh||o.env||o.tr)o.pk=1;return o}
 /** 初期と同じなら、値ごと持たない(前の保存と同じ形のまま) */
 export const sdPlain=s=>!s||Object.keys(SD0).every(k=>s[k]===SD0[k]);
 /** 開いた値、選んだ値、貼った値から、写しを返す。前の版で入れてあった物は「1つずつ選んだ物」として残し、大元を入れた時に同じ選びで出す。SDF は、大元のスイッチを人が押した時だけ入る */
@@ -42,7 +49,7 @@ function cores(r){const B=r.body,J=B.J,h=B.h,out={},seg=(a,b,rad,up)=>p=>{const 
 /** スカート: 座ると骨の間が大きく開くので、箱にせず、24の向き × 4段の粗い布のまま渡す(毎コマ、見える布と同じ重みで曲げて書き込む)。置き場所と重みは、スカートの式 panelWeights から */
 function cloth(r){const K=r.skirt;if(!K)return null;const B=r.body,n=24,V=[0,.33,.66,1],P=[],J=[],W=[],T=[],q=K.panels.map(p=>p.at.map(a=>Math.hypot(a[0],a[2]-B.centreZ(a[1])))),y0=K.rows[0]+.02*B.h,y1=K.rows[2];
  for(const v of V)for(let i=0;i<n;i++){const f=i/n*8,a=Math.floor(f),t=f-a,y=y0+(y1-y0)*v,u=clamp((y-K.rows[0])/(K.rows[2]-K.rows[0]),0,1)*2,j=Math.min(1,Math.floor(u)),R=k=>q[k%8][j]+(q[k%8][j+1]-q[k%8][j])*(u-j),rad=R(a)*(1-t)+R(a+1)*t,p=[Math.sin(f/8*2*Math.PI)*rad,y,B.centreZ(y)+Math.cos(f/8*2*Math.PI)*rad],w=panelWeights(B,K.rows,p,B.trunkW(p)).sort((x,y)=>y[1]-x[1]).slice(0,4),s=w.reduce((a,b)=>a+b[1],0);P.push(...p);for(let k=0;k<4;k++){J.push(w[k]?r.index[w[k][0]]:0);W.push(w[k]?w[k][1]/s:0)}}
- for(let j=0;j<V.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;T.push(a,b,a+n,b,b+n,a+n)}return{P,J,W,T,piece:Math.max(0,r.pieces.findIndex(p=>p.slot=='skirt'&&!tiny(p)))}}
+ for(let j=0;j<V.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;T.push(a,b,a+n,b,b+n,a+n)}return{P,J,W,T,piece:Math.max(0,...[[p=>p.slot=='skirt'],[p=>p.name=='bottom'],[p=>p.name=='top']].map(([f])=>r.pieces.findIndex(p=>f(p)&&!tiny(p))).filter(i=>i>=0).slice(0,1))}}
 /** 服の厚み: 芯を、服の面のすぐ内側までふくらませる(薄い皮だけだと、粗い目で穴があく)。芯に沿った12の輪 × まわりの10の向きごとに、一番外の服に近い距離を使う。腕と脚は、胴の服まで拾わないよう 3.4 cm まで */
 function swell(g,R){const c=g.core;if(c.still)return()=>0;const n=12,m=10,lim=c.raw?.06:.034,bin=Array.from({length:n*m},()=>[]),f=c.raw||c.f,st=Math.max(1,Math.floor(g.T.length/16000)),turn=()=>(cores.a/(2*Math.PI)+1)*m%m;for(let i=0;i<g.T.length;i+=st){const d=f(at(R,g.P[i*3],g.P[i*3+1],g.P[i*3+2]));if(d<lim)bin[Math.min(n-1,Math.floor(cores.k*n))*m+Math.floor(turn())].push(d)}
  const e=bin.map(b=>b.length>5?Math.max(0,b.sort((x,y)=>x-y)[Math.floor(b.length*.88)]-.004):0),q=(i,j)=>e[i*m+(j+m)%m];return()=>{const x=clamp(cores.k*n-.5,0,n-1),i=Math.min(n-2,Math.floor(x)),u=x-i,y=turn()-.5,j=Math.floor(y),v=y-j;return(q(i,j)*(1-v)+q(i,j+1)*v)*(1-u)+(q(i+1,j)*(1-v)+q(i+1,j+1)*v)*u}}

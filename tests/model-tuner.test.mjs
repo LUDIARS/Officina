@@ -38,7 +38,7 @@ const M = await at('model.js'), S = await at('state.js'), F = await at('form.js'
 const values = { banko: 'models/banko/values.json', stargazer: '../example/stargazer.json', courier: '../example/courier.json' }, json = (f) => JSON.parse(readFileSync(join(TUNER, f), 'utf8'));
 const open = async (id) => { const s = formSet({}, (await at(`models/${id}/set.js`)).SET, json(values[id]), globalThis.Glasses); M.setModel(s); await F.need(); return s; };
 for (const id in values) test(`${id}: values, parts and sheets fit together, settings survive as text`, async () => {
-  const left = [], v = clean(json(values[id]), left); assert.deepEqual(left, []); assert.equal(v.figure, 'young'); assert.ok(!('bust' in v.body));
+  const left = [], v = clean(json(values[id]), left); assert.deepEqual(left.filter((k) => k !== 'face.crown'), []); /* a value of a later formkit: an earlier one leaves it out */ assert.equal(v.figure, 'young'); assert.ok(!('bust' in v.body));
   const s = await open(id), known = new Set(s.parts.map((p) => p.n)); assert.equal(s.id, id + '_f'); for (const g of s.groups) for (const n of g[1] || []) assert.ok(known.has(n), `${g[0]} ${n}`);
   for (const t of s.tabs) if (t.img) for (const k of ['', '_map']) assert.ok(existsSync(join(TUNER, `${s.sheets}${t.img}${k}.jpg`)), t.img + k);
   const st = S.fresh('pbr'), part = s.regions[2][0]; assert.deepEqual(S.fromText(S.toText(st)), S.clean(st));
@@ -48,6 +48,17 @@ for (const id in values) test(`${id}: values, parts and sheets fit together, set
 });
 test('the list of models is the three made of formulas', () => assert.deepEqual(M.MODELS.map((m) => m.id), Object.keys(values).map((k) => k + '_f')));
 
+test('a WebGL shader becomes one for Vulkan', async () => {
+  const { convert } = await at('glsl450.js'), head = '#version 300 es\n#define ON 1\nprecision highp float;\n', q = convert(head + 'in vec3 position;\nuniform mat4 projectionMatrix;\nuniform float a[2];\nout vec2 vU;\n#if ON==1\nvoid main(){vU=position.xy*a[1];gl_Position=projectionMatrix*vec4(position,1.);}\n#else\nbroken\n#endif\n', head + 'in vec2 vU;\nuniform sampler2D t;\nuniform vec3 c;\nout vec4 o;\nvoid main(){o=vec4(c,1.)*texture(t,vU);}\n');
+  assert.deepEqual(q.inputs, [{ name: 'position', type: 'vec3' }]); assert.deepEqual(q.samplers.map((s) => s.name), ['t']); assert.equal(q.block.at.a.s, 16); assert.equal(q.block.at.c.o % 16, 0); assert.equal(q.block.size % 16, 0);
+  for (const x of [q.vert, q.frag]) { assert.match(x, /^#version 450/); assert.doesNotMatch(x, /broken|#if|highp/); } assert.match(q.vert, /layout\(location=0\) +out vec2 vU;/); assert.match(q.frag, /layout\(location=0\) +in vec2 vU;/);
+});
+test('away from claude.ai the file for Ergo is saved by the browser itself', async () => {
+  const { ergoBox } = await at('ergopane.js'), made = [], el = (t, p = {}, ...c) => ({ t, ...p, c }), was = globalThis.document, url = URL.createObjectURL; let kept, clicks = 0;
+  globalThis.document = { querySelector: () => null, createElement: () => ({ click() { clicks++; kept = this; } }) }; URL.createObjectURL = (b) => (made.push(b), 'blob:x');
+  try { const K = { el, why: () => '', make: async () => ({ name: 'a.fig', bytes: new Uint8Array(5), skipped: ['背景'] }), redo() {} }; ergoBox(K); await new Promise((r) => setTimeout(r)); const button = ergoBox(K).find((e) => e.t === 'div').c[0]; await button.onclick(); assert.equal(clicks, 1); assert.equal(kept.download, 'a.fig'); assert.equal(made[0].size, 5); assert.match(ergoBox(K).at(-1).textContent, /保存しました.*背景/); }
+  finally { globalThis.document = was; URL.createObjectURL = url; }
+});
 test('exporting stops at a file nobody has looked at, and at a text that has changed', async () => {
   const d = mkdtempSync(join(tmpdir(), 'tuner-')); try { mkdirSync(join(d, 'physics')); for (const [f, t] of [['new.js', ''], ['cel.js', 'x'], ['physics/a.js', 'x'], ['warm.js', 'changed']]) writeFileSync(join(d, f), t); const { out, errs } = await X.collect(d);
     assert.ok(errs.some((e) => /new\.js/.test(e))); assert.ok(errs.some((e) => /warm\.js/.test(e) && /0回/.test(e))); assert.ok(errs.some((e) => /state\.js/.test(e))); assert.deepEqual([...out.keys()], ['warm.js']); } finally { rmSync(d, { recursive: true }); }

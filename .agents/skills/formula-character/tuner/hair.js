@@ -78,7 +78,7 @@ float hRow(float x,float w,float gap,float lw,float pr){float k=log2(max(w*7./ga
 float hLine(vec2 q,float w){float ok=smoothstep(.5,.9,vHd.w);if(ok<.02)return 0.;float gap=uSize*mix(11.,3.6,uHr1.x);
  return max(hRow(q.x,w,gap,.085+.03*uHr1.w,mix(.45,.95,uHr1.x)),hRow(q.x+.31,w,uHr1.y*1.6,.055*clamp(uHr1.z,0.,2.),.8))*ok;}
 // 天使の輪。頭の中心から見た高さで置き、毛ごとに上下へずらす
-float hRing(vec2 q,vec3 N,vec3 V){float d=normalize(vRest-uHrC).y,j=uHr3.x*((vnoise(vec2(q.x/max(uSize*4.,.0016),2.))-.5)*.075+(vnoise(vec2(q.x/uHr1.y*.9,4.))-.5)*.085+(fract(sin(vHair.w*651.7)*437.5)-.5)*.05),p=d-.66-uHr2.z*.3+j,g=uHr2.y;
+float hRing(vec2 q,vec3 N,vec3 V){float d=normalize(vRest-uHrC).y,j=uHr3.x*((vnoise(vec2(q.x/max(uSize*4.,.0016),2.))-.5)*.075+(vnoise(vec2(q.x/uHr1.y*.9,4.))-.5)*.085+(fract(sin(floor(vHair.w*997.+.5)/997.*651.7)*437.5)-.5)*.05),p=d-.66-uHr2.z*.3+j,g=uHr2.y;
  return max(smoothstep(.062*g,.050*g,abs(p)),uHr5*smoothstep(.034*g,.024*g,abs(p+.155+.05*g)))*smoothstep(.15,.5,dot(N,V));}
 float hEnds(){float t=vHair.z,k=uHr3.z*(1.-smoothstep(0.,.55,t))+uHr3.w*smoothstep(.45,1.,t);return k>0.?1.-.74*min(k,1.):1.-k*1.1;}
 #endif

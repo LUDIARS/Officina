@@ -109,10 +109,10 @@ export function createBackdrop({R,scene,sun,look,height,big=true}){
   W.uBgR.value.set(c,s);W.uBgG.value.set(g,m)}
  const z3=new THREE.Vector3(),ph0=()=>b.k=='img'&&b.pic;
  /** 構図から決まる、地面と奥行きの値 */
- const lay0=()=>{const A=back.material.uniforms;A.uB.value.set(S.f,S.h,S.eye,S.t);A.uY.value.w=0;look.air(S.d)};
+ const wallW=()=>{const w=SCENES[b.k]?.wall;if(w)back.material.uniforms.uA.value.w=S.d+w[1]};const lay0=()=>{const A=back.material.uniforms;wallW();A.uB.value.set(S.f,S.h,S.eye,S.t);A.uY.value.w=0;look.air(S.d)};
  /** 写真のカメラ P(campose.js の poseOf)。体の左右の回転は今までどおり体だけが回り、背景は正面のまま */
  function lensAim(P,asp,quick){cl=P;rough=!!quick||r0;const[,cy,cz]=toCam(P.pos,yaw),cx=toCam(P.pos,yaw)[0],S0=shot(b,height()),e=Math.max(.03,cy),A=axes(0,P.pitch,P.roll);S={t:P.t,d:cz,h:-P.sy,sx:P.sx,f:S0.f,eye:e,cx,dt:P.D*P.t,px:cx-S0.cx,rc:[A.R[0],A.U[0],A.N[0],A.R[1],A.U[1],A.N[1],A.R[2],A.U[2],A.N[2]]};
-  photoCam(cam,P,asp);const a=.5,c=a*asp,q=R.getDrawingBufferSize(new THREE.Vector2()),u=back.material.uniforms;u.uWn.value.set(0,0,c,a);W.uBgW.value.set(-c,-a,2*c/q.x,2*a/q.y);u.uB.value.set(S.f,S.h,e,Math.max(.2,P.D));u.uY.value.set(A.R[1]*P.t,A.U[1]*P.t,(A.R[1]*P.sx+A.U[1]*P.sy)*P.t-A.N[1],1);look.air(Math.max(.2,P.D))}
+  photoCam(cam,P,asp);const a=.5,c=a*asp,q=R.getDrawingBufferSize(new THREE.Vector2()),u=back.material.uniforms;u.uWn.value.set(0,0,c,a);W.uBgW.value.set(-c,-a,2*c/q.x,2*a/q.y);u.uB.value.set(S.f,S.h,e,Math.max(.2,P.D));wallW();u.uY.value.set(A.R[1]*P.t,A.U[1]*P.t,(A.R[1]*P.sx+A.U[1]*P.sy)*P.t-A.N[1],1);look.air(Math.max(.2,P.D))}
  return{cam,get on(){return on},get S(){return on?S:null},hide:[back,ground],get b(){return b},
   /** 値を入れる。x=null で背景なし */
   set(x,quick){rough=r0=!!quick;const was=on;on=isBg(x);b=on?x:null;back.visible=ground.visible=on;if(!on){if(was){look.ground(null);sun.shadow.camera.far=far0;sun.shadow.bias=bias0;sun.shadow.camera.updateProjectionMatrix();key=ty=ekey=''}cl=null;return on}
