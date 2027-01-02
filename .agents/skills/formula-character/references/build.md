@@ -14,9 +14,10 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 | `own.js` | own parts, flowers | pieces |
 | `locks.js` | finished locks | the same locks longer, closer, bent, divided ...: `reshape`, `finish` |
 | `traced.js` | `m.sculpt` | head and hair from measured numbers |
-| `skirt.js` | a build | bones of a skirt and their simulation |
+| `skirt.js` | a build | bones of a skirt (pleats, flare, narrow, dress, coat) and their simulation |
 | `moves.js` | a build | the movements: `movesOf(m)` all names, `WALKS` manners of walking, `played` a movement that came with the model |
 | `seams.js` | the clothes | thin strips along the seams |
+| `overwear.js` | the clothes | lets a jacket out where clothes under it would come through |
 | `glb.js` | a build | `toGlb(build, m)` |
 
 ## Pieces

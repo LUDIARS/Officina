@@ -5,7 +5,7 @@ import { add, clamp, curve, dot, len, lerp, mix, mul, smin, step, sub, unit, cro
 /** Bare arms from t0 to the wrist, both sides. */
 export function arms(B, t0) {
   const P = new Piece('arms', 'skin', { line: 1 }), f = B.field({ trunk: 0, arm: 0 }), rows = Math.max(4, Math.round(22 * (1 - t0))), n = 18;
-  for (const s of [1, -1]) P.grid(rows, n, (i, j) => B.onArm(f, j / n * 2 * Math.PI, lerp(t0 < .02 ? -.115 : t0, .985, i / (rows - 1)), s), { fanStart: t0 < .02 ? B.armFrame(-.115, s).c : null, closed: true, flip: s < 0, bones: q => dot(sub([q[0] * s, q[1], q[2]], B.J.upperArm), unit(sub(B.J.lowerArm, B.J.upperArm))) < .09 * B.h / 1.6 ? B.skinW(q) : B.armW(q, s), aux: i => [3, 0, 1, 0] });
+  for (const s of [1, -1]) P.grid(rows, n, (i, j) => B.onArm(f, j / n * 2 * Math.PI, lerp(t0 < .02 ? -.115 : t0, .985, i / (rows - 1)), s), { fanStart: t0 < .02 ? B.armFrame(-.115, s).c : null, closed: true, flip: s < 0, bones: q => B.sleeveW(q, s), aux: i => [3, 0, 1, 0] });
   return P;
 }
 /** Both hands: a palm and five fingers that share one surface. round: the fingers end in half a ball (sculpt.fine), else in a cone. */
