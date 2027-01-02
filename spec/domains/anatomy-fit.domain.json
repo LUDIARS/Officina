@@ -1,0 +1,17 @@
+{
+  "name": "anatomy-fit",
+  "description": "Support boundary measuring a character model at named landmarks, comparing the measures with cited statistics of people within limits set by the style, proposing and applying changes to a copy of a formula character, and drawing plain pictures for looking. Does not own the formulas of a character, sculpting, style decisions, measuring of real persons or visual acceptance.",
+  "membership": [
+    {
+      "pathPattern": "(^|/)\\.agents/skills/anatomy-fit/(scripts|data|example)/.*\\.(js|mjs|json)$"
+    },
+    {
+      "pathPattern": "(^|/)tests/anatomy-fit\\.test\\.mjs$"
+    }
+  ],
+  "specRefs": [
+    "spec/anatomy-fit.md"
+  ],
+  "presetRules": [],
+  "templateRules": []
+}

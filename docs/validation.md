@@ -187,3 +187,18 @@ Same container as above, four cores, no graphics card, Node. Both characters of 
 Known faults: in a very fast turn back the hair spreads to the side for a moment; hands may touch skirt and coat; fingers follow without weight.
 
 Not tested: a browser (the page was built and its program run in Node only), a phone, three.js itself, a game engine, slopes, stairs, several characters at once, clips from motion capture.
+
+## 2027-01-02: `anatomy-fit`
+
+Container with 4 cores, Node 22, no browser and no graphics card.
+
+- `tests/anatomy-fit.test.mjs`: 13 pass, about half a minute. The tests of the other skills were run beside it; those that need Blender were skipped.
+- **Table:** 53 measures, 190 rows, 18 sources, each opened and read. Left out because no source could be checked: head count of young grown people, lengths of the single finger bones, place of the brows, ears of grown East Asians with a spread. Sources that an earlier hand-made table had used were replaced: widths of nose and mouth from 15 orthodontic patients, head size from four girls, ears from another region.
+- **Landmarks** on all six examples of `formula-character`: 40 to 190 ms each. With the bands for `cel`, five of them have nothing out of range; the older traced `courier` has four rows (upper lip, height of the face, ears), which may come from how its head was traced. `adult`: the lower end of the ears is 22 mm above the base of the nose, which the relations report.
+- **A `.glb`** written from a character and measured through a marks file: eight measures within .6 mm of the character's own.
+- **Whole round, `lamplighter` as semi-realistic** with iris and tilt kept and the opening of the eyes aimed at 1.35 times the mean: 7 measures out of range before, none after. Width of the eyes 275 % of the mean to 140 %, mouth 53 to 65, wings of the nose 40 to 55. 11 s, of it a few for the pictures. Looked at from four sides, grey and dressed: the lash line no longer runs to the ear, the narrow eyes stay. **Not passed:** from the side the underside of the jaw is a blade and the lower face flat, from below there are no nostrils. No setting reaches these; `references/form-fixes.md` says which formula would.
+- The same man as `real`: 16 out before, 7 after. An early version brought the nose to its mean length without its width and made a beak; now a relation holds that back. The chin comes out too pointed and the neck shows steps: these formulas are not made for realistic faces.
+- `stargazer_v2`, a child, as semi-realistic: 8 before, 2 after. Face and stature only.
+- Found on the way and fixed: the width of the wings jumped from edge to edge of the net, which stopped the search early; widening the head made every ratio look better, so its breadth now stays within the range of people.
+
+Not tested: a model from another program, VRM, a sculpted head with real lids, people over 40, a browser. The fitted examples are not in the repository and nothing of the characters was changed. Whether the faces are better is for the owner of the characters to say.

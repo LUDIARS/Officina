@@ -29,6 +29,7 @@
 | `sheet-materials` | 三面図の材質を部品ごとに読み取り、どのスキルのどの手順で作るかを図と表にする。その表から、計算で作る質感を三面図と3Dモデルに付ける |
 | `formula-character` | 3Dキャラを数キロバイトの値で持ち、読み込むときに体・顔・髪・服・骨を数式から組み立てる。体形、髪型、服、眼鏡、花、塗り、輪郭線、影を後から変えられる |
 | `dynamic-motion` | 決まった動きに体の重さを足す「ダイナミックモード」。入/切できる。急に止まると一歩出して踏みとどまり、着地でひざが沈み、立っている足は滑らない。髪とスカートもブラウザで毎コマ揺れる |
+| `anatomy-fit` | 顔と体のパーツを、解剖と人の寸法の統計に照らして測り、外れた所と直す量を出し、直して測り直す。画風と残す特徴を先に決めるので、誇張した顔を平均へ寄せない |
 
 ### キャラクターを描く
 
@@ -104,6 +105,18 @@ node .agents/skills/dynamic-motion/scripts/page.mjs work/dynamic.html .agents/sk
 ```
 
 画家が手で付けた質感や、その服だけのしわは入りません。そういうモデルは `character-modelling` で作ります。
+
+### 解剖と統計でパーツを整える
+
+> $anatomy-fit このキャラの顔をセミリアルとして見て、外れている所を直して。切れ長の目は残して。
+
+キャラの目、鼻、口、耳、輪郭、体の比率を測り、解剖の資料と人の寸法の統計と並べます。外れの大きい順に直す量が出て、数式モデルなら直した写しと前後の絵まで作ります。元のファイルは変えません。平均は崩れを見つける物差しで、正しい顔とは扱いません。数字だけでは合格にせず、絵で見る9項目を必ず埋めます。
+
+```bash
+node .agents/skills/anatomy-fit/scripts/anatomy.mjs fix .agents/skills/formula-character/example/lamplighter.json .agents/skills/anatomy-fit/example/lamplighter.intent.json --out work/fit
+```
+
+実在の人を測る使い方はできません。[測る項目と出典の表](.agents/skills/anatomy-fit/references/measures.md)に、資料ごとの集団、人数、使える範囲があります。
 
 ### 効果音を作る
 
