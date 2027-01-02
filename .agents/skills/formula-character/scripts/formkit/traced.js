@@ -19,7 +19,13 @@ export function cleanSculpt(x) {
   if (packed(x.head, LOWS * COLS.length, 1)) o.head = x.head;
   if (H && typeof H === 'object' && typeof H.kind === 'string' && /^[bsk]{1,240}$/.test(H.kind) && packed(H.locks, H.kind.length * ROWS * EACH, 2)) { o.hair = { kind: H.kind, locks: H.locks }; const S = Array.isArray(H.sheets) ? H.sheets.slice(0, 6).filter(s => s && ['hairBack', 'hairInner', 'hairBangs', 'hairSides'].includes(s.k) && s.w > 2 && s.h > 2 && s.w < 80 && s.h < 80 && packed(s.d, s.w * s.h * 3, 2)).map(({ k, w, h, d }) => ({ k, w, h, d })) : []; if (S.length) o.hair.sheets = S; }
   if (x.at && typeof x.at === 'object' && (o.jaw || o.head)) { const q = {}; for (const k of ['gap', 'ey', 'mx', 'my']) if (Number.isFinite(x.at[k]) && Math.abs(x.at[k]) < 200) q[k] = x.at[k]; if (Object.keys(q).length) o.at = q; } // where eyes and mouth lay when the head was traced
+  const fine = cleanFine(x.fine); if (fine) o.fine = fine;
   return Object.keys(o).length ? o : null;
+}
+/** Numbers for the finer build: names, short words, numbers, switches, and lists of them, a few levels deep. Anything else is left out. */
+export function cleanFine(x) {
+  let count = 0; const ok = (v, d) => { if (++count > 6000) return undefined; if (Number.isFinite(v)) return Math.abs(v) < 1e5 ? v : undefined; if (typeof v === 'boolean') return v; if (typeof v === 'string') return /^(#[0-9a-fA-F]{6}|[a-zA-Z][\w.-]{0,23})$/.test(v) ? v : undefined; if (!v || typeof v !== 'object' || d > 5) return undefined; if (Array.isArray(v)) { const a = v.slice(0, 400).map(q => ok(q, d + 1)); return a.some(q => q === undefined) ? undefined : a; } const o = {}; for (const k of Object.keys(v).slice(0, 80)) { if (!/^[a-zA-Z]\w{0,23}$/.test(k) || k in Object.prototype) continue; const q = ok(v[k], d + 1); if (q !== undefined) o[k] = q; } return o; };
+  const o = x && typeof x === 'object' && !Array.isArray(x) ? ok(x, 0) : null; return o && o.v === 1 ? o : null;
 }
 const spline = P => { const g = curve(P.map((q, i) => [i, ...q])); return g; };
 /** Locks and sheets of a traced head of hair. hair: Hair. */

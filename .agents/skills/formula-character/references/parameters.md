@@ -63,7 +63,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
-| `type` | 目のベース | `plain` `tsuri` `tare` `maru` `kire` `jito` `rin` `otona` `nemu` `tsubu` | `plain` |  |
+| `type` | 目のベース | `plain` `tsuri` `tare` `maru` `kire` `jito` `rin` `otona` `nemu` `tsubu` `sumi` `kagayaki` | `plain` |  |
 | `eyeSize` | 大きさ | 70 % to 122 % | 100 % |  |
 | `w` | 幅 | 90 to 220 | 168 | start depends on `type` |
 | `tilt` | 目尻の上がり | -90 to 150 | 22 | start depends on `type` |

@@ -156,3 +156,34 @@ Same container as above, four cores, no graphics card.
 Known faults: brows are thin, hair has fewer fine strands than the painted one, sleeves have hardly any folds, cloth has no painted weave or wear, cuffs of fur are smooth.
 
 Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and movements recorded from people.
+
+## 2027-01-01: `dynamic-motion`
+
+Same container as above, four cores, no graphics card, Node. Both characters of `character-modelling` as `.glb`, walking `light`, scenes of `measure.mjs`, 60 frames a second. Each pair is the motion as it is → dynamic mode, settings at 1; hair and skirt swing in both.
+
+| | sole slides, mm in all (longest) | body at rest after, s | largest jolt, m/s | hair in the body, % of vertices | skirt in the legs, % |
+|---|---|---|---|---|---|
+| stargazer, four steps | 13.8 (4.3) → 3.5 (0.7) | 0 → 0.05 | 0.71 → 0.95 | 0.009 → 0.012 | 0 → 0 |
+| stopped in the middle of a step | 273.1 (133.7) → 12.7 (4.5) | 0.23 → 1.18 | 0.71 → 1.07 | 0.054 → 0.019 | 0 → 0 |
+| turns round | 0 → 0.3 (0.1) | 0 → 0.09 | 0.98 → 1.13 | 0.170 → 0.181 | 0 → 0 |
+| turns back half-way | 45.4 → 4.1 | 0 → 0.1 | | 0.238 → 0.468 | |
+| bows | 0 → 0 | 0 → 0.18 | 0.15 → 0.05 | 0.091 → 0.140 | 0 → 0 |
+| the file's own clip | 168 → 0.3 | | | 1.008 → 1.251 | |
+| courier, four steps | 27.6 (7.7) → 8.4 (5.0) | 0 → 0 | 0.80 → 1.03 | 0.008 → 0.009 | 0 → 0 |
+| stopped in the middle of a step | 239.9 (113.1) → 17.7 (5.0) | 0.23 → 1.13 | 0.80 → 1.03 | 0.043 → 0.035 | 0 → 0 |
+| turns round | 0 → 1.4 (0.7) | 0 → 0.02 | 0.76 → 0.92 | 0.017 → 0.077 | 0 → 0 |
+| turns back half-way | 45.5 (24.1) → 7.3 (3.1) | 0 → 0.02 | 0.77 → 0.92 | 0.064 → 0.076 | 0 → 0 |
+| bows | 0 → 0 | 0 → 0.12 | 0.03 → 0.03 | 0.065 → 0.060 | 0 → 0 |
+| the jump of the file | 59.5 (25.9) → 7.2 (6.1) | 0 → 0.47 | 6.18 → 2.80 | 0.117 → 0.410 | 0.551 → 0.745 |
+
+- So sliding falls to a twentieth and a thirteenth when they are stopped, and the price is a second in which she takes her step. Jolts get slightly larger in walking, stopping and turning, because feet now land; in the jump they are less than half. Hair gets a little deeper into the body in fast scenes.
+- **Time:** 0.5 to 1.3 ms for a frame on average; several times that while all four cores were busy with other work. The first frames of a program take longer, up to 9 ms.
+- **Sixteen minutes of cuts** at random moments, 172 to 179 in each of four runs, with random settings and frames of 7 ms to 1.1 s: no bad value, no bone below the floor, hips at most 0.16 m from where the motion wants them.
+- Characters of `formula-character`: all nine movements of that skill (stand, walk, sit, look, raise, wave, hip, think, bow) and one that comes with a character, with both examples and the grown-up one: no bad value, 0.25 to 0.9 ms a frame. Soles slide 2 to 3 mm in three seconds of its walk (45 to 50 mm with the mode off) and less than 7 mm when she sits down (up to 85 mm off); sitting and raised arms end within 6 mm of the movement. Walking, standing, sitting down, getting up, looking and raising the arms were looked at.
+- **Hair styles:** all 22 styles of `formula-character`, each on both examples, through walking, stopping, two turns, a bow, sitting down and standing: no bad value, no tip faster than 2.1 m/s against the head, at rest 1.1 to 1.8 s after the last movement. Numbers only; the styles were not looked at in motion.
+- **Landing:** in the narrow ways of walking a passing foot goes around the other one. It came back to its line so late that it moved 8 to 11 mm aside in the last frame before it stood. Now it is back in time: 1 to 3 mm, and a test holds it below 4.
+- **Looked at** as pictures, four to ten a second, with and without: walking, sudden stop, turning round and back, bow, wave, the file's own clip; and a film of both characters side by side. Found on the way and fixed: feet that stopped dead at a cut, knees that snapped when straight, hair in the shoulder in turns, locks that showed their dark inside, hands that sank into the clothes in the bow.
+
+Known faults: in a very fast turn back the hair spreads to the side for a moment; hands may touch skirt and coat; fingers follow without weight.
+
+Not tested: a browser (the page was built and its program run in Node only), a phone, three.js itself, a game engine, slopes, stairs, several characters at once, clips from motion capture.

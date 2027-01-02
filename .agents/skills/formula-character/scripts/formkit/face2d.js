@@ -4,7 +4,7 @@
 // sharp at any size, and every feature can be moved and widened while the camera turns. `shade` is the same drawing for the processor.
 export const LINE = 1228.8, SIZE = 2048;
 const TAU = Math.PI * 2, BASE_IRIS = '#a13c5d';
-export const EYE0 = { gap: 322, ey: 0, w: 168, tilt: 22, up: 102, upx: .47, rnd: .95, dn: 108, dnx: .5, lt: 34, li: 7, lp: 1.05, n: 2, tl: 34, td: 10, tb: .7, iw: .2, od: .35, bn: 1, bl: 18, cr: .9, ch: 84, lo: .7, lg: 18, ir: 122, iq: 1.16, ix: 2, gz: 0, iy: 0, cv: .15, ps: .5, pq: 1.15, pk: .6, ray: .25, hs: 0, hn: 2, hx: -.34, hy: -.34, hr: .27, hr2: .14, by: 0, ba: 0, bt: 1, bc: 1, bl2: 1, bx: 0 };
+export const EYE0 = { gap: 322, ey: 0, w: 168, tilt: 22, up: 102, upx: .47, rnd: .95, dn: 108, dnx: .5, lt: 34, li: 7, lp: 1.05, n: 2, tl: 34, td: 10, tb: .7, iw: .2, od: .35, bn: 1, bl: 18, cr: .9, ch: 84, lo: .7, lg: 18, ir: 122, iq: 1.16, ix: 2, gz: 0, iy: 0, cv: .15, ps: .5, pq: 1.15, pk: .6, ray: .25, hs: 0, hn: 2, hx: -.34, hy: -.34, hr: .27, hr2: .14, by: 0, ba: 0, bt: 1, bc: 1, bl2: 1, bx: 0, art: 0 };
 export const MOUTH0 = { mx: 0, my: 470, mw: 76, mc: 15, ma: 0, mo: 0, mq: .45, mv: 0, ml: 8.5, mk: .6, ms: .9, mg: 46, te: 0, tb2: 0, tg: 0, fg: 0, to: 0, tp: 0, tx: 0 };
 export const COLOR0 = { iris: '#3f7f86', lash: '#2e2024', brow: '', line: '#a55c58', inn: '#8c3a47', tongue: '#e88b8e', blush: .8, nose: 1 };
 // ---- starting points: families of eyes and mouths, each with numbers of its own ----
@@ -19,6 +19,8 @@ export const EYES = [
  { id: 'otona', n: '大人の目', d: '化粧をした、細長い目。', p: { w: 186, tilt: 46, up: 72, upx: .55, rnd: .9, dn: 78, lt: 44, lp: 1.1, n: 4, tl: 52, td: 20, tb: .9, od: .6, bn: 3, bl: 23, cr: 1.5, cv: .24, ir: 106, ps: .46, hr: .22, ch: 68 } },
  { id: 'nemu', n: '物静かな目', d: 'まぶたが降りた、おとなしい目。', p: { tilt: 14, up: 52, upx: .5, rnd: .8, dn: 120, lt: 38, lp: .8, tl: 34, td: -8, cv: .33, ir: 120, hr: .22, od: .4, bc: .6, ch: 72 } },
  { id: 'tsubu', n: 'つぶらな瞳', d: '小さくくりっとした目。', p: { w: 118, gap: 314, tilt: 4, up: 102, upx: .5, rnd: 1, dn: 100, lt: 20, lp: .5, li: 12, n: 0, tl: 12, td: -10, iw: 0, cv: .06, ir: 106, iq: 1.14, ps: .66, pk: .8, hr: .3, hr2: .15, cr: .5, ch: 54, lo: 0, by: 6, bl2: .8 } },
+ { id: 'sumi', n: '澄んだ目', d: '描き込んだ目。まつ毛の束、二重、瞳の層を持つ、静かな目。', p: { art: 1, gap: 304, w: 150, tilt: 20, up: 100, upx: .46, rnd: .92, dn: 100, dnx: .52, lt: 40, li: 11, lp: .7, n: 3, tl: 46, td: 7, od: .46, bn: 3, bl: 15, cr: .95, ch: 62, lo: .5, lg: 15, ir: 112, iq: 1.18, cv: .18, ps: .36, pq: 1.28, ray: .5, hn: 3, hx: -.26, hy: -.42, hr: .215, hr2: .10, by: 38, bt: 1, bl2: .86, bc: .9, ba: 2 } },
+ { id: 'kagayaki', n: '輝く目', d: '描き込んだ目。大きく丸く、光の多い目。', p: { art: 1, gap: 306, w: 150, tilt: 8, up: 116, upx: .48, rnd: 1, dn: 104, dnx: .5, lt: 40, li: 11, lp: .65, n: 3, tl: 42, td: 4, od: .42, bn: 3, bl: 15, cr: .95, ch: 58, lo: .5, lg: 15, ir: 120, iq: 1.15, cv: .14, ps: .37, pq: 1.22, ray: .5, hn: 3, hx: -.26, hy: -.42, hr: .235, hr2: .11, by: 28, bt: 1.1, bl2: .84, bc: 1.25, ba: 1 } },
 ];
 export const MOUTHS = [
  { id: 'plain', n: 'ふつう', d: '力の抜けた、閉じた口。', p: {} },
@@ -117,7 +119,30 @@ export const TILE = 192, EYE_BOX = [-280, -400, 640], MOUTH_BOX = [-220, 320, 44
 /** Eye of one side: s = +1 her left (right in the picture), -1 her right. eyeSize: one factor for the whole eye. */
 export function eyeOf(f, s) { const e = { ...EYE0, ...byId(EYES, f.eye).p, ...f.eyes, ...(s > 0 ? f.left : f.right) }, k = f.eyeSize ?? 1; for (const q of ['w', 'up', 'dn', 'ir', 'lt', 'tl', 'ch', 'tilt']) e[q] *= k; return e; }
 export const mouthOf = f => ({ ...MOUTH0, ...byId(MOUTHS, f.mouth).p, ...f.mouths });
+/** A more carefully drawn eye: lashes as a band that swells outwards and ends in a wing, with single lashes of their own on it, a crease, a fine lower rim. */
+function eyeArt(p) {
+  const g = new Ink(), G = eyeGeo(p), { I, O, U, D } = G, k = p.w / 150, n = U.length - 1, dir = (d, l) => { const a = d * Math.PI / 180; return [Math.cos(a) * l, -Math.sin(a) * l]; }, plus = (a, b) => [a[0] + b[0], a[1] + b[1]], dn = D.length - 1;
+  g.fillStyle = 'open'; poly(g, U.concat(D.slice().reverse())); g.fill();
+  // crease: a long one that follows the lid, and a short soft one over the inner third
+  if (p.cr > 0) { const q = [.10, .52, 1.02].map((t, i) => { const x = lerp(I[0], O[0], t); return [x, Math.min(atX(U, x), G.P[1] + 52) - p.ch * [1.02, 1, .74][i]]; }); ribbon(g, arc3(q[0], q[1], q[2], 30), t => (1.2 + 4.6 * Math.sin(Math.PI * t ** 1.25) ** 1.2) * p.cr, 'fold'); }
+  // band of the upper lashes
+  g.fillStyle = 'lash'; const fat = t => (p.li + (p.lt - p.li) * Math.sin(Math.PI / 2 * clampT(t / .86)) ** (1 + p.lp)) * (1 - .34 * Math.max(0, (t - .86) / .14)), T = U.map((v, i) => { const t = clampT((v[0] - I[0]) / (O[0] - I[0])), m = normal(U, i), f = Math.min(1, t * 1.3), h = fat(t); return [v[0] + m[0] * h * (1 - f * .75), v[1] - h * lerp(-m[1], 1, f)]; });
+  const A = T[n], tip = plus(mix(O, A, .42), dir(p.td, p.tl)); g.beginPath(); U.forEach((v, i) => i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1])); g.quadraticCurveTo(lerp(O[0], tip[0], .45), lerp(O[1], tip[1], .10), tip[0], tip[1]); g.quadraticCurveTo(lerp(A[0], tip[0], .30), lerp(A[1], tip[1], .22), A[0], A[1]); for (let i = n; i >= 0; i--) g.lineTo(T[i][0], T[i][1]); g.closePath(); g.fill();
+  const lash = (t, l, a, w) => { const i = Math.round(t * n), q = T[i], c = normal(U, i), e = mix(U[i], q, .72), d = dir(a, l); spikeTo(g, [e[0] - c[1] * -w, e[1] + c[0] * -w], [e[0] + c[1] * -w, e[1] - c[0] * -w], plus(q, d), .22); };
+  if (p.n > 0) lash(.90, p.tl * .66, p.td + 27, 7.5 * k); if (p.n > 1) lash(.78, p.tl * .50, p.td + 42, 6 * k); if (p.n > 2) lash(.64, p.tl * .30, p.td + 55, 4.6 * k); if (p.n > 3) lash(.50, p.tl * .22, p.td + 68, 4 * k); if (p.n > 4) lash(.36, p.tl * .18, p.td + 80, 3.6 * k);
+  { const q = plus(I, dir(203, 17 * k)); ribbon(g, [I, mix(I, q, .5), q].map((v, i) => [v[0], v[1] + [0, 1.5, 0][i]]), t => lerp(p.li * .9, 1.2, t), 'lash'); } // the corner next to the nose runs out in a point
+  // lower rim: a dark line from the outer corner, then only a few fine lashes
+  if (p.od > 0) { const m = Math.max(3, Math.round(dn * p.od)), q = []; for (let i = 0; i <= m; i++) q.push([D[dn - i][0], D[dn - i][1] + 1]); ribbon(g, q, t => lerp(7.5 * k, 1.1, t ** .7), 'lash'); }
+  for (let j = 0; j < p.bn; j++) { const t = [.80, .68, .57, .47, .38][j], v = D[Math.round(dn * t)], l = p.bl * (1 - .16 * j), a = -62 - 11 * j; spikeTo(g, [v[0] - 2.6 * k, v[1]], [v[0] + 2.6 * k, v[1]], plus(v, dir(a, l)), .2); }
+  if (p.lo > 0) { const q = []; for (let i = 0; i <= 20; i++) { const x = lerp(I[0], O[0], lerp(.30, .74, i / 20)); q.push([x, atX(D, x) + 1.5]); } ribbon(g, q, t => .8 + 3.4 * Math.sin(Math.PI * t) * p.lo, 'fold'); }
+  const b = browPts(p); if (p.bt > 0) ribbon(g, arc3(b[0], b[1], b[2], 30), t => (1.6 + 12.5 * Math.sin(Math.PI * Math.min(1, t * .86 + .10) ** 1.0) ** .8 * (1 - .55 * t)) * p.bt, 'brow');
+  return { L: g.layers, G };
+}
+const clampT = t => Math.max(0, Math.min(1, t));
+/** A single lash: from the base a-b to t, bent a little. */
+const spikeTo = (g, a, b, t, bend) => { const m = mix(a, b, .5), o = [(t[1] - m[1]) * bend, -(t[0] - m[0]) * bend]; g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(lerp(a[0], t[0], .5) + o[0] * .6, lerp(a[1], t[1], .5) + o[1] * .6, t[0], t[1]); g.quadraticCurveTo(lerp(b[0], t[0], .5) + o[0] * .9, lerp(b[1], t[1], .5) + o[1] * .9, b[0], b[1]); g.closePath(); g.fill(); };
 function eyeInk(p) {
+  if (p.art) return eyeArt(p);
   const g = new Ink(), G = eyeGeo(p), { I, O, U, D } = G; g.fillStyle = 'open'; poly(g, U.concat(D.slice().reverse())); g.fill();
  // fold of the lid and line below the eye
  if(p.cr>0){const q=[.125,.565,.99].map((t,i)=>{const x=lerp(I[0],O[0],t);return[x,Math.min(atX(U,x),G.P[1]+62)-p.ch*[1.15,1,.76][i]]}),m=(q[0][1]+q[2][1])/2;if(q[1][1]>m-6)q[1][1]=m-6;ribbon(g,arc3(q[0],q[1],q[2],30),t=>(1.5+6*Math.sin(Math.PI*Math.pow(t,.8)))*p.cr,'fold')}
@@ -154,13 +179,13 @@ function mouthInk(m) {
 }
 /** Everything a drawing program needs: the atlas (RGBA, 384 x 384) and a few numbers per eye. f: values from faceOf. */
 export function bakeFace(f, colors = {}, keep) {
-  const c = { ...COLOR0, ...colors }, n = TILE, A = new Uint8Array(n * n * 16), put = (tx, ty, ch, D, r) => { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) A[((ty * n + j) * n * 2 + tx * n + i) * 4 + ch] = Math.max(0, Math.min(255, Math.round((.5 + D[j * n + i] / r * .5) * 255))); }, eyes = []; let twin = null;
+  const c = { ...COLOR0, ...colors }, art = eyeOf(f, 1).art ? 1 : 0, n = art ? 320 : TILE, A = new Uint8Array(n * n * 16), put = (tx, ty, ch, D, r) => { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) A[((ty * n + j) * n * 2 + tx * n + i) * 4 + ch] = Math.max(0, Math.min(255, Math.round((.5 + D[j * n + i] / r * .5) * 255))); }, eyes = []; let twin = null;
   for (const s of [1, -1]) {
     const p = eyeOf(f, s), key = JSON.stringify(p), t = s > 0 ? 0 : 1; let e = twin && twin.key === key ? twin : null; if (!e) { const { L, G } = eyeInk(p), box = [p.gap + EYE_BOX[0], EYE_BOX[1], EYE_BOX[2]]; e = { key, G, D: ['open', 'lash', 'brow', 'fold'].map(k => distances(L[k], ...box, n, REACH)), lid: distances([{ q: G.U }], ...box, n, LID, true) }; twin = e; }
     e.D.forEach((d, ch) => put(t, 0, ch, d, REACH)); put(1, 1, t, e.lid, LID); const [ix, iy] = irisAt(p, e.G, s); eyes.push({ gap: p.gap, mid: [(e.G.I[0] + e.G.O[0]) / 2, (e.G.I[1] + e.G.O[1]) / 2], half: p.w, ix, iy, rx: p.ir, ry: e.G.ry, ps: p.ps, pq: p.pq, pk: p.pk, ray: p.ray, hs: p.hs, hn: p.hn, hx: p.hx, hy: p.hy, hr: p.hr, hr2: p.hr2, shade: Math.min(95, (p.up + p.dn) * .5), shut: p.ey + p.dn * .42, sag: p.dn * .26, lt: p.lt, tl: p.tl, tilt: p.tilt, bt: p.bt });
   }
   const m = mouthOf(f), M = mouthInk(m); ['line', 'open', 'teeth', 'tongue'].forEach((k, ch) => put(0, 1, ch, distances(M.L[k], ...MOUTH_BOX, n, REACH), REACH)); put(1, 1, 2, distances(M.L.low, ...MOUTH_BOX, n, REACH), REACH); put(1, 1, 3, distances(M.L.shadow, ...MOUTH_BOX, n, REACH), REACH);
-  return { atlas: A, size: n * 2, eyes, mouth: { x: m.mx, y: m.my, half: m.mw, mk: m.mo > 1.5 ? 0 : m.mk, out: m.tp > 0 ? 1 : 0, ml: m.ml }, nose: { x: f.noseX ?? 0, y: f.noseY ?? 300, w: 12 * (f.noseW ?? 1) }, blush: [395 + (f.blushX ?? 0), 300 + (f.blushY ?? 0)], colors: palette(c) };
+  return { atlas: A, size: n * 2, art, eyes, mouth: { x: m.mx, y: m.my, half: m.mw, mk: m.mo > 1.5 ? 0 : m.mk, out: m.tp > 0 ? 1 : 0, ml: m.ml }, nose: { x: f.noseX ?? 0, y: f.noseY ?? 300, w: 12 * (f.noseW ?? 1) }, blush: [395 + (f.blushX ?? 0), 300 + (f.blushY ?? 0)], colors: palette(c) };
 }
 const lin = h => rgb(h).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
 /** Colours as the drawing program uses them (0..1, as displayed). */

@@ -9,8 +9,8 @@ export function arms(B, t0) {
   return P;
 }
 /** Both hands: a palm and five fingers that share one surface. */
-export function hands(B) {
-  const P = new Piece('hands', 'skin', { line: 1 }), { f, side, n } = B.hf, k = B.hk, at = B.handAt, F = B.fingers, W = B.J.hand, r = B.armTab(1);
+export function hands(B, slot = 'skin') {
+  const P = new Piece('hands', slot, { line: 1 }), { f, side, n } = B.hf, k = B.hk, at = B.handAt, F = B.fingers, W = B.J.hand, r = B.armTab(1);
   // palm: along, centre to the thumb side, half width, thickness
   const T = curve([[-.10, 0, r / k * 1.02, r / k * 1.02], [0, .001, r / k * 1.03, r / k * .98], [.02, .003, .0270, .0158], [.05, .002, .0335, .0140], [.075, 0, .0355, .0120], [.092, 0, .0335, .0098]]);
   const loc = q => { const d = sub(q, W); return [dot(d, f) / k, dot(d, side) / k, dot(d, n) / k]; };

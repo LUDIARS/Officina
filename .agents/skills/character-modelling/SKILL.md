@@ -65,6 +65,8 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
 
 ## Tried and not tried
 
+`example/sheet_fine.py KEY OUT anime|manga "sheet views face"` draws finer sheets of three original characters (`stargazer`, `courier`, `lamplighter`) with the brushes in `scripts/sheetkit/`; the older sheets stay as they are, since the models and their checks use them.
+
 Both examples, from sheet to checked `.glb`, take about three minutes on four cores:
 
 ```bash
