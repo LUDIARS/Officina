@@ -158,7 +158,7 @@ export function clean(x, left = []) {
   cleanHair(m, x, left);
   if (isO(x.frame)) { const q = {}; for (const [k, [a, z]] of Object.entries(FRAME)) if (Number.isFinite(x.frame[k])) q[k] = clamp(x.frame[k], a, z); if (Object.keys(q).length) m.frame = q; }
   const own = cleanParts(x.parts); if (own.length) m.parts = own;
-  const sc = cleanSculpt(x.sculpt); if (sc) m.sculpt = sc; if (m.hair.style === 'traced' && !sc?.hair) m.hair.style = 'down';
+  const sc = cleanSculpt(x.sculpt); if (sc) m.sculpt = sc; if (m.hair.style === 'traced' && !sc?.hair && !sc?.fine?.hair) m.hair.style = 'down';
   const mv = cleanMoves(x.moves); if (mv.length) { m.moves = mv; if (isO(x.pose) && mv.some(q => q.id === x.pose.pose)) m.pose.pose = x.pose.pose; }
   const fr = cleanFrame(x.glasses?.frame); if (fr) m.glasses.frame = fr;
   m.surface = {}; for (const k in SLOTS) { const s = isO(x.surface?.[k]) ? x.surface[k] : {}, o = m.surface[k] = { color: HEX.test(s.color) ? s.color.toLowerCase() : SLOTS[k][1], kind: typeof s.kind === 'string' && /^[a-z]{2,12}$/.test(s.kind) ? s.kind : SLOTS[k][2] }; for (const q in s) if (!['color', 'kind', 'style'].includes(q) && /^[a-z]{2,12}$/i.test(q) && Number.isFinite(s[q])) o[q] = clamp(s[q], 0, 20); }
@@ -187,14 +187,14 @@ export const madeOf = (m, k) => m.surface[k] || ownSlot(m, k) || m.surface.base;
 //             sh: { g: whole shadow or null, p: { slot: own shadow } } }
 // A slot that is not listed follows the whole. A slot that is listed keeps all of its values, whatever happens to the whole.
 // Only the direction of the light (az, el) is always shared.
-export const PAINTS = { cel: 'セル塗り', toon: 'トゥーン', real: 'リアル寄り' };
-const PAINT = { cel: { rim: .5 }, toon: { color: 0, dot: 3.4 }, real: { rim: .35 } };
+export const PAINTS = { cel: 'セル塗り', toon: 'トゥーン', real: 'リアル寄り', art: '描き込み' };
+const PAINT = { cel: { rim: .5 }, toon: { color: 0, dot: 3.4 }, real: { rim: .35 }, art: { gloss: .85, strand: .8 } };
 const ink = o => ({ out: 1, w: 1, pen: .5, far: .5, dark: .55, col: '', fix: 0, ...o });
 /** Outline each style starts with. out: drawn or not, w: width, pen: thick and thin, far: thinner far away, dark: how much darker than the part, col: one colour, fix: 1 uses col or black. */
-export const LINES = { cel: ink(), toon: ink({ w: 1.5, pen: 1, fix: 1 }), real: ink({ out: 0 }) };
+export const LINES = { cel: ink(), toon: ink({ w: 1.5, pen: 1, fix: 1 }), real: ink({ out: 0 }), art: ink({ w: .75, pen: .8, dark: .62 }) };
 const shd = o => ({ pos: .5, soft: .06, depth: .6, cast: 1, col: '', ...o });
 /** Shadow each style starts with. pos: how far the shaded side reaches, soft: blur of its edge, depth: how dark, cast: strength of shadows thrown by other parts, col: colour of the shade ('' = from the part). */
-export const SHADES = { cel: shd(), toon: shd({ soft: .02, depth: .8 }), real: shd({ soft: .5 }) };
+export const SHADES = { cel: shd(), toon: shd({ soft: .02, depth: .8 }), real: shd({ soft: .5 }), art: shd({ soft: .10, depth: .45 }) };
 const WORD = /^[a-zA-Z]{1,12}$/, copy = o => JSON.parse(JSON.stringify(o));
 const nums = (d, x) => { const o = { ...d }; if (isO(x)) for (const k in x) if (WORD.test(k) && Number.isFinite(x[k])) o[k] = clamp(x[k], -360, 360); return o; };
 const cleanLine = (x, d) => { const o = nums(d, x); if (isO(x) && HEX.test(x.col)) o.col = x.col.toLowerCase(); return o; };
