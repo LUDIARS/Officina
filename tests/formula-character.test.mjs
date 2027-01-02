@@ -65,6 +65,14 @@ test('what is worn under a jacket stays under it, whatever the two are', () => {
       if (far && l - far > most) most = l - far; } return most; };
   for (const f of ['courier.json', 'stargazer.json']) for (const outer of ['blazer', 'cardigan', 'coat']) for (const top of Object.keys(P.item('wear', 'top').v)) { const m = clean(read(f)); Object.assign(m.wear, { outer, top }); const e = out(b.build(clean(m))); assert.ok(e < .002, [f, outer, top, (e * 1000).toFixed(1) + ' mm'].join(' ')); }
 });
+test('on a seat a coat and a narrow skirt lie on the lap and cover the thighs', () => {
+  for (const f of ['courier.json', 'stargazer.json']) for (const [wear, piece] of [[{ outer: 'coat', top: 'knit', bottom: 'bloomer' }, 'outer'], [{ outer: 'coat', top: 'knit', bottom: 'pants' }, 'outer'], [{ outer: 'none', top: 'knit', bottom: 'tight' }, 'bottom'], [{ outer: 'blazer', top: 'shirt', bottom: 'tight', bottomLength: .2 }, 'bottom']]) {
+    const m = clean(read(f)); Object.assign(m.wear, wear); const r = b.build(clean(m)), at = (pose, t) => solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose } }, t)), s = at('sit', 2), P = r.pieces.find((p) => p.name === piece), ix = r.index, hip = s.P[ix.leftUpperLeg], knee = s.P[ix.leftLowerLeg], B = r.body; assert.ok(r.skirt);
+    // the front of the hem is well in front of the hips, over the thighs, and not turned up against the belly
+    let low = 9; for (let v = 0; v < P.pos.length / 3; v++) if (Math.abs(P.pos[v * 3]) < .03 && P.pos[v * 3 + 2] > B.centreZ(P.pos[v * 3 + 1])) low = Math.min(low, P.pos[v * 3 + 1]); let n = 0;
+    for (let v = 0; v < P.pos.length / 3; v++) { const p = [0, 1, 2].map((c) => P.pos[v * 3 + c]); if (Math.abs(p[0]) > .03 || p[2] < B.centreZ(p[1]) || p[1] > low + .015) continue; const q = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = P.weights[v * 4 + k], j = P.joints[v * 4 + k] * 12; for (let e = 0; e < 3; e++) q[e] += w * (s.M[j + e * 4] * p[0] + s.M[j + e * 4 + 1] * p[1] + s.M[j + e * 4 + 2] * p[2] + s.M[j + e * 4 + 3]); }
+      n++; assert.ok(q[2] - hip[2] > .55 * (B.y.hip - low), [f, wear.bottom, piece, 'hem', q.map((x) => x.toFixed(3))].join(' ')); assert.ok(q[2] > hip[2] + .5 * (knee[2] - hip[2]) || low > B.y.hip - .6 * (B.y.hip - B.y.knee), 'thighs bare'); } assert.ok(n); }
+});
 test('a raised arm leaves the side of the chest where it is, and no edge of the sleeve is torn', () => {
   for (const file of ['courier.json', 'stargazer.json']) {
     const m = clean(read(file)), r = b.build(m), B = r.body, s = solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose: 'raise' } }, 1.3)).M, at = (p, v) => [0, 1, 2].map((e) => { let o = 0; for (let k = 0; k < 4; k++) { const j = p.joints[v * 4 + k] * 12 + e * 4; o += p.weights[v * 4 + k] * (s[j] * p.pos[v * 3] + s[j + 1] * p.pos[v * 3 + 1] + s[j + 2] * p.pos[v * 3 + 2] + s[j + 3]); } return o; });

@@ -9,12 +9,17 @@ const armOf = (P, i) => { let a = 0; for (let k = 0; k < 4; k++) if (ARM.test(P.
 /** inner: pieces that lie under; outer: pieces of the jacket, the first one is its cloth; S: its shell. gap in metres at 1.6 m. */
 export function letOut(W, inner, outer, S, { gap = .0016, most = .08 } = {}) {
   const B = W.B, k = W.k, y1 = B.y.pit - .060 * B.h, dy = .006 * k, rows = Math.ceil((y1 - Math.min(S.y0, S.y1)) / dy) + 3, size = rows * N, I = new Float32Array(size), O = new Float32Array(size), count = new Uint16Array(size);
-  const at = p => { const z = p[2] - B.centreZ(p[1]), i = Math.round((y1 - p[1]) / dy), j = Math.round(Math.atan2(p[0], z) / TAU * N); return i < 0 || i >= rows ? null : [i * N + (j % N + N) % N, Math.hypot(p[0], z)]; };
   // both surfaces as tables over angle and height, from points close together on every triangle
-  const fill = (P, use, put) => { for (let t = 0; t < P.I.length; t += 3) { const v = [P.I[t], P.I[t + 1], P.I[t + 2]]; if (!v.every(use)) continue; const q = v.map(i => [P.P[i * 3], P.P[i * 3 + 1], P.P[i * 3 + 2]]), long = Math.max(...[[0, 1], [1, 2], [2, 0]].map(([a, b]) => Math.hypot(q[a][0] - q[b][0], q[a][1] - q[b][1], q[a][2] - q[b][2]))), m = clamp(Math.ceil(long / (.7 * dy)), 1, 24);
-    for (let a = 0; a <= m; a++) for (let b = 0; b <= m - a; b++) { const c = m - a - b, e = at([0, 1, 2].map(x => (q[0][x] * a + q[1][x] * b + q[2][x] * c) / m)); if (e) put(e[0], e[1]); } } };
-  for (const P of inner) fill(P, i => armOf(P, i) < .3 && !(SLEEVED.test(P.name) && Math.floor(P.A[i * 4 + 3]) === 1), (e, r) => { if (r > I[e]) I[e] = r; });
-  const C = outer[0]; fill(C, i => C.A[i * 4 + 3] === 0 && C.A[i * 4 + 1] > 0, (e, r) => { O[e] += r; count[e]++; });
+  const fill = (P, use, deep, put) => { const A = P.P, ok = new Uint8Array(P.count); for (let i = 0; i < P.count; i++) ok[i] = use(i) ? 1 : 0;
+    for (let t = 0; t < P.I.length; t += 3) { const i = P.I[t], j = P.I[t + 1], l = P.I[t + 2]; if (!ok[i] || !ok[j] || !ok[l]) continue;
+      const ax = A[i * 3], ay = A[i * 3 + 1], az = A[i * 3 + 2], bx = A[j * 3], by = A[j * 3 + 1], bz = A[j * 3 + 2], cx = A[l * 3], cy = A[l * 3 + 1], cz = A[l * 3 + 2];
+      if (Math.min(ay, by, cy) > y1 + dy || Math.max(ay, by, cy) < y1 - (rows + 1) * dy) continue; // above or below the tables
+      const m = clamp(Math.ceil(Math.max(Math.hypot(ax - bx, ay - by, az - bz), Math.hypot(bx - cx, by - cy, bz - cz), Math.hypot(cx - ax, cy - ay, cz - az)) / (.7 * dy)), 1, 24);
+      for (let a = 0; a <= m; a++) for (let b = 0; b <= m - a; b++) { const c = m - a - b, y = (ay * a + by * b + cy * c) / m, row = Math.round((y1 - y) / dy); if (row < 0 || row >= rows) continue;
+        const x = (ax * a + bx * b + cx * c) / m, z = (az * a + bz * b + cz * c) / m - B.centreZ(y), e = row * N + (Math.round(Math.atan2(x, z) / TAU * N) % N + N) % N;
+        if (deep && Math.sqrt(x * x + z * z) < I[e] - 1e-6) continue; put(e, Math.hypot(x, z)); } } };
+  for (const P of inner) fill(P, i => armOf(P, i) < .3 && !(SLEEVED.test(P.name) && Math.floor(P.A[i * 4 + 3]) === 1), true, (e, r) => { if (r > I[e]) I[e] = r; });
+  const C = outer[0]; fill(C, i => C.A[i * 4 + 3] === 0 && C.A[i * 4 + 1] > 0, false, (e, r) => { O[e] += r; count[e]++; });
   const need = new Float32Array(size); let worst = 0; for (let i = 0; i < size; i++) if (I[i] && count[i]) { const d = I[i] - O[i] / count[i]; if (d > .0003 * k) { need[i] = Math.min(most * k, d + gap * k); worst = Math.max(worst, d); } } if (worst < .001 * k) return 0; // less than the tables can tell
   // wide first, then smooth: never less than what is needed, and no dent beside it
   const pass = (T, di, dj, f) => { const o = new Float32Array(size); for (let i = 0; i < rows; i++) for (let j = 0; j < N; j++) { const L = []; for (let d = -3; d <= 3; d++) L.push(T[clamp(i + d * di, 0, rows - 1) * N + (j + d * dj + N) % N]); o[i * N + j] = f(L); } return o; }, max = L => Math.max(...L), mean = L => L.reduce((a, b) => a + b) / L.length;

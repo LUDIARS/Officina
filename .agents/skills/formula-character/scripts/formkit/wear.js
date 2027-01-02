@@ -4,7 +4,7 @@ import { Piece, frames, tube } from './mesh.js';
 import { add, bump, chance, clamp, cross, curve, dot, lerp, len, mix, mul, path, step, sub, unit } from './math.js';
 import { bow } from './hair.js';
 import { seams } from './seams.js';
-import { panelWeights, skirtRig, skirtRows } from './skirt.js';
+import { panelWeights, skirtRig, skirtRows, slim } from './skirt.js';
 import { creases, finePleat, fineWear } from './finewear.js';
 import { letOut } from './overwear.js';
 
@@ -248,11 +248,12 @@ export class Wear {
     const leg = this.w.bottom === 'none' || ['pleats', 'flare', 'tight'].includes(this.w.bottom) || this.w.top === 'dress'; if (leg && this.w.legs !== 'tights') { const f = B.field({ trunk: .0025 * k, leg: .003 * k }), y1 = B.y.crotch - .004 * B.h; if (hide) this.trunk(P, S, () => B.y.crotch + B.T * .40, () => y1 + .003, { rows: 12, cols: 64 }); P.grid(2, 64, (i, j) => i ? [0, y1, B.centreZ(y1)] : this.on(S, j / 64 * TAU, y1 + .003, 0), { closed: true, flip: true, bones: q => B.skinW(q) }); const t1 = Math.min(.27, this.w.bottom === 'none' && this.w.top !== 'dress' ? 1 : Math.max(.05, (B.J.upperLeg[1] - (this.w.top === 'dress' ? lerp(B.y.hip - .02, B.y.ankle + .10 * B.h, this.w.bottomLength) : lerp(B.y.hip - .035 * B.h, B.y.ankle + .09 * B.h, this.w.bottomLength))) / B.legLen - .045)), rows = 10; for (const s of [1, -1]) P.grid(rows + 1, 26, (i, j) => B.onLeg(f, B.legA(f, lerp(.02, t1, Math.min(1, i / (rows - 1))), s, j / 26), lerp(.02, t1, Math.min(1, i / (rows - 1))), s).map((v, m) => i === rows && m !== 1 ? v * .985 : v), { closed: true, flip: s > 0, bones: q => q[1] > B.y.crotch - .02 ? B.skinW(q) : B.legW(q, s) }); this.legShorts = t1; }
   }
   build() {
-    this.underlayer(); const B = this.B, w = this.w, d = w.top === 'dress'; if (d || ['pleats', 'flare'].includes(w.bottom)) this.rows = skirtRows(B, d ? lerp(B.y.hip - .02, B.y.ankle + .10 * B.h, w.bottomLength) : lerp(B.y.hip - .035 * B.h, B.y.ankle + .09 * B.h, w.bottomLength));
+    this.underlayer(); const B = this.B, w = this.w, d = w.top === 'dress'; if (d || ['pleats', 'flare', 'tight'].includes(w.bottom)) this.rows = skirtRows(B, d ? lerp(B.y.hip - .02, B.y.ankle + .10 * B.h, w.bottomLength) : lerp(B.y.hip - .035 * B.h, B.y.ankle + .09 * B.h, w.bottomLength)); else if (w.outer === 'coat' && !this.fine?.coat) this.rows = skirtRows(B, lerp(B.y.crotch - .03 * B.h, B.y.ankle + .14 * B.h, w.outerLength)); // what hangs around both legs hangs and sits like a skirt
     if (this.w.tuck && this.w.top !== 'hoodie' && this.w.top !== 'dress') { this.tops(); this.bottoms(); } else { this.bottoms(); this.tops(); } const under = this.out.slice(); this.outers(); if (this.outer) letOut(this, under, this.out.slice(under.length), this.outer); this.over?.(); this.covered(); this.legwear(); this.shoes(); this.neckwear(); if (this.fine) { creases(this, this.fine.creases); fineWear(this, this.fine); }
     // skin that shows: from a little under the sleeve, the hem and the sock
     const c = this.cover, hide = this.w.top !== 'none'; this.skinArm = Math.max(0, (hide ? this.sleeve : .30) - .10); if (hide && this.sleeve === 0) this.skinArm = 0; const legTop = this.w.bottom === 'none' || !['pants', 'wide', 'shorts', 'bloomer'].includes(this.w.bottom) || this.w.top === 'dress' ? (this.w.legs === 'tights' ? 1 : Math.min(.20, (this.legShorts ?? .22) - .02)) : c.leg1 - .06; this.skinLeg = [legTop, Math.min(this.w.legs === 'none' ? 1.07 : 1, (this.legStart ?? 1) + (this.w.legs === 'none' ? .08 : .03), this.bootTop ? this.bootTop + .03 : 9)];
-    if (this.rows) this.skirt = skirtRig(B, this.rows, (a, y) => Math.max(...[0, .008, .02].map(e => this.under(a, y + e, 0))) || B.trunkR(a, y) + .01, q => this.skirtW(q));
+    if (w.bottom === 'tight' && !d) { this.slim = P => slim(B, P, this.skirtHem, B.y.crotch + B.T * .47); for (const P of this.out) if (/^(top|base|legwear|legband)$/.test(P.name)) this.slim(P); }
+    if (this.rows) this.skirt = skirtRig(B, this.rows, (a, y) => Math.max(...[0, .008, .02].map(e => this.under(a, y + e, 0))) || B.trunkR(a, y) + .01, q => this.skirtW(q), this.pantsEase && ['pants', 'wide', 'shorts', 'bloomer'].includes(w.bottom) ? Math.max(0, Math.max(...[.1, .2, .3, .4, .5].map(t => this.pantsEase(t))) - .010) * this.k : 0, w.bottom === 'tight' && !d);
     if (w.seams && w.seams !== 'none') this.out.push(...seams(this, w.seams, w.seamWidth ?? 1));
     return this.out.filter(p => p.count);
   }
