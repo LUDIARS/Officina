@@ -1,0 +1,17 @@
+{
+  "name": "dynamic-motion",
+  "description": "Support boundary letting a character follow a motion with weight: joints with strength and inertia, changes of motion that keep their speed, feet that stand and step, chains of hair and cloth, and measuring all of it. Does not own clips, skeletons, meshes, the swing of formula characters, scene physics or visual acceptance.",
+  "membership": [
+    {
+      "pathPattern": "(^|/)\\.agents/skills/dynamic-motion/scripts/.*\\.(js|mjs|html|json)$"
+    },
+    {
+      "pathPattern": "(^|/)tests/dynamic-motion\\.test\\.mjs$"
+    }
+  ],
+  "specRefs": [
+    "spec/dynamic-motion.md"
+  ],
+  "presetRules": [],
+  "templateRules": []
+}

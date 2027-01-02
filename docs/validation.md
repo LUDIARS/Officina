@@ -122,6 +122,68 @@ Same container as above.
 - An independent agent that had only the text drew a shaded lantern of wood, brass, glass and leather, mapped it in 19 entries and textured the drawing. It measured a shift of the drawn colours of 0.02 to 0.68 (CIE Lab). It listed 14 faults, most of them silent mistakes in a map or a clip; nearly all are corrected and the ones in maps have tests.
 - `tests/sheet-materials.test.mjs`: 7 cases, 5 of them with numpy, scipy and Pillow.
 
-Known faults: where the cuts of the UVs cross hair, a faint line stays visible close up, because the colour texture itself ends there; small metal parts look dull without an environment to reflect; for props and buildings there is no skill yet that makes the form, so the picture of steps says little.
+Known faults: a tight skirt rides up when sitting, where the cuts of the UVs cross hair, a faint line stays visible close up, because the colour texture itself ends there; small metal parts look dull without an environment to reflect; for props and buildings there is no skill yet that makes the form, so the picture of steps says little.
 
 Not tested: how an engine shows the three textures, cel shaders with metal, buildings, photographs, models with several textures, and whether the materials were read as the person who drew the sheet meant them.
+
+## 2027-01-01: `formula-character`
+
+Same container as above, four cores, no graphics card.
+
+- **Both characters of `character-modelling` from values.** Size of what one character brings, without and with the program that all share:
+
+  | | `.glb` before | values | triangles before → now |
+  |---|---|---|---|
+  | courier | 12,551,180 bytes | 15,875 bytes | 80,536 → 65,598 |
+  | stargazer | 10,667,776 bytes | 15,754 bytes | 76,748 → 58,072 |
+
+  The first version had 3,918 and 3,702 bytes. Its jaws and hair were too far from the design, so both are measured numbers now, two thirds of the file.
+
+  The program is 378,000 bytes as source, 132,000 compressed, once for any number of characters. Two thirds of the old files were textures, which a formula character doesn't have; part of the saving is that fine wrinkles and painted shade are gone.
+- **Time in this container:** reading a file and decoding its two 4096-pixel pictures took about 210 ms before. Building took 330 and 240 ms (middle of seven, with other work running), 370 to 1,100 ms the first time in a process. So building is not faster than reading a local file; what is saved is the transfer and the memory of the textures.
+- **Overlap of the outline with the sheet,** front, side, back, by `views.py compare`: courier 87, 86, 86 percent (sculpted model: 93, 90, 92), stargazer 92, 89, 93 percent (93, 91, 93). Against pictures of the sculpted models, front, 35 degrees, side, back: 89, 91, 87, 89 and 92, 92, 91, 94. Head and hair lie on each other within the width of a line; the courier loses most at the waist of the coat, the bag and the legs. Numbers of values were found by `fit.mjs` and by eye; types and colours by eye.
+- Pictures looked at: every example from four sides beside sheet and old model, close up, in all poses, eighteen combinations of the ends of height and build, the face every 10 degrees from front to side with and without correction. Found on the way and fixed: sleeves that grew together with the coat down to the waist, hair that lost its shine on light colours, a coat that showed the shirt between its buttons, stripes of shade on two-sided cloth, straps that broke at the armpit, a jacket whose side went with the hanging arm and tore open in the bow, and a skirt through which the light fell in stripes onto the legs. Then both ends of all 167 numbers of face, hair, flowers and clothes: a shirt wider than the jacket over it, legs that ended below a very short skirt, and a mouth opened wide that was drawn on the neck as well. All corrected; a young figure's skirt also has a shortest length now.
+- `page.mjs`: 466,000 bytes with three characters. Run in Node with a stand-in for the page and real WebGL2: all three drawn without an error, each of 206 sliders moved to both ends.
+- **Hair as a whole, in places and lock by lock:** every setting at both ends in all 22 styles on three figures, about ten thousand builds: no broken number, no place deeper in head or clothes than before by more than a few locks in a hundred. The scalp was painted red and looked for from behind and above: none. Seen from front, side and back: the new styles, all ends on measured hair, hats of every kind, and walking, sitting, bowing and looking around with loose and tight hair. Found on the way and fixed: closed layers under the locks that turned inside out when bent, square ends of thinned locks, slits between bangs and combed hair, tips of curled-in short hair inside the neck, hats that sank into thick hair. At the start values the three files give the same vertices as before. A change of the hair takes 0.03 to 0.2 s.
+- **Size of the head under another style:** half of the width of the hair from crown to brows against the hair each figure was drawn with, all 12 new styles, three figures. It was 2 to 3 cm less, which made the head look small; now a style reaches as far as that hair, within about 1 cm for most and 2 cm at most (the loosest one is wider). Forehead seen between the bangs on a level line just under the hairline, at a fit of 100 percent: 13 percent of the line on the courier, was 22.
+- **Gaps between locks:** seen from behind, all eleven tied styles showed the dark inside of the hair in bands between the combed locks, and partings showed it in front. What lies under the locks has the colour of the outer hair now. The curly style was waves that differed from lock to lock and tore it open; its locks and layers turn together now. Looked at from five sides on three figures, painted flat and realistic, and with waves, number and length at both ends.
+- `tests/formula-character.test.mjs`: 41 cases, no dependency.
+
+- **Movements:** walking in four manners, sitting down, looking around, raising the arms and bowing looked at on all three, from the front and the side. Measured on the shoe itself in all four manners and three figures: nothing goes into the ground (it was up to 9 mm), the standing foot slips less than 1 mm a frame to the side (it jumped 2 to 16 cm when it landed, most with the toes turned out), and the free foot stays at least 1 cm up until the last moment (it dragged along for the last tenth of a second). Sitting ends with the hips at the height of the knees. Found and fixed: hair and skirt vanished after a step of no time (a division by nought), the strap of the bag and the button of a shoe faced inwards, hair that shot out when a figure sat down fast, a shirt through the raised armpit of a jacket, the hem of a coat in the thighs of a sitting figure, and a pleated skirt that slid up when sitting: it now lies over both thighs to the knees, on the way down as well, and falls from there. A movement taken out of a `.glb` by `move.mjs` , a walk of four seconds, is off by at most 1.2 degrees.
+- **Seams:** looked at close up on jacket, coat, dress, shirt, trousers, skirt, loafers and boots. The first ones sank into the cloth where it is round, so they are smoothed along it only.
+- Swing: walking and bowing looked at with and without, hair and skirt. Standing, everything comes to rest; 0.1 to 0.5 ms a step.
+
+Known faults: brows are thin, hair has fewer fine strands than the painted one, sleeves have hardly any folds, cloth has no painted weave or wear, cuffs of fur are smooth.
+
+Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and movements recorded from people.
+
+## 2027-01-01: `dynamic-motion`
+
+Same container as above, four cores, no graphics card, Node. Both characters of `character-modelling` as `.glb`, walking `light`, scenes of `measure.mjs`, 60 frames a second. Each pair is the motion as it is → dynamic mode, settings at 1; hair and skirt swing in both.
+
+| | sole slides, mm in all (longest) | body at rest after, s | largest jolt, m/s | hair in the body, % of vertices | skirt in the legs, % |
+|---|---|---|---|---|---|
+| stargazer, four steps | 13.8 (4.3) → 3.5 (0.7) | 0 → 0.05 | 0.71 → 0.95 | 0.009 → 0.012 | 0 → 0 |
+| stopped in the middle of a step | 273.1 (133.7) → 12.7 (4.5) | 0.23 → 1.18 | 0.71 → 1.07 | 0.054 → 0.019 | 0 → 0 |
+| turns round | 0 → 0.3 (0.1) | 0 → 0.09 | 0.98 → 1.13 | 0.170 → 0.181 | 0 → 0 |
+| turns back half-way | 45.4 → 4.1 | 0 → 0.1 | | 0.238 → 0.468 | |
+| bows | 0 → 0 | 0 → 0.18 | 0.15 → 0.05 | 0.091 → 0.140 | 0 → 0 |
+| the file's own clip | 168 → 0.3 | | | 1.008 → 1.251 | |
+| courier, four steps | 27.6 (7.7) → 8.4 (5.0) | 0 → 0 | 0.80 → 1.03 | 0.008 → 0.009 | 0 → 0 |
+| stopped in the middle of a step | 239.9 (113.1) → 17.7 (5.0) | 0.23 → 1.13 | 0.80 → 1.03 | 0.043 → 0.035 | 0 → 0 |
+| turns round | 0 → 1.4 (0.7) | 0 → 0.02 | 0.76 → 0.92 | 0.017 → 0.077 | 0 → 0 |
+| turns back half-way | 45.5 (24.1) → 7.3 (3.1) | 0 → 0.02 | 0.77 → 0.92 | 0.064 → 0.076 | 0 → 0 |
+| bows | 0 → 0 | 0 → 0.12 | 0.03 → 0.03 | 0.065 → 0.060 | 0 → 0 |
+| the jump of the file | 59.5 (25.9) → 7.2 (6.1) | 0 → 0.47 | 6.18 → 2.80 | 0.117 → 0.410 | 0.551 → 0.745 |
+
+- So sliding falls to a twentieth and a thirteenth when they are stopped, and the price is a second in which she takes her step. Jolts get slightly larger in walking, stopping and turning, because feet now land; in the jump they are less than half. Hair gets a little deeper into the body in fast scenes.
+- **Time:** 0.5 to 1.3 ms for a frame on average; several times that while all four cores were busy with other work. The first frames of a program take longer, up to 9 ms.
+- **Sixteen minutes of cuts** at random moments, 172 to 179 in each of four runs, with random settings and frames of 7 ms to 1.1 s: no bad value, no bone below the floor, hips at most 0.16 m from where the motion wants them.
+- Characters of `formula-character`: all nine movements of that skill (stand, walk, sit, look, raise, wave, hip, think, bow) and one that comes with a character, with both examples and the grown-up one: no bad value, 0.25 to 0.9 ms a frame. Soles slide 2 to 3 mm in three seconds of its walk (45 to 50 mm with the mode off) and less than 7 mm when she sits down (up to 85 mm off); sitting and raised arms end within 6 mm of the movement. Walking, standing, sitting down, getting up, looking and raising the arms were looked at.
+- **Hair styles:** all 22 styles of `formula-character`, each on both examples, through walking, stopping, two turns, a bow, sitting down and standing: no bad value, no tip faster than 2.1 m/s against the head, at rest 1.1 to 1.8 s after the last movement. Numbers only; the styles were not looked at in motion.
+- **Landing:** in the narrow ways of walking a passing foot goes around the other one. It came back to its line so late that it moved 8 to 11 mm aside in the last frame before it stood. Now it is back in time: 1 to 3 mm, and a test holds it below 4.
+- **Looked at** as pictures, four to ten a second, with and without: walking, sudden stop, turning round and back, bow, wave, the file's own clip; and a film of both characters side by side. Found on the way and fixed: feet that stopped dead at a cut, knees that snapped when straight, hair in the shoulder in turns, locks that showed their dark inside, hands that sank into the clothes in the bow.
+
+Known faults: in a very fast turn back the hair spreads to the side for a moment; hands may touch skirt and coat; fingers follow without weight.
+
+Not tested: a browser (the page was built and its program run in Node only), a phone, three.js itself, a game engine, slopes, stairs, several characters at once, clips from motion capture.

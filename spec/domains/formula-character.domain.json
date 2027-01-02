@@ -1,0 +1,17 @@
+{
+  "name": "formula-character",
+  "description": "Support boundary turning a file of named values into pieces, bones and weights of a clothed character, drawing its face from distance fields with correction for the angle of view, and fitting values to the outline of a sheet. Does not own references, sculpted meshes, painted textures, engine shaders or visual acceptance.",
+  "membership": [
+    {
+      "pathPattern": "(^|/)\\.agents/skills/formula-character/(scripts|example)/.*\\.(js|mjs|py|html|json)$"
+    },
+    {
+      "pathPattern": "(^|/)tests/formula-character\\.test\\.mjs$"
+    }
+  ],
+  "specRefs": [
+    "spec/formula-character.md"
+  ],
+  "presetRules": [],
+  "templateRules": []
+}
