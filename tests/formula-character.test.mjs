@@ -184,6 +184,13 @@ test('hair: what shows between locks of tied hair is outer hair, and curls turn 
     const c = set(m, 'hair', 'style', 'curly'), rear = (r) => r.locks.filter((l) => l.area === 'rear'), H = b.build(c).head.H, A = rear(b.build(c)).map((l) => l.mid), B = rear(b.build(set(c, 'hair', 'wave', 0))).map((l) => l.mid), d = A.map((p, i) => Math.hypot(p[0] - B[i][0], p[2] - B[i][2]) / H); assert.ok(Math.max(...d) > .03, `${f} ${d}`);
     for (let i = 1; i < d.length; i++) assert.ok(Math.abs(d[i] - d[i - 1]) < .06, `${f} ${i} ${d}`); }
 });
+test('hair: bangs and a swept-up hairline have no even row of teeth', () => {
+  const spread = (a) => { const m = a.reduce((x, y) => x + y) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length) / m; };
+  for (const name of ['stargazer.json', 'courier.json']) for (const style of ['medium', 'wolf', 'pompadour']) {
+    const r = b.build(set(clean(read(name)), 'hair', 'style', style)), x = r.locks.filter((l) => l.area === 'bangs').map((l) => l.mid[0]).sort((p, q) => p - q), gaps = x.slice(1).map((v, i) => v - x[i]).slice(1, -1); sound(r, style);
+    assert.ok(spread(gaps) > .15, `${name} ${style} ${spread(gaps)}`);
+  }
+});
 test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });

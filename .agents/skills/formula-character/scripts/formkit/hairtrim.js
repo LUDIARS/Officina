@@ -25,8 +25,9 @@ function inside(s, p, e) {
   return false;
 }
 /** pieces: name -> Piece, locks: { piece, grid }. Cuts away what lies inside the part it gives way to, as long as it hangs on the head alone: hair that
- *  swings keeps its full locks, or a gap would open. from: height above which the parts grow out of one another anyway. */
-export function trim(pieces, locks, { gap = .0005, from = 9 } = {}) {
+ *  swings keeps its full locks, or a gap would open. from: height above which the parts grow out of one another anyway.
+ *  keep: name -> number of first places that stay whole, as the ground under the locks: a hole in it would show. */
+export function trim(pieces, locks, { gap = .0005, from = 9, keep = {} } = {}) {
   const S = new Map(); for (const l of locks) if (l.grid && pieces[l.piece]) (S.get(l.piece) || S.set(l.piece, []).get(l.piece)).push(solid(pieces[l.piece].P, l.grid));
   for (const [name, list] of Object.entries(ORDER)) {
     const p = pieces[name], to = list.flatMap(k => S.get(k) || []); if (!p?.count || !to.length) continue; const { P, I } = p, at = k => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], held = k => { let w = 0; for (let m = 0; m < 4; m++) if (p.B[k * 4 + m] === 'head') w += p.W[k * 4 + m]; return w > .9; }, known = new Map(), out = [], more = []; let any = false;
@@ -40,7 +41,7 @@ export function trim(pieces, locks, { gap = .0005, from = 9 } = {}) {
       if (deep && L > .006 && (k || [[0, 1], [1, 2], [2, 0]].some(([x, y]) => hit(mix(q[x], q[y], .5))) || hit(mul(add(add(q[0], q[1]), q[2]), 1 / 3)))) { const x = half(a, b), y = half(b, c), z = half(c, a); any = true; tri(a, x, z, deep - 1); tri(x, b, y, deep - 1); tri(z, y, c, deep - 1); tri(x, y, z, deep - 1); return; }
       if (!k) { out.push(a, b, c); return; } any = true; const i = k === 1 ? F.indexOf(true) : F.indexOf(false), [o, r, s] = [V[i], V[(i + 1) % 3], V[(i + 2) % 3]]; if (k === 1) { const x = cross_(r, o), y = cross_(s, o); out.push(r, s, y, r, y, x); } else out.push(o, cross_(o, r), cross_(o, s));
     };
-    for (let t = 0; t < I.length; t += 3) { const V = [I[t], I[t + 1], I[t + 2]], q = V.map(at); if ([0, 1, 2].some(c => q.every(v => v[c] < lo[c]) || q.every(v => v[c] > hi[c])) || q.some(v => v[1] > from) || !V.every(held)) out.push(...V); else tri(...V, 2); }
+    for (let t = 0; t < I.length; t += 3) { const V = [I[t], I[t + 1], I[t + 2]], q = V.map(at); if (V[0] < (keep[name] || 0) || [0, 1, 2].some(c => q.every(v => v[c] < lo[c]) || q.every(v => v[c] > hi[c])) || q.some(v => v[1] > from) || !V.every(held)) out.push(...V); else tri(...V, 2); }
     if (any) p.cut = { I: out, more };
   }
 }

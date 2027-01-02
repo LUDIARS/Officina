@@ -95,10 +95,12 @@ export class Hair {
   /** Ground under the locks: the skull itself, a little out, and only where hair grows. In front it is thin and ends at the hairline, so nothing lies behind the
    *  bangs but the forehead. Behind the temples it fills what shows between combed locks. */
   roots() {
-    const n = 48, rows = 12, head = this.head, own = this.v.style === 'traced', k = own ? 0 : this.v.cover || (['down', 'half', 'halftwin'].includes(this.v.style) ? .30 : this.v.style === 'braid' ? 1 : .85), front = b => 1 - step(58, 82, b);
-    const put = (th, e, t, b) => { const r = e > 0 ? Math.asin(clamp(e / head.crown, 0, 1)) * 2 / Math.PI : e / -head.chinY, q = head.base(th, r), m = unit([q[0] / .36, q[1] / .62 * (r > 0 ? 1 : .1), (q[2] + .03) / .38]), thin = lerp(.022, .006, step(.1, .5, t)); return head.world(add(q, m, t === 1 ? .0005 : Math.max(thin, lerp((this.puff + this.full(q, m)) * k + .004, thin, front(b) * step(0, .35, t))))); };
+    const v = this.set.area.bangs?.hair ? { ...this.v, ...this.set.area.bangs.hair } : this.v, n = 48, rows = 12, head = this.head, own = this.v.style === 'traced', k = own ? 0 : this.v.cover || (['down', 'half', 'halftwin'].includes(this.v.style) ? .30 : this.v.style === 'braid' ? 1 : .85), front = b => 1 - step(58, 82, b);
+    // with the front hair up this edge is the hairline itself: it goes where the locks are rooted, whatever the forehead is shaped like
+    const bare = v.bangs === 'none', rise = (th, e) => { let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (head.base(th, m)[1] < e) lo = m; else hi = m; } return lo; };
+    const put = (th, e, t, b) => { let r = e > 0 ? Math.asin(clamp(e / head.crown, 0, 1)) * 2 / Math.PI : e / -head.chinY; if (bare && e > 0 && front(b) > 0) r = lerp(r, rise(th, e - .014 * t), front(b) * step(.3, .8, t)); const q = head.base(th, r), m = unit([q[0] / .36, q[1] / .62 * (r > 0 ? 1 : .1), (q[2] + .03) / .38]), thin = lerp(.022, .006, step(.1, .5, t)); return head.world(add(q, m, t === 1 ? (bare && front(b) > .5 ? .004 : .0005) : Math.max(thin, lerp((this.puff + this.full(q, m)) * k + .004, thin, front(b) * step(0, .35, t))))); };
     this.S.grid(rows, n, (i, j) => { const a = j / n * 360 - 180, t = i / (rows - 1), b = Math.abs(a); return put(a * DEG, lerp(head.crown * .985, HAIRLINE(b) + .03 * step(96, 76, b) + .035 * step(36, 48, b) * step(74, 62, b), t ** 1.05), t, b); },
-      { closed: true, flip: true, fanStart: head.world(add(head.base(0, 1), [0, 1, 0], own ? .024 : Math.max(.024, (this.puff + this.full([0, head.crown, -.035], [0, 1, 0])) * k))), aux: (i, j) => own || front(Math.abs(j / n * 360 - 180)) > .5 ? [.06, (j % 3) - 1, .5, 2] : [i / rows * .25, j / n * 2 - 1, .5, 0], bones: () => [['head', 1]] }); this.under = this.S.count;
+      { closed: true, flip: true, fanStart: head.world(add(head.base(0, 1), [0, 1, 0], own ? .024 : Math.max(.024, (this.puff + this.full([0, head.crown, -.035], [0, 1, 0])) * k))), aux: (i, j) => own || front(Math.abs(j / n * 360 - 180)) > .5 ? [.06, (j % 3) - 1, .5, 2] : [i / rows * .25, j / n * 2 - 1, .5, 0], bones: () => [['head', 1]] }); this.under = this.ground = this.S.count;
   }
   /** Ground under hair that is made in layers: the skull itself, a little out, in the colour of the roots. */
   skullCap() {
@@ -116,12 +118,14 @@ export class Hair {
   bangs() { return this.within('bangs', () => {
     const v = this.v, H = this.H, k = v.bangs === 'own' ? 'natural' : v.bangs; if (k === 'none') return this.raised(); const n = Math.max(1, Math.round(v.bangsSplit * this.many)), half = { blunt: 60, natural: 60, center: 58, side: 60, spiky: 62, thin: 46 }[k] * v.bangsWidth, L = [], own = v.full && this.T_ && (this.wide ||= extent(this.T_, this.head)).tips, by = own ? Math.max(this.brow, own + .047) : this.brow; // not lower over the eyes than the hair it had
     const top = this.head.crown, down = (y, th = 0) => { const f = this.rail(th); let a = 0, b = 2; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (this.shell(th, f(m))[1] > y) a = m; else b = m; } return a; };
+    // no two locks alike: wide and narrow ones take turns without a beat, the wide ones are longer, each leans its own way
+    const loose = ['natural', 'thin', 'spiky'].includes(k), big = i => chance(i, 97), place = [0]; for (let i = 1; i < n; i++) place.push(place[i - 1] + 1.2 + 1.6 * (big(i - 1) + big(i) - 1) * .5);
     for (let i = 0; i < n; i++) {
-      const u = n > 1 ? i / (n - 1) * 2 - 1 : 0, r = chance(i, 11); let th = u * half * DEG, y = by - .035 - .10 * (v.bangsLength - .5) * 2, sweep = 0, o = { w: 1 };
+      const u = n > 1 ? (loose ? place[i] / place[n - 1] : i / (n - 1)) * 2 - 1 : 0, r = chance(i, 11), odd = 1 - big(i), lean = (chance(i, 31) - .5) * 9 * DEG * (1 - u ** 4); let th = u * half * DEG, y = by - .035 - .10 * (v.bangsLength - .5) * 2, sweep = 0, o = { w: 1 };
       if (k === 'blunt') { y += -.012 + .014 * (r - .5) - .05 * Math.abs(u) ** 4; Object.assign(o, { blunt: .72, split: .80 }); }
-      if (k === 'natural') { y += (i % 2 ? .045 : -.02) + .05 * (r - .5) - .13 * Math.abs(u) ** 3; sweep = u * 5 * DEG; Object.assign(o, { split: .60 + .10 * r, sharp: .8 }); }
-      if (k === 'thin') { y += (i % 2 ? .05 : -.01) + .04 * (r - .5); sweep = u * 5 * DEG; Object.assign(o, { split: .42, w: .62, sharp: 1 }); }
-      if (k === 'spiky') { y += (i % 2 ? .085 : -.035) - .10 * Math.abs(u) ** 2; sweep = (u > 0 ? 1 : -1) * 4 * DEG; Object.assign(o, { split: .48, sharp: 1, w: 1.05 }); }
+      if (k === 'natural') { y += lerp(-.035, .060, odd) + .02 * (r - .5) - .13 * Math.abs(u) ** 3; sweep = u * 5 * DEG + lean; Object.assign(o, { split: .54 + .20 * r, sharp: .8, w: 1.02 }); }
+      if (k === 'thin') { y += lerp(-.025, .060, odd) + .02 * (r - .5); sweep = u * 5 * DEG + lean; Object.assign(o, { split: .42, w: .62, sharp: 1 }); }
+      if (k === 'spiky') { y += lerp(-.050, .095, odd) - .10 * Math.abs(u) ** 2; sweep = clamp(u * 4, -1, 1) * 4 * DEG + lean * .7; Object.assign(o, { split: .42 + .14 * r, sharp: 1, w: 1.05 }); }
       if (k === 'center') { const s = u < 0 ? -1 : 1, q = Math.abs(u); th = s * (3 + 52 * q) * DEG * v.bangsWidth; sweep = s * (34 * (1 - q) + 12) * DEG; y += -.02 - .15 * (1 - q * .4); Object.assign(o, { split: .66, sharp: .75 }); }
       if (k === 'side') { const s = u < -.38 ? -1 : 1, q = s > 0 ? (u + .38) / 1.38 : (-.38 - u) / .62; th = (s > 0 ? (-20 + 76 * q) * DEG : (-25 - 32 * q) * DEG) * v.bangsWidth; sweep = s * (26 * (1 - q) + 6) * DEG; if (v.bangsSide === 'right') { th = -th; sweep = -sweep; } y += s > 0 ? -.04 * q - .09 * q * q : -.10 * q; y += .03 * (r - .5); Object.assign(o, { split: .62, sharp: .8 }); }
       o.n = i; const d = v.full ? down(Math.max(y, -.36), th + sweep) : down(Math.max(y, -.36)), g = this.fall(th, d, { lift: .012 + .006 * (i % 2), dir: 1, sweep, i, n, flare: k === 'blunt' ? v.bangsCurl * .3 : v.bangsCurl * .5, leave: -.9 }), wv = v.wave; L.push({ ...o, at: t => { const s = this.v.wave; this.v.wave = wv * .35; const q = g(t); this.v.wave = s; return q; } });
@@ -130,8 +134,10 @@ export class Hair {
   }); }
   /** No bangs: the front hair goes from the hairline up and back over the crown. */
   raised() {
-    const n = 15, L = []; for (let i = 0; i < n; i++) { const a = (i / (n - 1) * 2 - 1) * 62, th = a * DEG, f = this.rail(th), line = HAIRLINE(Math.abs(a)) + .004; let lo = 0, hi = 2; for (let z = 0; z < 18; z++) { const m = (lo + hi) / 2; if (this.shell(th, f(m))[1] > line) lo = m; else hi = m; } const skin = .004 - len(sub(this.at(th, lo, 0, -.9), this.head.base(th, f(lo)))); /* from the skin itself */ L.push({ n: i, point: 1, at: t => this.head.world(this.at(th, lerp(lo, .01, t), lerp(skin, .012, step(0, .42, t)), -.9)) }); }
-    this.row(L, { rows: 14, thick: .018, over: 1.25, hollow: .16, split: 1.1, tone: .25, prefix: 'noneB' });
+    // roots lie on the skin along the hairline, a few a little before it; locks differ in width, come up at different heights and sweep back and a little aside
+    const n = 13, L = [], R = k => chance(k, 53) - .5; for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, a = u * 62 + R(i) * 5 * (1 - Math.abs(u) ** 6), th = a * DEG, f = this.rail(th), line = HAIRLINE(Math.abs(a)) + .022 - .020 * chance(i, 59) ** 2, aside = (u * 7 + R(i + 20) * 9) * DEG; let lo = 0, hi = 2; for (let z = 0; z < 18; z++) { const m = (lo + hi) / 2; if (this.head.base(th, f(m))[1] > line) lo = m; else hi = m; } const skin = .004 - len(sub(this.at(th, lo, 0, -.9), this.head.base(th, f(lo)))), up = .30 + .22 * chance(i, 61), high = .004 + .013 * chance(i, 67);
+      L.push({ n: i, point: 1, w: .80 + .55 * chance(i, 71), at: t => this.head.world(this.at(th + aside * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - t), lerp(lo, .01, t), lerp(skin, high, step(0, up, t)), -.9)) }); }
+    this.row(L, { rows: 16, thick: .020, over: 1.5, hollow: .16, split: 1.1, tone: .25, prefix: 'noneB' });
   }
   /** Measured rear hair leaves room for the sides that were measured with them: short hair from the crown down to the ear fills it. */
   temples() {
@@ -212,7 +218,7 @@ export class Hair {
   /** Thin braids in front of the ears, next to loose hair. */
   sideBraids() { const v = this.v, L = .35 + 1.5 * v.sideBraidLength, r = .030 * v.sideBraidWidth; for (const s of [1, -1]) { if (v.sideBraid !== 'both' && v.sideBraid !== (s > 0 ? 'left' : 'right')) continue; const own = this.guide && this.T_?.fine?.braid; if (own) { this.reachOut = own.out; this.braid((s > 0 ? 'left' : 'right') + 'HairBraid', own.at.map(([a, y, l]) => this.guide.hang(s * a, y, l)), own.r, 'braid'); this.reachOut = 0; continue; } const c = this.shell(s * 66 * DEG, .16, .012), o = this.shell(s * 68 * DEG, -.02, .022), x = o[0]; this.braid((s > 0 ? 'left' : 'right') + 'HairBraid', [c, o, [x + s * .01, -.45 * L, o[2] + .03], [x - s * .01, -L, o[2] + .06]], r, 'braid'); } }
   ahoge() { const v = this.v; if (v.ahoge <= 0) return; const H = this.H, top = this.head.crown + (this.stands([0, 1, 0]) + this.full([0, this.head.crown, -.03], [0, 1, 0])) * .85, L = .12 + .26 * v.ahoge, g = path([[.005, top - .02, -.03], [.02, top + L * .45, -.03 - .05 * L], [.07, top + L * .78, .02], [.13 + .1 * L, top + L * .62, .10 * L * 3]]); this.row([{ loose: 1, width: .030, at: t => this.head.world(g(t)) }], { rows: 11, split: .25, thick: .014, still: 1 }); }
-  build() { const out = this.make(); if (!this.guide) trim(this.P, this.solids, { from: this.head.world([0, .44, 0])[1] }); return out; }
+  build() { const out = this.make(); if (!this.guide) trim(this.P, this.solids, { from: this.head.world([0, .44, 0])[1], keep: { hairBack: this.ground } }); return out; }
   make() {
     const v = this.v, rear = this.set.area.rear || this.set.all, D = (x, y, z) => unit([x, y, z]), vr = { ...v, ...rear.hair }, vt = { ...v, ...this.set.area.tail?.hair }, L = .80 + 3.05 * vr.length ** 1.6, n = Math.round(vr.split), tl = .35 + 2.6 * vt.tailLength, tv = vt.tailVolume, hi = lerp(-.24, .50, v.tailHeight);
     if (v.style === 'traced' && this.T_?.fine) { this.guide = new Guide(this.head, this.T_.fine, v.volume); this.use('hairInner').skullCap(); fineHair(this, this.T_.fine); this.use('hairBack').ahoge(); if (v.sideBraid !== 'none') this.sideBraids(); return [...Object.values(this.P), this.T].filter(q => q.count); }
