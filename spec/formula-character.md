@@ -24,9 +24,14 @@ User request (2027-01-01): models that Officina reads are to be made light by fo
 11. **A head and hair may be measured numbers.** The person compared and found jaw, hair and crown too far from the design. More formulas would have been needed for every new design, so the file may hold offsets from the formula head and guide lines of the locks, about ten kilobytes. It isn't a mesh: proportions, sliders, colours, bones and weights work on it as before, and a damaged block falls back to the formula.
 12. **Skirts have bones and hair and skirts can be switched.** Both swing with strength, weight and damping of their own, or not at all. Without swing a skirt still follows the legs.
 
+13. **The tuner is an export, not a second source.** It is made as a page elsewhere; `tuner/tools/export.mjs` takes over only files named in its list, stops at a file nobody has looked at and at a text that no longer matches, and writes nothing then. It lies in this skill because it uses `scripts/formkit` and `example/` as they are, without a copy.
+14. **What must not be public is searched for, and never named here.** `tuner/tools/names.json` holds only the length and salted hashes of the words; the test reads contents, file names and pictures. A hash of a short word can be guessed, so the list hides words from a reader, not from somebody determined.
+15. **The cloth of the cel paint is written here** (`tuner/cel.js`) and isn't taken over from the page. Patterns of cloth, socks and shoes therefore differ a little from it.
+
 ## Acceptance
 
 - `tests/formula-character.test.mjs`: every example and every choice gives sound pieces; files survive being read, shortened and turned into text; young figures have no value they must not have; a change makes only its own pieces again; parts with a setting of their own don't follow the whole; own parts can't run anything; the correction leaves the front alone and does nothing when switched off; the page needs no other file.
+- `tests/model-tuner.test.mjs`: nothing private in the tuner, its modules are all there with one formkit, three characters fit their parts and sheets, settings survive as text, the export stops where it should, the server shows nothing outside the skill.
 - Pictures of every example beside its sheet, and the overlap of the outlines, recorded in `docs/validation.md`.
 - A pass doesn't establish that a character is likeable or recognised.
 

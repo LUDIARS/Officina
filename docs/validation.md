@@ -157,6 +157,23 @@ Known faults: brows are thin, hair has fewer fine strands than the painted one, 
 
 Not tested: a browser, a phone, a graphics card, an engine's import of the `.glb`, sheets other than these, and movements recorded from people.
 
+### The tuner (2027-01-02)
+
+Node 22 in a container with four cores and no graphics card; WebGL2 drawn by software.
+
+- **Same settings, page and export beside each other:** three characters, whole body, chest and feet, in cel and semi-realistic paint (18 pairs), twelve further paints and one walk from a line of settings (13 pairs). No shader error and no WebGL error in any of them. Difference of whole bodies, mean over the figure, out of 255: cel 1.5 to 1.8, semi-realistic 3.0 to 4.6, mean colour within 0.6. What differs is the grain of cloth, and in the cel paint the pattern of socks and the gloss of shoes, which have formulas of their own here. The coloured pencil differs most (15), because its strokes start at other places.
+- **formkit:** ten of its files are newer here than in the page. The three characters came out the same with both.
+- **The page's own run through the interface,** in Node with a stand-in for the browser, on page and export: pick parts, compare views, choose every option there is (145 here, 143 on the page), move sliders to both ends for 45 seconds (not all of 197 were reached), settings as text. The answers were the same except for what was left out on purpose: the sculpted version of each character and its button.
+- **Private words:** searched in contents, file names and pictures of the export and in this record: none. Pictures were stripped of everything but the picture.
+- **Lens, hair and the export for Ergo (added the same day):** again the same settings on page and export, eight pictures, with `formkit` as it is in main and with the one that holds the hair by places (pull request 14). No shader error with either; whole bodies differ by 1.5 to 4.8 of 255. The run through camera (43 steps), lens (32), export (16) and every option gave the same answers on page and export.
+- **Files for Ergo:** one of each character, each in another paint, 6.6 to 8.2 MB. All 112 shaders in them compiled for Vulkan with `glslangValidator` 15.1. Files the page writes the same way were opened in Ergo for all three characters, flat colours within 3 of 255; the files written by this copy were not.
+- **3D backdrop, props, mouth and gaze (added the same evening):** the page's own run through them gave the same answers on page and export: choosing, undoing and moving in the view (51 checks), reading `.glb` and `.gltf` files and refusing broken ones (23), keeping files and falling back to lighter drawing (20). Four places with a character drawn on both: mean difference of the whole picture at most 0.3 of 255, no shader or WebGL error. The eight pictures without backdrop again: whole bodies 1.9 to 4.8 with `formkit` as it is in main, 1.5 to 4.6 merged with pull requests 12 and 14 to 16.
+- **Files for Ergo again,** now with mouth, blink and gaze, 7.8 to 9.5 MB: 112 shaders for Vulkan and the same 112 for OpenGL ES 3.00 compile. For the latter one function had to be renamed for the compiler only (`average` from three.js, a name `glslangValidator` keeps for itself).
+- One check fails on the page and on the export alike: with the SDF switched on and off again, about a hundred pixels differ from before.
+- `tests/model-tuner.test.mjs`: 14 cases, no dependency.
+
+Not tested: a real browser, a graphics card, a phone, Windows and macOS, and the page's two functions that need claude.ai (they don't appear here).
+
 ## 2027-01-01: `dynamic-motion`
 
 Same container as above, four cores, no graphics card, Node. Both characters of `character-modelling` as `.glb`, walking `light`, scenes of `measure.mjs`, 60 frames a second. Each pair is the motion as it is → dynamic mode, settings at 1; hair and skirt swing in both.
