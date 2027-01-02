@@ -1,0 +1,11 @@
+{
+ "front": { "ok": true, "by": "Claude", "say": "左右と高さがそろう。目じりの線が髪や耳に届かなくなった" },
+ "three": { "ok": true, "by": "Claude", "say": "遠い方の目が輪郭の内に収まる" },
+ "side": { "ok": false, "by": "Claude", "say": "あごの下の面が刃のように切り立ち、鼻の下からあごまでが平ら。設定では直らず、形の計算を直す所" },
+ "below": { "ok": false, "by": "Claude", "say": "鼻の穴がなく、小鼻のふくらみもない。あごの裏に折れ目が見える" },
+ "gaze": { "ok": true, "by": "Claude", "say": "両目が正面の同じ所を見る" },
+ "mood": { "ok": true, "by": "Claude", "say": "落ち着いた顔。無理に笑っていない" },
+ "age": { "ok": true, "by": "Claude", "say": "10代の終わりに見える" },
+ "self": { "ok": true, "by": "Claude", "say": "切れ長の目と灯りの色の瞳が残る。目の強さは前より少し穏やか" },
+ "whole": { "ok": true, "by": "Claude", "say": "髪と服を戻しても、つなぎ目の崩れはない" }
+}
