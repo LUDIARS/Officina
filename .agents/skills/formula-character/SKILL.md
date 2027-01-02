@@ -16,6 +16,8 @@ node $F/scripts/page.mjs $JOB/characters.html $F/example/adult.json $F/example/c
 
 That page is one file with the formulas inside: turn the figure, change every value, pick a pose. Show it, or pictures, before going into detail.
 
+For looks as well as shape (fourteen paints, surfaces, outline, shadow, camera, backdrop, the sheet laid over the model) there is a larger tool: `node $F/tuner/serve.mjs`, then open the address it prints. Its settings travel as one line of text. How to use it, the format of that line, and how it is exported again from the page it is made in: [tuner/README.md](tuner/README.md).
+
 ## From a sheet to a file
 
 1. **Start from the nearest example**, never from nothing. For a detailed figure with pleats, frills and layered hair, start from `stargazer_v2.json`, `courier_v2.json` or `lamplighter.json` ([references/format.md](references/format.md), `sculpt.fine`). Set `figure` first: `young` for everyone who looks like a child, a pupil or a student, `adult` only for a figure that is plainly grown up. In doubt `young`. [references/format.md](references/format.md) has the format, [references/parameters.md](references/parameters.md) every value.
@@ -56,7 +58,7 @@ Eyes, nose and mouth are not in the mesh. They are distance fields, sharp at eve
 
 ## Don't
 
-- Don't put sheets, files or names of a job into this repository. They stay in `work/`.
+- Don't put sheets, files or names of a job into this repository. They stay in `work/`. The character 少女V in `tuner/` is there because its owner allowed it.
 - Don't edit the built pieces by hand. What a slider can't reach becomes a value or an own part, or it is lost at the next change.
 - Don't rename or reuse a key. New keys get a start value that changes nothing in old files.
 - Don't branch on a character's name in the program.

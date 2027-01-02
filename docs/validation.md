@@ -187,3 +187,15 @@ Same container as above, four cores, no graphics card, Node. Both characters of 
 Known faults: in a very fast turn back the hair spreads to the side for a moment; hands may touch skirt and coat; fingers follow without weight.
 
 Not tested: a browser (the page was built and its program run in Node only), a phone, three.js itself, a game engine, slopes, stairs, several characters at once, clips from motion capture.
+
+## 2027-01-02: the tuner of `formula-character`
+
+Node 22 in a container with four cores and no graphics card; WebGL2 drawn by software.
+
+- **Same settings, page and export beside each other:** three characters, whole body, chest and feet, in cel and semi-realistic paint (18 pairs), twelve further paints and one walk from a line of settings (13 pairs). No shader error and no WebGL error in any of them. Difference of whole bodies, mean over the figure, out of 255: cel 1.5 to 1.8, semi-realistic 3.0 to 4.6, mean colour within 0.6. What differs is the grain of cloth, and in the cel paint the pattern of socks and the gloss of shoes, which have formulas of their own here. The coloured pencil differs most (15), because its strokes start at other places.
+- **formkit:** ten of its files are newer here than in the page. The three characters came out the same with both.
+- **The page's own run through the interface,** in Node with a stand-in for the browser, on page and export: pick parts, compare views, choose every option there is (145 here, 143 on the page), move sliders to both ends for 45 seconds (not all of 197 were reached), settings as text. The answers were the same except for what was left out on purpose: the sculpted version of each character and its button.
+- **Private words:** searched in contents, file names and pictures of the export and in this record: none. Pictures were stripped of everything but the picture.
+- `tests/model-tuner.test.mjs`: 11 cases, no dependency.
+
+Not tested: a real browser, a graphics card, a phone, Windows and macOS, and the page's two functions that need claude.ai (they don't appear here).

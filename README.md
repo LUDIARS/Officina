@@ -103,6 +103,12 @@ node .agents/skills/formula-character/scripts/page.mjs work/characters.html .age
 node .agents/skills/dynamic-motion/scripts/page.mjs work/dynamic.html .agents/skills/formula-character/example/stargazer.json .agents/skills/formula-character/example/courier.json
 ```
 
+形、質感、影、輪郭線、カメラ、背景までつまみで調整するには、モデル調整ツールを開きます。三面図と重ねて見比べられ、見た目は1行の文字列でやり取りできます。入れる物はなく、Node.js だけで動きます。[使い方](.agents/skills/formula-character/tuner/README.md)
+
+```bash
+node .agents/skills/formula-character/tuner/serve.mjs   # http://127.0.0.1:8123/tuner/ を開く
+```
+
 画家が手で付けた質感や、その服だけのしわは入りません。そういうモデルは `character-modelling` で作ります。
 
 ### 効果音を作る
