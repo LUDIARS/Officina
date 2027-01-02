@@ -59,9 +59,28 @@ export class Sway {
       const A = [...s.L.map(z => z.at), s.end]; c.ahead = { s, at: [...c.L.map(z => z.at), c.end].map(w => { let b = null; for (let j = 0; j < A.length - 1; j++) { const d = sub(A[j + 1], A[j]), t = Math.max(0, Math.min(1, dot(sub(w, A[j]), d) / dot(d, d))), p = add(A[j], d, t), l = len(sub(w, p)); if (!b || l < b.l) b = { l, j, t, gap: p[2] - w[2] }; } return b; }) }; }
     this.skirt = build.skirt ? new SkirtSwing(build) : null; }
   /** S: result of solve() or follow(). dt: seconds; 0 keeps the swing and only fits it to the new place of the head and hips. o: swingOf(m), what swings and how: strength, weight and damping around 1. Gives turns (and for the
-   *  skirt places) of bones in the room for swung(), and whether anything still moves. */
+   *  skirt places) of bones in the room for swung(), and whether anything still moves. Once the figure stands still and the swing has died down, it comes to
+   *  the one rest this pose has, the same whichever way it was reached; standing, that is the shape it was made in. */
   step(S, dt, o) {
-    const wish = o?.hair || SWING, power = wish.strength * .5, b = this.b, hi = b.index.head, ci = b.index.chest, G = S.G[hi], H = S.P[hi], h0 = b.bones[hi][2], out = {}; let move = 0; if (!(dt > 0)) dt = 0; const n = Math.max(1, Math.min(6, Math.ceil(dt / .012))), h = dt / n, ch0 = b.bones[ci][2], Gc = S.G[ci], Pc = S.P[ci], back = mt(Gc);
+    const key = [...S.G.flat(), ...S.P.flat(), ...[o?.hair, o?.skirt].flatMap(w => [w?.on === false ? 0 : 1, w?.strength ?? 1, w?.weight ?? 1, w?.damping ?? 1])], still = this.key?.length === key.length && key.every((x, i) => Math.abs(x - this.key[i]) < 1e-7); if (!still) { this.key = key; this.rest = null; this.aside = null; this.calm = false; this.slow = 0; }
+    if (this.calm) return this.swing(S, 0, o, true);
+    if (!(dt > 0)) return this.swing(S, dt, o); if (!still) return { ...this.swing(S, dt, o), moving: true };
+    if (!this.rest) {
+      const r = this.swing(S, dt, o), now = this.state(); this.slow = r.speed > .03 ? 0 : this.slow + dt; // the rest is found aside, a little in every picture, from the place where head and legs carry all
+      if (!this.aside) { this.state(null); this.swing(S, 0, o); this.aside = { left: 60, made: this.state() }; this.aside.at = this.state(); } else if (this.aside.left > 0) { this.state(this.aside.at); for (let i = 0; i < 6; i++, this.aside.left--) this.swing(S, .072, o); this.aside.at = this.state(); } this.state(now);
+      if (this.slow < .1 || this.aside.left > 0) return { ...r, moving: true };
+      const near = (p, q) => typeof p[0] === 'number' ? mix(p, q, step(.012, .030, len(sub(p, q)))) : p.map((v, i) => near(v, q[i])), { made, at } = this.aside; this.rest = at.map(({ p: q }, i) => q && made[i].p ? near(made[i].p, q) : q);
+    }
+    const go = 1 - Math.exp(-dt / .12); let far = 0; const ease = (p, q) => p.map((v, i) => Array.isArray(v) ? ease(v, q[i]) : (far = Math.max(far, Math.abs(q[i] - v)), lerp(v, q[i], go))), zero = x => Array.isArray(x) ? x.map(zero) : 0;
+    const now = this.state().map(({ p }, i) => p && this.rest[i] ? ease(p, this.rest[i]) : p); this.calm = far < 2e-5; this.state((this.calm ? this.rest : now).map(p => ({ p, v: p && zero(p) }))); return { ...this.swing(S, 0, o, true), moving: !this.calm };
+  }
+  /** Places and speeds of all chains and of the skirt; with a value these are put back, null: all where the head and the legs carry them. */
+  state(to) {
+    const L = [...this.chains, ...(this.skirt ? [this.skirt] : [])]; if (to === undefined) return L.map(c => ({ p: c.p && structuredClone(c.p), v: c.v && structuredClone(c.v) })); L.forEach((c, i) => { c.p = to?.[i].p ? structuredClone(to[i].p) : null; c.v = to?.[i].v ? structuredClone(to[i].v) : null; });
+  }
+  /** One step of the swing. only: gives the turns of the places as they are. */
+  swing(S, dt, o, only) {
+    const wish = o?.hair || SWING, power = wish.strength * .5, b = this.b, hi = b.index.head, ci = b.index.chest, G = S.G[hi], H = S.P[hi], h0 = b.bones[hi][2], out = {}; let move = 0; if (!(dt > 0)) dt = 0; const n = only ? 0 : Math.max(1, Math.min(6, Math.ceil(dt / .012))), h = dt / (n || 1), ch0 = b.bones[ci][2], Gc = S.G[ci], Pc = S.P[ci], back = mt(Gc);
     for (const c of wish.on && wish.strength > 0 ? this.chains : []) {
       const R = [...c.L.map(q => q.at), c.end].map(q => add(H, mv(G, sub(q, h0)))); if (!c.p || c.p.length !== R.length) { c.p = R.map(q => q.slice()); c.v = R.map(() => [0, 0, 0]); } const ride = sub(R[0], c.p[0]); if (len(ride) > .25) { c.p = R.map(q => q.slice()); c.v = R.map(() => [0, 0, 0]); } else c.p.forEach((q, i) => { c.p[i] = add(q, ride, .55 * (1 - .4 * i / (R.length - 1))); }); // the air is not still around a moving head: hair goes part of the way with it
       const L = R.slice(1).map((q, i) => len(sub(q, R[i])));
@@ -71,7 +90,7 @@ export class Sway {
           if (h) c.v[i] = mul(sub(q, c.p[i]), 1 / h); const sp = len(c.v[i]); if (sp > 4) c.v[i] = mul(c.v[i], 4 / sp); move = Math.max(move, sp); c.p[i] = q; } }
       c.L.forEach((q, i) => { const a = sub([...c.L.map(z => z.at), c.end][i + 1], q.at), d = sub(c.p[i + 1], c.p[i]); out[q.n] = m3(between(mv(G, a), d), G); });
     }
-    const places = {}; if (this.skirt && o?.skirt?.on !== false && (o?.skirt?.strength ?? 1) > 0) move = Math.max(move, this.skirt.step(S, dt, o?.skirt || SWING, out, places)); else if (this.skirt) this.skirt.p = null;
-    return { turns: out, places, moving: move > .004 };
+    const places = {}; if (this.skirt && o?.skirt?.on !== false && (o?.skirt?.strength ?? 1) > 0) move = Math.max(move, this.skirt.step(S, dt, o?.skirt || SWING, out, places, only)); else if (this.skirt) this.skirt.p = null;
+    return { turns: out, places, speed: move, moving: move > .004 };
   }
 }

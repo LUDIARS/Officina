@@ -206,3 +206,13 @@ test('a mesh for real light: every side of a lock and of the face looks where it
       for (let k = 0; k < p.idx.length; k += 3) { const [a, c, d] = [0, 1, 2].map((i) => p.idx[k + i] * 3), u = [0, 1, 2].map((i) => p.pos[c + i] - p.pos[a + i]), v = [0, 1, 2].map((i) => p.pos[d + i] - p.pos[a + i]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...g) < 1e-10) continue; all++; if ([a, c, d].reduce((t, q) => t + g[0] * N[q] + g[1] * N[q + 1] + g[2] * N[q + 2], 0) < 0) wrong++; }
       assert.ok(wrong < all * .03, `${file} ${p.name}: ${wrong} of ${all}`); } assert.ok(seen > 3); }
 });
+test('whichever way a swing came, a figure that stands still has one rest: the shape it was made in', () => {
+  for (const f of ['courier.json', 'stargazer.json']) { const m = clean(read(f)), r = b.build(m), w = new Sway(r), at = (pose, t) => solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose } }, t)), M = (s, q) => swung(r, s, q).M.slice(), o = P.swingOf(m);
+    const rests = { stand: [M(at('stand', 0), w.step(at('stand', 0), 0, o))], bow: [] };
+    for (const [pose, way, n] of [['stand', 'walk', 95], ['bow', 'walk', 70], ['stand', 'raise', 83], ['bow', 'raise', 120]]) { for (let i = 0; i < n; i++) assert.ok(w.step(at(way, i / 60), 1 / 60, o).moving || i === 0); const s = at(pose, pose === 'bow' ? 5 : 0); let q, i = 0; do q = w.step(s, 1 / 60, o); while (q.moving && ++i < 400); assert.ok(i < 400, f + ' never rests'); rests[pose].push(M(s, q)); }
+    for (const [pose, L] of Object.entries(rests)) for (const a of L) a.forEach((x, i) => assert.ok(Math.abs(x - L[0][i]) < 1e-6, f + ' ' + pose)); }
+});
+test('a lens is one round surface: no creases from its middle', () => {
+  const m = P.set(clean(read('courier.json')), 'glasses', 'type', P.GLASSES?.[1]?.id ?? Object.keys(P.item('glasses', 'type').v)[1]), L = b.build(m).pieces.find((p) => p.name === 'lens'), n = L.pos.length / 3; let worst = 1;
+  for (let t = 0; t < L.idx.length; t += 3) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const a = L.idx[t + i] * 3, c = L.idx[t + j] * 3; worst = Math.min(worst, L.nor[a] * L.nor[c] + L.nor[a + 1] * L.nor[c + 1] + L.nor[a + 2] * L.nor[c + 2]); } assert.ok(n && worst > .99, 'bend ' + worst);
+});

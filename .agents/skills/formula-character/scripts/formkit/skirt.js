@@ -49,10 +49,10 @@ export class SkirtSwing {
     this.free = build.skirt.panels.map(q => q.at.map(p => this.rods.map(([a, b, r0, r1]) => this.gap(p, at(a), at(b), r0, r1)[0])));
   }
   gap(p, a, b, r0, r1) { const d = sub(b, a), t = clamp(dot(sub(p, a), d) / dot(d, d), 0, 1), v = sub(p, add(a, d, t)), l = len(v); return [l - lerp(r0, r1, t), l > 1e-6 ? mul(v, 1 / l) : [0, 0, 1]]; }
-  step(S, dt, o, turns, places) {
+  step(S, dt, o, turns, places, only) {
     if (!(dt > 0)) dt = 0; const b = this.b, N = PANELS, Gh = S.G[b.index.hips], Q = b.skirt.panels, T = hung(b, S.G, S.P), yaw = Math.atan2(Gh[2], Gh[8]), c = Math.cos(yaw), s = Math.sin(yaw), room = v => [c * v[0] + s * v[2], v[1], c * v[2] - s * v[0]];
     const jump = this.p && len(sub(T[0][0], this.last)) > .25; if (!this.p || jump) { this.p = T.map(q => q.map(v => v.slice())); this.v = T.map(q => q.map(() => [0, 0, 0])); } this.last = T[0][0];
-    const goal = T.map((q, i) => q.map((v, j) => j ? mix(v, add(q[0], room(sub(Q[i].at[j], Q[i].at[0]))), Math.min(.6, .22 * o.weight) * (1 - T.lay)) : v)), L = T.map(q => [len(sub(q[1], q[0])), len(sub(q[2], q[1]))]), n = clamp(Math.ceil(dt / .012), 1, 6), h = dt / n, soft = .15 + .85 * o.strength, K = [0, 260 / soft, 130 / soft], C = [0, 11 * o.damping, 8 * o.damping], rods = this.rods.map(([a, e, r0, r1]) => [S.P[b.index[a]], S.P[b.index[e]], r0, r1]); let move = 0;
+    const goal = T.map((q, i) => q.map((v, j) => j ? mix(v, add(q[0], room(sub(Q[i].at[j], Q[i].at[0]))), Math.min(.6, .22 * o.weight) * (1 - T.lay)) : v)), L = T.map(q => [len(sub(q[1], q[0])), len(sub(q[2], q[1]))]), n = only ? 0 : clamp(Math.ceil(dt / .012), 1, 6), h = dt / (n || 1), soft = .15 + .85 * o.strength, K = [0, 260 / soft, 130 / soft], C = [0, 11 * o.damping, 8 * o.damping], rods = this.rods.map(([a, e, r0, r1]) => [S.P[b.index[a]], S.P[b.index[e]], r0, r1]); let move = 0;
     for (let u = 0; u < n; u++) {
       const off = this.p.map((q, i) => q.map((v, j) => sub(v, goal[i][j])));
       for (let i = 0; i < N; i++) { const p = this.p[i], v = this.v[i], l = (i + N - 1) % N, r = (i + 1) % N; p[0] = T[i][0];
