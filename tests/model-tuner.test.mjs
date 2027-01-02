@@ -52,6 +52,13 @@ test('a WebGL shader becomes one for Vulkan', async () => {
   const { convert } = await at('glsl450.js'), head = '#version 300 es\n#define ON 1\nprecision highp float;\n', q = convert(head + 'in vec3 position;\nuniform mat4 projectionMatrix;\nuniform float a[2];\nout vec2 vU;\n#if ON==1\nvoid main(){vU=position.xy*a[1];gl_Position=projectionMatrix*vec4(position,1.);}\n#else\nbroken\n#endif\n', head + 'in vec2 vU;\nuniform sampler2D t;\nuniform vec3 c;\nout vec4 o;\nvoid main(){o=vec4(c,1.)*texture(t,vU);}\n');
   assert.deepEqual(q.inputs, [{ name: 'position', type: 'vec3' }]); assert.deepEqual(q.samplers.map((s) => s.name), ['t']); assert.equal(q.block.at.a.s, 16); assert.equal(q.block.at.c.o % 16, 0); assert.equal(q.block.size % 16, 0);
   for (const x of [q.vert, q.frag]) { assert.match(x, /^#version 450/); assert.doesNotMatch(x, /broken|#if|highp/); } assert.match(q.vert, /layout\(location=0\) +out vec2 vU;/); assert.match(q.frag, /layout\(location=0\) +in vec2 vU;/);
+  assert.equal(q.es.length, 2); for (const x of q.es) { assert.match(x, /^#version 300 es/); assert.doesNotMatch(x, /broken|#version 450/); }
+});
+test('the 3D backdrop and the props are made from formulas and survive as text', async () => {
+  const W = await at('world.js'), G = await at('worldgeo.js'), whole = (o, n) => { assert.ok(o.idx.length > 30 && o.idx.length % 3 === 0, n); assert.ok([...o.pos].every(Number.isFinite), n); const top = o.pos.length / 3; assert.ok([...o.idx].every((i) => i >= 0 && i < top), n); };
+  for (const k in W.PLACES) { whole(G.place(k), k); assert.ok(existsSync(join(TUNER, `bg3/${k}.jpg`)), k); } for (const k in W.PROPS) { whole(G.prop(k), k); assert.ok(existsSync(join(TUNER, `bg3/p_${k}.jpg`)), k); }
+  await open('courier'); const st = S.fresh('cel'); assert.doesNotMatch(S.toText(st), /@[wp]=/); st.w = W.wClean({ ...W.pickPlace(W.wClean({}), 'park'), way: 'art', p: [W.newProp('bench', { x: 1.2, ry: 90 })] });
+  const t = S.toText(st), back = S.fromText(t); assert.match(t, /;@w=k=park/); assert.match(t, /;@p=bench:/); assert.deepEqual(back.w, st.w); assert.equal(S.toText(back), t);
 });
 test('away from claude.ai the file for Ergo is saved by the browser itself', async () => {
   const { ergoBox } = await at('ergopane.js'), made = [], el = (t, p = {}, ...c) => ({ t, ...p, c }), was = globalThis.document, url = URL.createObjectURL; let kept, clicks = 0;
@@ -66,5 +73,5 @@ test('exporting stops at a file nobody has looked at, and at a text that has cha
 test('what was exported is what the list names', () => { const want = new Set([...X.TAKE].map(X.PLACE)), have = files.map(rel).filter((f) => !f.startsWith('tools/') && !X.KEEP.has(f)); assert.deepEqual(have.filter((f) => !want.has(f)), []); assert.deepEqual([...want].filter((f) => !have.includes(f)), []); });
 test('the small server shows the skill and nothing outside it', async () => {
   const { server } = await at('serve.mjs'), s = server(); await new Promise((r) => s.listen(0, '127.0.0.1', r)); const u = `http://127.0.0.1:${s.address().port}`, get = async (p) => { const r = await fetch(u + p); await r.arrayBuffer(); return r.status; };
-  try { for (const p of ['/', '/tuner/', '/tuner/app.js', '/scripts/formkit/build.js', '/example/courier.json', '/tuner/bg/day.jpg']) assert.equal(await get(p), 200, p); for (const p of ['/%2e%2e%2fformula-character-x/SKILL.md', '/..%2f..%2f..%2fREADME.md', '/..%2fsheet-materials/SKILL.md', '/tuner/none.js', '/tuner', '/%E0%A4%A']) assert.notEqual(await get(p), 200, p); assert.equal((await fetch(u + '/tuner/', { method: 'POST' })).status, 405); } finally { s.close(); s.closeAllConnections?.(); }
+  try { for (const p of ['/', '/tuner/', '/tuner/app.js', '/scripts/formkit/build.js', '/example/courier.json', '/tuner/bg/day.jpg', '/tuner/bg3/park.jpg']) assert.equal(await get(p), 200, p); for (const p of ['/%2e%2e%2fformula-character-x/SKILL.md', '/..%2f..%2f..%2fREADME.md', '/..%2fsheet-materials/SKILL.md', '/tuner/none.js', '/tuner', '/%E0%A4%A']) assert.notEqual(await get(p), 200, p); assert.equal((await fetch(u + '/tuner/', { method: 'POST' })).status, 405); } finally { s.close(); s.closeAllConnections?.(); }
 });

@@ -4,17 +4,19 @@ import {bake,BOX,LO,HI} from './sdf.js';
 import {SDL_LOW,SDL_USE} from './sdflight.js';
 const K=130,FAR=.118,REACH=.10,fl=v=>v.toFixed(4);
 /** 塗りの式に差し込む。P=世界の点 N=面の向き。距離は m */
+import {SDX_GLSL} from './worldsdf.js';
 export const SDF_FS=`
 #ifdef SDX
 uniform highp sampler2D uSd;uniform vec3 uSdO,uSdV;uniform highp sampler2D uSdG;uniform sampler2D uSdL;uniform vec4 uSdN,uSdA,uSdS,uSdW,uSdZ,uSdB;uniform vec2 uSdQ;uniform sampler2D uSdK;uniform highp sampler2D uSdE,uSdC;vec3 sdBt,sdBn;float sdTh; // G=小さく描いた面の向きと奥行き L=そこで計算した AO と影 W=その大きさと、1/画面の大きさ Z=奥行きの向き / N=目の数と、横に並べた数 A=AO(濃さ,届く距離) S=影(濃さ,鋭さ,付け方)
 #if SDX<2
 float sdW(vec3 p){vec3 g=(p-uSdO)/uSdV,c=clamp(g,vec3(.5),uSdN.xyz-.5);float z=c.z-.5,k=floor(z);vec2 s=textureLod(uSd,(vec2(mod(k,uSdN.w),floor(k/uSdN.w))*uSdN.xy+c.xy)/vec2(textureSize(uSd,0)),0.).rg;return mix(s.x,s.y,z-k)+length((g-c)*uSdV);}
+${SDX_GLSL}
 // 見える面と粗い SDF のずれ。この分を引いてから比べるので、ずれた所が黒い点にならない
 float sdBias(vec3 P,vec3 N){return clamp(sdW(P+N*.008)-.008,-.016,.010);}
 // AO: 面の向きと、斜め4方向へ3歩ずつ。平らな面で見えるはずの距離より近ければ、その分ふさがっている
 float sdAO(vec3 P,vec3 N){vec3 T=normalize(abs(N.y)<.92?vec3(-N.z,0.,N.x):vec3(0.,N.z,-N.y)),B=cross(N,T);float b=sdBias(P,N),o=0.;
  for(int i=0;i<5;i++){vec3 d=i==0?N:normalize(N*.62+(i==1?T+B:i==2?B-T:i==3?-T-B:T-B)*.5548);float c=i==0?1.:.62,v=1.;
-  for(int j=1;j<4;j++){float h=uSdA.y*(j==1?.28:j==2?.58:1.);v=min(v,(sdW(P+d*h)-b)/min(h*c,${fl(FAR-.01)})*1.12+.02);}
+  for(int j=1;j<4;j++){float h=uSdA.y*(j==1?.28:j==2?.58:1.);v=min(v,min(sdW(P+d*h)-b,sdX(P+d*h))/min(h*c,${fl(FAR-.01)})*1.12+.02);}
   o+=clamp(v,0.,1.)*(i==0?.28:.18);}
  return o;}
 // 影: 離れた物は 5.5mm 太らせて、目より薄い布から光がもれないようにする。光の方へ歩き、途中の物の近さと遠さの比で、半影の幅を決める。歩幅を粗くすると縞になるので、近さの 65% ずつ進む

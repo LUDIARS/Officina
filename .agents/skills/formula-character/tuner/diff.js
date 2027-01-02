@@ -8,6 +8,7 @@ import {STYLES,NEW} from './styles.js';
 import {EYE_P,MOUTH_P,COL,BLUSH} from './shape.js';
 import {STY,lookOf,shadeAt,lineAt,hwLook,hwShade,hwLine,PH_P,PHG} from './state.js';
 import {BG0,BG_P,SCENES,isBg} from './bg.js';
+import {isWorld,wDiff} from './world.js';
 import {SD0,SD_P,sdNow} from './sdf.js';
 import {USES,useOf} from './sduse.js';
 import {CAM0,FITS,AF,SCALE,isCam,highOf} from './campose.js';
@@ -35,6 +36,8 @@ export function changes(a,b,{stys,glass=x=>x,worn=s=>s.s.glasses.on}){const out=
  {const B=q=>({...sdNow(q),...Object.fromEntries(USES.map(u=>[u.k,useOf(q,u)]))}),x=B(a.sd),y=B(b.sd),P=Object.values(SD_P).flat(),f={ao:v=>yes(v),env:v=>yes(v),tr:v=>yes(v),lf:v=>yes(v),sh:v=>['なし','今の影に足す','今の影の代わり'][v],q:v=>['粗い','標準','細かい'][v],lr:v=>v?v+'p':'全画素'},N={ao:'SDF の AO',sh:'SDF の影',q:'SDF の細かさ',lr:'SDF を計算する解像度',env:'SDF の環境光と照り返し',tr:'SDF の透け',lf:'SDF のレンズの採光'};for(const k in SD0){if(k=='pk')continue;const r=P.find(r=>r[0]==k);add('全体',r?'SDF '+r[1]:N[k],r?num(x[k],r[4]):f[k](x[k]),r?num(y[k],r[4]):f[k](y[k]),0,'')}}
  // カメラ
  {const x=isCam(a.c)?a.c:null,y=isCam(b.c)?b.c:null,d=v=>(Math.round(v*100)/100)+'',W=(n,f)=>add('カメラ',n,f(x),f(y),0,'cam');if(x||y){add('カメラ','種類',x?'写真のカメラ':'今までの見え方',y?'写真のカメラ':'今までの見え方',0,'cam');if(x&&y){W('焦点距離',c=>d(c.focalLength)+' mm');W('センサー',c=>`${d(c.sensorX)} × ${d(c.sensorY)} mm`);W('画面との合わせ方',c=>FITS[c.gateFit]);W('距離',c=>d(c.dist)+' m');W('高さ',c=>d(highOf(c))+' m');W('左右の向き',c=>Math.round(c.yaw)+'度');W('上下の向き',c=>Math.round(c.pitch)+'度');W('傾き',c=>Math.round(c.roll)+'度');W('左右のずらし',c=>d(c.shiftX));W('上下のずらし',c=>d(c.shiftY));W('f値',c=>'f/'+d(c.aperture));W('ピント',c=>c.af?AF[c.af]:d(c.focusDistance)+' m');W('大きさの見立て',c=>SCALE[c.scale]);W('明るさ',c=>c.ae?'いつもの明るさ':`1/${Math.round(1/c.shutter)}秒、ISO ${c.iso}`);W('露出の補正',c=>d(c.compensation)+' 段');W('羽根の数',c=>c.bladeCount+' 枚');W('丸く開く f値',c=>'f/'+d(c.curvatureMin));W('角が全部出る f値',c=>'f/'+d(c.curvatureMax));W('端の丸ぼけの欠け',c=>d(c.barrelClipping));W('横長レンズ',c=>d(c.anamorphism))}}}
+ // 3Dの背景と小物
+ if(isWorld(a.w)||isWorld(b.w))for(const[n,x,y]of wDiff(a.w,b.w))add('3Dの背景と小物',n,x,y,0,'bg');
  // 背景
  {const x=isBg(a.b)?a.b:null,y=isBg(b.b)?b.b:null,f=q=>!q?'なし':q.k=='img'?'手持ちの画像':SCENES[q.k].name,P=Object.values(BG_P).flat(),C={col:'無地の色',kc:'光の色',sc:'影の色'};if(x||y){add('背景','背景',f(x),f(y),0,'bg');if(x&&y){if(x.k=='img'&&y.k=='img')add('背景','画像',x.img==y.img?'同じ画像':'前の画像',x.img==y.img?'同じ画像':'別の画像',0,'bg');for(const k in BG0){const r=P.find(r=>r[0]==k);if(r)add('背景',r[1],num(x[k],r[4]),num(y[k],r[4]),0,'bg');else if(C[k])add('背景',C[k],x[k]||'背景に合わせる',y[k]||'背景に合わせる',0,'bg')}}}}
  // 個別の部位

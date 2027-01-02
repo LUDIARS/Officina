@@ -10,7 +10,7 @@ const SHAPE = `uniform vec3 uFkSharp;uniform float uFkMid;attribute vec4 aux;`, 
  *  meshes: { head, headLine?, glasses: [眼鏡の枠、レンズ、その外側の線…] }。head は look.add の後の物(ShaderMaterial)。
  *  答え: { take(build, m), update(camera, headBone), fix }。take は値を変えて作り直した時、update は毎フレーム。 */
 export function createFace(THREE, { head, headLine, glasses = [], hair = [] }) {
-  const V4 = () => new THREE.Vector4(), U = { uAtlas: { value: null }, uShut: { value: 0 }, uFkFace: { value: new THREE.Vector2() }, uFkSharp: { value: new THREE.Vector3(0, 1, 0) }, uFkMid: { value: 0 }, uC: { value: Array.from({ length: 19 }, () => new THREE.Vector3()) }, uBlush: { value: 0 }, uBlushAt: { value: new THREE.Vector2(395, 300) } };
+  const V4 = () => new THREE.Vector4(), U = { uAtlas: { value: null }, uShut: { value: 0 }, uFkFace: { value: new THREE.Vector2() }, uFkSharp: { value: new THREE.Vector3(0, 1, 0) }, uFkMid: { value: 0 }, uC: { value: Array.from({ length: 19 }, () => new THREE.Vector3()) }, uBlush: { value: 0 }, uArt: { value: 0 }, uBlushAt: { value: new THREE.Vector2(395, 300) } };
   for (const k of ['uE0', 'uE1', 'uE2', 'uE3', 'uE4', 'uFix']) U[k] = { value: [V4(), V4()] }; for (const k of ['uM0', 'uM1', 'uN0', 'uIrisShift']) U[k] = { value: V4() };
   const M = head.material; Object.assign(M.uniforms, U); M.vertexShader = M.vertexShader.replace('void main(){', 'varying vec3 vFk;varying float vFm;' + SHAPE + '\nvoid main(){vFk=position;vFm=aux.x;').replace('#include <begin_vertex>', MOVE);
   const ink = `if(vFm>.5&&vFk.z>0.&&vFk.y>uFkFace.x-uFkFace.y*.5){vec2 fp=vec2(vFk.x,uFkFace.x-vFk.y)/uFkFace.y*${SIZE}.;vec4 k=faceInk(fp,min(max(length(dFdx(fp)),length(dFdy(fp)))*.55+.3,9.));vec3 fc=mix(k.rgb/12.92,pow((k.rgb+.055)/1.055,vec3(2.4)),step(.04045,k.rgb));`;

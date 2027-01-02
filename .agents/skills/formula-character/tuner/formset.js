@@ -1,4 +1,5 @@
 // 数式版のモデルの設定を作る。models/名前/set.js(作り込んだ版)の番号、三面図、質感を使い、形だけを formula/ の計算に替える。
+import './lensfix.js'; // レンズの映り込みの割れを直す
 import {pageSet,MAPS} from './formula/page_model.js';
 import {lines} from './formlines.js';
 const own=(id,o)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[`own.${id}.${k}`,v]));

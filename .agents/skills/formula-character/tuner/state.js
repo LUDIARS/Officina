@@ -1,6 +1,6 @@
 // 設定の値: 作る、直す、文字列にする。画面に触らない。
 // st = {g:全体の塗り, h:{cel,toon,real}全体の影, l:{g:全体の輪郭線, o:{番号:輪郭線}}, o:{番号:部位の塗りと質感}, ho:{番号:部位の影}, s:{face:目と口の形, glasses:{id,on,p,m}}}
-// ほかに b=背景との合わせ(選んでいなければ無い) / sd=SDF の値(初期のままなら無い) / c=写真のカメラ(入れた事が無ければ無い) / ph=髪とスカートの物理 / m=数式で作る形(花、ブローチ、数式モデル)を元から変えた所
+// ほかに b=背景との合わせ(選んでいなければ無い) / w=3Dの背景と小物(world.js。無ければ無い) / sd=SDF の値(初期のままなら無い) / c=写真のカメラ(入れた事が無ければ無い) / ph=髪とスカートの物理 / m=数式で作る形(花、ブローチ、数式モデル)を元から変えた所
 // o / ho / l.o にある部位は「個別」。切り離した時の値を丸ごと持ち、全体を変えても変わらない。3つは別々に切り離せる。
 import {KINDS,GLOBAL0,QUICK,gemOf} from './real.js';
 import {F,FACE0,isFace0} from './shape.js';
@@ -11,6 +11,7 @@ import {formClean,formText,formFrom} from './form.js';
 import {SET,REG,OFMAT,PARTS0,family} from './model.js';
 import {STY,STYLES,NEW} from './styles.js';
 import {isBg,bgClean,bgText,bgFrom} from './bg.js';
+import {isWorld,wClean,wText,wFrom} from './world.js';
 import {sdClean,sdPlain,sdText,sdFrom} from './sdf.js';
 import {camClean,camText,camFrom} from './campose.js';
 export {STY};
@@ -62,7 +63,7 @@ function qclean(n,a){const k=KINDS[a?.kind]?a.kind:PARTS0[n].kind,d=base(n,k);if
 export function clean(x,last){const s=fresh('real');if(!x||typeof x!='object')return s;const g=x.g||{};if(STY[g.style])s.g.style=g.style;for(const k of['az','el'])s.g[k]=num(s.g[k],g[k]);for(const k of G3)s.g[k]=fill(s.g[k],g[k]);
  // 髪: 前の版の保存は、毛の太さの目盛り(作り込んだ少女Vだけ SET.hairK 倍)と、形にあった「つやの輪」を、同じ見た目の今の値に直す
  const old0=x.hq===undefined,hk=(n,q)=>{if(!old0||!isHair(n)||!q)return q;const o={...q};if(SET.hairK&&Number.isFinite(o.size)&&(o.kind||'hair')=='hair')o.size=Math.min(3,Math.round(o.size*SET.hairK*100)/100);if(n=='hair'&&s.hq.rg!==undefined)o.rg??=s.hq.rg;return o};s.hq=hairClean(x.hq);{const w=x.hw||{};if(w.mat&&typeof w.mat=='object')s.hw.mat={style:STY[w.mat.style]?w.mat.style:s.g.style,...fillS(w.mat),mix:num(1,w.mat.mix),color:/^#[0-9a-f]{6}$/i.test(w.mat.color||'')?w.mat.color:''};if(w.shade)s.hw.shade=shadeClean(w.shade,shade3('hair',SH0));if(w.line)s.hw.line=lineClean(w.line,LINE_STD.cel)}
- if(isBg(x.b))s.b=bgClean(x.b);if(x.sd&&typeof x.sd=='object'){const q=sdClean(x.sd);if(!sdPlain(q))s.sd=q}if(x.c&&typeof x.c=='object'){const q=camClean(x.c);if(camText(q))s.c=q}s.ph=phClean(x.ph);s.m=formClean(x.m);if(s.m.hair&&'ring'in s.m.hair){if(old0)s.hq.rg=s.m.hair.ring;delete s.m.hair.ring;if(!Object.keys(s.m.hair).length)delete s.m.hair}if(x.h)s.h=shadeClean(x.h);if(x.s?.face)s.s.face=F.clean(x.s.face);const g0=x.s?.glasses,dull=!g0||(g0.id=='now'&&(g0.on!==0||!ownG()));if(!(dull&&(x.v==2?!g0||!ownG():last)))s.s.glasses=gclean({id:'now'});if(g0&&!(dull&&(x.v!=2?last:!ownG()))){s.s.glasses=gclean(x.s.glasses);if(x.s.glasses.m===undefined&&x.p?.glasses?.kind)s.s.glasses.m=x.p.glasses.kind=='metal'?0:1}
+ if(isBg(x.b))s.b=bgClean(x.b);if(x.w&&typeof x.w=='object'){const q=wClean(x.w);if(isWorld(q))s.w=q}if(x.sd&&typeof x.sd=='object'){const q=sdClean(x.sd);if(!sdPlain(q))s.sd=q}if(x.c&&typeof x.c=='object'){const q=camClean(x.c);if(camText(q))s.c=q}s.ph=phClean(x.ph);s.m=formClean(x.m);if(s.m.hair&&'ring'in s.m.hair){if(old0)s.hq.rg=s.m.hair.ring;delete s.m.hair.ring;if(!Object.keys(s.m.hair).length)delete s.m.hair}if(x.h)s.h=shadeClean(x.h);if(x.s?.face)s.s.face=F.clean(x.s.face);const g0=x.s?.glasses,dull=!g0||(g0.id=='now'&&(g0.on!==0||!ownG()));if(!(dull&&(x.v==2?!g0||!ownG():last)))s.s.glasses=gclean({id:'now'});if(g0&&!(dull&&(x.v!=2?last:!ownG()))){s.s.glasses=gclean(x.s.glasses);if(x.s.glasses.m===undefined&&x.p?.glasses?.kind)s.s.glasses.m=x.p.glasses.kind=='metal'?0:1}
  for(const r in x.o||{})if(REG[r]){const a=x.o[r];s.o[r]={style:STY[a?.style]?a.style:s.g.style,...fillS(a),q:qclean(REG[r].mat,hk(REG[r].mat,a?.q))}}
  for(const r in x.ho||{})if(REG[r])s.ho[r]=shadeClean(x.ho[r],shade3(REG[r].mat,SH0));
  const old={};for(const n in x.p||{}){if(!PARTS0[n])continue;const a=hk(n,x.p[n]),d=qclean(n,a),b=matBase(s,n),sty=STY[a.style]?a.style:'';if(n=='glasses'&&s.s.glasses.id!='now'&&!sty&&!a.color&&num(1,a.mix)==1&&a.kind==b.kind)continue;if(sty)old[n]=sty;if(!sty&&Object.keys(b).every(k=>b[k]==d[k]))continue;
@@ -79,13 +80,14 @@ export function toText(s){const d=fresh(s.g.style),o=[HEAD(),'style='+s.g.style]
  for(const r in s.o){const a=s.o[r],n=REG[r].mat;o.push(`#${r}:`+['style='+a.style,...(a.q.kind==PARTS0[n].kind?[]:['kind='+a.q.kind]),...dif(a.q,base(n,a.q.kind)),...difS(a)].join(','))}
  for(const r in s.ho)o.push(`^${r}:`+H(s.ho[r],shade3(REG[r].mat,SH0)));for(const r in s.l.o)o.push(`~${r}:`+dif(s.l.o[r],LINE_STD.cel).join(','));
  {const{mat:a,shade:b,line:c}=s.hw||{};if(a)o.push('#h:'+['style='+a.style,...(a.mix!=1?['mix='+r3(a.mix)]:[]),...(a.color?['color='+a.color]:[]),...difS(a)].join(','));if(b)o.push('^h:'+H(b,shade3('hair',SH0)));if(c)o.push('~h:'+dif(c,LINE_STD.cel).join(','))}
- if(!isFace0(s.s.face))o.push('@face='+F.encode(s.s.face));const g=s.s.glasses;if(g.id!=GL0().id||!g.on||Object.keys(g.p).length)o.push('@glasses='+[g.id,...(g.on?[]:['off']),...(g.m?[]:['metal']),...Object.keys(g.p).map(k=>k+'='+r3(g.p[k]))].join(','));for(const k of PHG){const a=s.ph[k],b=dif(a,PH0()[k]).filter(e=>!e.startsWith('on='));if(a.on||b.length)o.push(`@${k}=`+[['off','on','still'][a.on],...b].join(','))}o.push('@hq='+Object.keys(s.hq).map(k=>k+'='+r3(s.hq[k])).join(','));if(isBg(s.b))o.push('@bg='+bgText(s.b));if(!sdPlain(s.sd))o.push('@sd='+sdText(s.sd));if(s.c&&camText(s.c))o.push('@cam='+camText(s.c));if(Object.keys(s.m).length)o.push('@m='+formText(s.m));return o.join(';')}
+ if(!isFace0(s.s.face))o.push('@face='+F.encode(s.s.face));const g=s.s.glasses;if(g.id!=GL0().id||!g.on||Object.keys(g.p).length)o.push('@glasses='+[g.id,...(g.on?[]:['off']),...(g.m?[]:['metal']),...Object.keys(g.p).map(k=>k+'='+r3(g.p[k]))].join(','));for(const k of PHG){const a=s.ph[k],b=dif(a,PH0()[k]).filter(e=>!e.startsWith('on='));if(a.on||b.length)o.push(`@${k}=`+[['off','on','still'][a.on],...b].join(','))}o.push('@hq='+Object.keys(s.hq).map(k=>k+'='+r3(s.hq[k])).join(','));if(isBg(s.b))o.push('@bg='+bgText(s.b));if(isWorld(s.w)){const[a,p]=wText(s.w);if(a)o.push('@w='+a);if(p)o.push('@p='+p)}if(!sdPlain(s.sd))o.push('@sd='+sdText(s.sd));if(s.c&&camText(s.c))o.push('@cam='+camText(s.c));if(Object.keys(s.m).length)o.push('@m='+formText(s.m));return o.join(';')}
 export function fromText(t){t=t.replace(/[\s　]/g,'').replace(/；/g,';').replace(/〜|～/g,'~');const from=modelOf(t);if(family(from)!=family(SET.id))return null;const other=from!=SET.id;t=t.replace(/TUNE2;model=[a-z0-9_]+/i,'BANKO2');const i=t.search(/BANKO[12]/);const x={v:t.startsWith('BANKO2',i)?2:1,g:Object.fromEntries(G3.map(k=>[k,{}])),p:{},o:{},ho:{}};
  const val=(k,v)=>/^(style|kind|color|col2?|c[1-6])$/.test(k.split('.').pop())?v:parseFloat(v),kv=(s,q)=>{for(const e of s.split(',')){const j=e.indexOf('=');if(j<0)continue;const k=e.slice(0,j),v=e.slice(j+1),[a,b]=k.split('.');if(b)(q[a]??={})[b]=val(b,v);else q[k]=val(k,v)}return q};
  for(const c of t.slice(i+6).split(';')){if(!c)continue;if(c.startsWith('@face=')){const f=F.decode(c);if(f)x.s={...x.s,face:f};continue}
   {const m=c.match(/^@(hair|skirt)=(.*)$/);if(m){(x.ph??={})[m[1]]={...kv(m[2],{}),on:Math.max(0,['off','on','still'].indexOf(m[2].split(',')[0]))};continue}}
   if(c.startsWith('@hq=')){x.hq=kv(c.slice(4),{});continue}
   if(c.startsWith('@bg=')){x.b=bgFrom(c.slice(4));continue}
+  if(/^@[wp]=/.test(c)){x.w={...x.w,...(c[1]=='w'?wFrom(c.slice(3),''):wFrom('',c.slice(3)))};continue}
   if(c.startsWith('@cam=')){x.c=camFrom(c.slice(5));continue}
   if(c.startsWith('@sd=')){x.sd=sdFrom(c.slice(4));continue}
   if(c.startsWith('@m=')){x.m=formFrom(c.slice(3));continue}
@@ -94,4 +96,4 @@ export function fromText(t){t=t.replace(/[\s　]/g,'').replace(/；/g,';').repla
   const j=c.indexOf('='),k=c.slice(0,j),[a,b]=k.split('.');if(b){if(x.g[a])x.g[a][b]=val(b,c.slice(j+1))}else if(j>0)x.g[a]=a=='style'?c.slice(j+1):parseFloat(c.slice(j+1))}
  if(!STY[x.g.style])return null;return clean(other?adopt(x):x)}
 /** 同じキャラのもう一方の版の設定から、質感、影、輪郭線だけを受け取る(形、眼鏡、揺れは版ごとに違う) */
-export const adopt=({v,g,h,l,o,ho,hq,hw,p,b})=>({v:v||2,g,h,l,o,ho,hq,hw,...(b?{b}:{}),...(p?{p}:{})});
+export const adopt=({v,g,h,l,o,ho,hq,hw,p,b,w})=>({v:v||2,g,h,l,o,ho,hq,hw,...(b?{b}:{}),...(w?{w}:{}),...(p?{p}:{})});

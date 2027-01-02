@@ -16,10 +16,11 @@ import {scan} from './names.mjs';
 const here=dirname(fileURLToPath(import.meta.url)),HOME=resolve(here,'..');
 const js=n=>n.split(' ').map(f=>f+'.js');
 /** 出す物 */
-export const TAKE=new Set([...js('app backdrop bg bgpane bgscene campane campose clay comic compare conemarch diff ergopane face faceover fig figout form formlines formpane formset gem2_src gem_src glasses glassespane glbout glsl450 hair hairpane hanga keepsrc knobs lab lens lenscone line look marks model oil paint pbr pencil photo physcam prep ready real retro sdf sdfgl sdflight sdflow sdfpane sdfshare sduse shade shape shapepane size sizepane split stage state store styles sumi talk talkpane tone toon twin warm water wide wire'),
+export const TAKE=new Set([...js('app backdrop bg bgpane bgscene campane campose clay comic compare conemarch diff ergopane face facekeys faceover fig figout form formlines formpane formset gem2_src gem_src glasses glassespane glbout glsl450 hair hairpane hanga keepsrc knobs lab lens lenscone lensfix line look marks model oil paint pbr pencil photo physcam prep ready real retro sdf sdfgl sdflight sdflow sdfpane sdfshare sduse shade shape shapepane size sizepane split stage state store styles sumi talk talkpane tone toon twin warm water wide wire world worldbake worldgeo worldgl worldgrab worldkeep worldload worldpane worldsdf worldsh'),
  'index.html','glasses.png','formula/face_three.js','formula/page_model.js','formula/page_parts.js',
  ...['banko','stargazer','courier'].map(m=>`models/${m}/set.js`),
  ...['day','desk','dusk','forest','night','plain','room'].map(b=>`bg/${b}.jpg`),
+ ...['cyc','park','room','street',...'ball bench board chair cone crate cube desk fence lamp light plant stage step stool tree'.split(' ').map(p=>'p_'+p)].map(b=>`bg3/${b}.jpg`),
  ...['front','side','back','face','hand'].flatMap(v=>[`sheet/${v}.jpg`,`sheet/${v}_map.jpg`]),
  ...['stargazer','courier'].flatMap(m=>['front','side','back'].flatMap(v=>[`models/${m}/sheet/${v}.jpg`,`models/${m}/sheet/${v}_map.jpg`])),
  'formula/models/banko.json']);
@@ -50,6 +51,8 @@ export const RULES=[
  ['formula/page_model.js',/\.\/formkit\//g,'../../scripts/formkit/',5],
  ['formula/page_parts.js',/\.\/formkit\//g,'../../scripts/formkit/',1],
  ['app.js',/\.\/formula\/formkit\//g,'../scripts/formkit/',1],
+ ['facekeys.js',/\.\/formula\/formkit\//g,'../scripts/formkit/',2],
+ ['lensfix.js',/\.\/formula\/formkit\//g,'../scripts/formkit/',1],
  // モデルは数式版の3体
  ['model.js',`'formula/models/banko.json'`,`'models/banko/values.json'`,1],
  ['model.js',`'formula/models/stargazer.json'`,`'../example/stargazer.json'`,1],
@@ -69,14 +72,15 @@ export const RULES=[
  // 名前
  ['state.js',/作り込んだバン.だけ/g,'作り込んだ少女Vだけ',1],
  ['formula/page_parts.js',/バン.の質感/g,'少女Vの質感',1],
- // 髪の項目の分け方。髪を場所ごとの型で持つ formkit でも、前の formkit でも、知らない項目は「髪全体」に出る
- ['form.js',`sides:['横の髪',/^side/],back:['後ろ髪',/^(traceThick|layers|spread|flare)$/]`,`sides:['サイド',/^side/],back:['後ろ髪',/^(rear|length|topHeight|swell|split|splitAt|sharp|uneven|layers|spread|flare)$/]`,1],
- ['form.js',`const HMAIN=['style','traceLength','length','volume','fit','many','split','wide',`,`const HMAIN=['style','traceLength','volume','fit','many','wide',`,1],
  // Ergo へ書き出す: claude.ai の外では、ブラウザのふつうの保存を使う
  ['ergopane.js',`let D=null,asked=false`,`const LOCAL={async save({filename,data}){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}};\nlet D=null,asked=false`,1],
  ['ergopane.js',`D=await globalThis.claude?.use?.('downloads')??null`,`D=globalThis.claude?.use?await globalThis.claude.use('downloads')??null:LOCAL`,1],
- ['ergopane.js','（.fig。数式版で7〜9 MB、作り込んだ版で40 MB ほど）','（.fig。7〜9 MB）',1],
+ ['ergopane.js','（.fig。数式版で7〜11 MB、作り込んだ版で40 MB ほど）','（.fig。7〜11 MB）',1],
+ ['ergopane.js','数式版なら、口、まばたき、目線も','口、まばたき、目線も',1],
  ['figout.js','使い方と形式の説明は「ergo-settings/説明.md」。','形式の説明は、読む側の LUDIARS/ergo の ergo_figure にある。',1],
+ // 読み込んだ3Dのファイル: claude.ai の外では、このブラウザの中にだけ残る
+ ['worldkeep.js',`if(!store)why='この表示ではページに残せません。';`,`if(!store)why='';`,1],
+ ['worldpane.js','中身はあなただけが見られるこのページの中に置き、外へは送りません。','中身はこのページかこのブラウザの中にだけ置き、外へは送りません。',1],
  // ここに無い道具の名前
  ['gem_src.js','page-tools/gem_build.py が作る。手で直さない。','手で直さない。',1],
  ['gem2_src.js','(凹凸を測る/式/ の .glsl から注記を落とした物)','(出典は PROVENANCE.md)',1],

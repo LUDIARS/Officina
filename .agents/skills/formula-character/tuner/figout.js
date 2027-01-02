@@ -25,13 +25,13 @@ const SYS={modelMatrix:'model',modelViewMatrix:'modelView',projectionMatrix:'pro
 const dataOf=(t,T)=>{const i=t.image,w=i?.width,h=i?.height;if(!w||!h)return null;let d;if(i.data&&i.data.byteLength===w*h*4)d=Uint8Array.from(i.data);else if(!i.data||t.isCanvasTexture){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(i,0,0);d=Uint8Array.from(g.getImageData(0,0,w,h).data)}else return null;
  if(t.flipY){const r=w*4,o=new Uint8Array(d.length);for(let y=0;y<h;y++)o.set(d.subarray((h-1-y)*r,(h-y)*r),y*r);d=o}return{w,h,d,srgb:t.colorSpace===T.SRGBColorSpace?1:0,mip:t.generateMipmaps&&t.minFilter>=T.NearestMipmapNearestFilter&&t.minFilter!==T.LinearFilter?1:0,near:t.magFilter===T.NearestFilter?1:0,wrap:t.wrapS===T.RepeatWrapping?1:0,aniso:t.anisotropy||1}};
 
-/** S3 = createStage() の答え。view = state.js の view(st)、opt = {name, tool:版の名前, settings:残しておく設定, camera, spans:{動き:秒, 0=止まった姿勢}, loops:{動き:0で1回だけ}, moves:false で動きを入れない}
+/** S3 = createStage() の答え。view = state.js の view(st)、opt = {name, tool:版の名前, settings:残しておく設定, camera, spans:{動き:秒, 0=止まった姿勢}, loops:{動き:0で1回だけ}, moves:false で動きを入れない, gles:false で OpenGL(WebGL2)向けの式を入れない, face:false で口と目の動きを入れない}
  *  camera は cameraOf()、spans と loops は spansOf() が作る
  *  → {bytes, info:{draws, programs, bytes, skipped:[反映されない物]}}。呼んだ後は、もう1度 S3.apply(view) と S3.render() をして画面を戻すこと */
 export async function exportFigure(S3,view,opt={}){
  const{THREE:T,R,scene,look,live}=S3,g=R.getContext(),skipped=[],step=opt.step||(()=>{});
- if(view.b)skipped.push('背景');if(view.sd)skipped.push('SDF の影と環境光');
- S3.apply({...view,b:null,sd:null});S3.glow?.('',null,0);S3.markLock?.(null);S3.play(null);
+ if(view.b||view.w)skipped.push('背景');if(view.sd)skipped.push('SDF の影と環境光');
+ S3.apply({...view,b:null,w:null,sd:null});S3.glow?.('',null,0);S3.markLock?.(null);S3.play(null);
  const size=R.getSize(new T.Vector2()),dpr=R.getPixelRatio();look.size(900*.6,900,1); // 線の太さは、画面の高さ900を基準にする
  const cam=new T.OrthographicCamera(-.5,.5,.84,-.84,.1,20);cam.position.set(0,.79,6);cam.updateMatrixWorld();
  for(let i=0;i<4000;i++){S3.render(cam);const w=S3.warm;if(globalThis.__warmSync||!w||w.lite||w.stat.ready&&i>1)break;await new Promise(r=>setTimeout(r,30))}
@@ -50,7 +50,7 @@ export async function exportFigure(S3,view,opt={}){
  const progs=[],pid=new Map(),geoms=[],gid=new Map(),aid=new Map(),texs=[],tid=new Map(),draws=[],outs=new Map(look.lines.outs.map(o=>[o.s,o]));
  const program=m=>{const p=R.properties.get(m).currentProgram;if(pid.has(p))return pid.get(p);const vs=sourceOf(g,p.vertexShader),fs=sourceOf(g,p.fragmentShader);if(!vs||!fs)throw Error('式の元の文を読めない: '+m.name);const q=convert(vs,fs),sys=[];
   for(const k in q.block.at){const e=q.block.at[k];if(k in SYS)sys.push([SYS[k],e.o,N[e.type]]);if(k=='directionalLights'&&q.structs.DirectionalLight)sys.push(['lightView',e.o+q.structs.DirectionalLight.direction,3])}
-  const j={vert:B.put(text(q.vert)),frag:B.put(text(q.frag)),size:q.block.size,sys,images:q.samplers.map(s=>s.type=='sampler2DShadow'?'shadow':s.type),inputs:q.inputs.map(i=>[i.name,N[i.type]])};pid.set(p,progs.length);progs.push({j,q});return progs.length-1};
+  const j={vert:B.put(text(q.vert)),frag:B.put(text(q.frag)),size:q.block.size,sys,images:q.samplers.map(s=>s.type=='sampler2DShadow'?'shadow':s.type),inputs:q.inputs.map(i=>[i.name,N[i.type]])};if(opt.gles!==false)j.gles={vert:B.put(text(q.es[0])),frag:B.put(text(q.es[1])),images:q.samplers.map(s=>s.name)};pid.set(p,progs.length);progs.push({j,q});return progs.length-1};
  const attr=a=>{const A=a.isInterleavedBufferAttribute?null:a;if(A&&aid.has(A))return aid.get(A);const c=a.count,k=a.itemSize;let arr=A?.array,f=A&&FMT.get(arr.constructor),n=a.normalized;if(!f||(f!='f32'&&!n)||(f!='f32'&&k%2)||c*k!==arr.length){const o=new Float32Array(c*k);for(let i=0;i<c;i++)for(let j=0;j<k;j++)o[i*k+j]=a.getComponent(i,j);arr=o;f='f32'}const r=[B.put(arr)[0],f,k];if(A)aid.set(A,r);return r};
  const geom=ge=>{if(gid.has(ge))return gid.get(ge);const a={};for(const k in ge.attributes)a[k]=attr(ge.attributes[k]);let I=ge.index?ge.index.array:Uint32Array.from({length:ge.attributes.position.count},(_,i)=>i);if(!(I instanceof Uint32Array)&&!(I instanceof Uint16Array))I=Uint32Array.from(I);const r={verts:ge.attributes.position.count,attrs:a,index:[B.put(I)[0],I instanceof Uint16Array?2:4,I.length]};gid.set(ge,geoms.length);geoms.push(r);return geoms.length-1};
  const tex=t=>{if(!t||t.isRenderTargetTexture)return-1;/* 背景を出した後に残る、計算の途中の画。背景なしでは使わない */if(tid.has(t))return tid.get(t);const d=dataOf(t,T);let i=-1;if(d){i=texs.length;texs.push({w:d.w,h:d.h,srgb:d.srgb,mip:d.mip,near:d.near,wrap:d.wrap,aniso:d.aniso,at:B.put(d.d)[0]})}else skipped.push('画像 '+(t.name||''));tid.set(t,i);return i};
@@ -82,9 +82,10 @@ export async function exportFigure(S3,view,opt={}){
   clips.push({name:id,title:S3.live?S3.live.titles?.[id]:mix?.name,span:+span.toFixed(5),loop,frames:n,rot,pos,rotAt:B.put(Int16Array.from(Q))[0],posAt:B.put(Float32Array.from(P))[0]});await nap()}
  S3.play(null);look.size(size.x,size.y,dpr);
  const sh=S3.sun?.shadow.camera;J.light={yaw:-(G.az??0),pitch:G.el??36,followCamera:1,target:[0,.8,0],distance:4,box:[-1,1,-1,1,.5,8],size:2048};J.camera=opt.camera||null;J.settings=opt.settings||null;
+ if(live?.face&&opt.face!==false){const{faceKeys}=await import('./facekeys.js'),U=live.face.U,own=n=>held.flatMap((h,i)=>h.P.q.block.at[n]&&R.properties.get(h.o.material).uniforms[n]===U[n]?[[i,h.P.q.block.at[n].o]]:[]);step('口と目の動きをまとめています');await nap();Object.assign(J,faceKeys(live.m,U.uAtlas.value,tid.get(U.uAtlas.value)??-1,own,a=>B.put(a)[0]));if(!J.shapes)skipped.push('口の動き')}
  J.images=texs;J.programs=progs.map(p=>p.j);J.geoms=geoms;J.draws=draws;J.tables=tables;J.clips=clips;
  let js=text(JSON.stringify(J));const pad=(4-js.length%4)%4,out=new Uint8Array(16+js.length+pad+B.size),V=new DataView(out.buffer);out.set(text('EFIG'),0);V.setUint32(4,1,true);V.setUint32(8,js.length+pad,true);V.setUint32(12,B.size,true);out.fill(32,16+js.length,16+js.length+pad);out.set(js,16);B.write(out,16+js.length+pad);
- return{bytes:out,info:{draws:draws.length,programs:progs.length,clips:clips.length,tables:tables.map(t=>[t.kind,t.width]),images:texs.length,json:js.length,bytes:out.length,skipped}}}
+ return{bytes:out,info:{draws:draws.length,programs:progs.length,clips:clips.length,tables:tables.map(t=>[t.kind,t.width]),images:texs.length,controls:[...(J.controls||[]).map(c=>c.name),...(J.shapes||[]).flatMap(q=>q.keys.map(k=>k.name)).filter((n,i,a)=>a.indexOf(n)==i)],json:js.length,bytes:out.length,skipped}}}
 
 /** 今の見方 → ファイルに入れるカメラ。c=設定の st.c(写真のカメラ。切なら平行の見方)、V=今の見方 {at, span, yaw, pitch} */
 export function cameraOf(c,V){if(c?.on)return{perspective:1,at:[c.x,c.y,c.z],yaw:c.yaw,pitch:c.pitch,roll:c.roll,dist:c.dist,focalLength:c.focalLength,sensorX:c.sensorX,sensorY:c.sensorY,gateFit:c.gateFit,shiftX:c.shiftX,shiftY:c.shiftY};return V?{perspective:0,at:[...V.at],yaw:V.yaw,pitch:V.pitch,span:V.span}:null}

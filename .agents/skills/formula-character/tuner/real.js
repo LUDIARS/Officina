@@ -80,7 +80,10 @@ float sat(float x){return clamp(x,0.,1.);}
 vec3 envL(vec3 r,float rough,vec3 L){
  float k=mix(.03,.75,rough);vec3 c=mix(vec3(.30,.27,.26),vec3(.62,.66,.72),smoothstep(-k-.1,k+.1,r.y));c=mix(c,vec3(.95,.97,1.),smoothstep(.2-k,.95+k*.4,r.y)*.55);
  vec3 s=normalize(vec3(-L.z,0.,L.x));float a=dot(r,s),f=dot(r,L);
- float pane=1.;if(rough<.11){vec2 g=vec2(a*3.2,(r.y-L.y)*3.2);float m=smoothstep(.02,.05,abs(fract(g.x+.5)-.5))*smoothstep(.02,.05,abs(fract(g.y+.5)-.5));pane=mix(m,1.,smoothstep(.05,.11,rough));}
+ float pane=1.;
+ #if RK!=11
+ if(rough<.11){vec2 g=vec2(a*3.2,(r.y-L.y)*3.2);float m=smoothstep(.02,.05,abs(fract(g.x+.5)-.5))*smoothstep(.02,.05,abs(fract(g.y+.5)-.5));pane=mix(m,1.,smoothstep(.05,.11,rough));}
+ #endif
  float box=pane*smoothstep(.80-k*.9,.90+k*.5,f)*mix(3.6,.9,sqrt(rough));
  float win=(1.-smoothstep(.10,.16+k*.7,abs(a+.72)))*smoothstep(-.35-k,.1+k,r.y)*mix(1.8,.35,sqrt(rough));
  return c*.55+(box*vec3(1.,.97,.92)+win*vec3(.86,.93,1.));}

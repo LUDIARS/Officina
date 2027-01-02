@@ -16,7 +16,7 @@ node $F/scripts/page.mjs $JOB/characters.html $F/example/adult.json $F/example/c
 
 That page is one file with the formulas inside: turn the figure, change every value, pick a pose. Show it, or pictures, before going into detail.
 
-For looks as well as shape (fourteen paints, surfaces, outline, shadow, camera, backdrop, the sheet laid over the model) there is a larger tool: `node $F/tuner/serve.mjs`, then open the address it prints. Its settings travel as one line of text. How to use it, the format of that line, and how it is exported again from the page it is made in: [tuner/README.md](tuner/README.md).
+For looks as well as shape (fourteen paints, surfaces, outline, shadow, camera, flat and 3D backdrops, props, the sheet laid over the model) there is a larger tool: `node $F/tuner/serve.mjs`, then open the address it prints. Its settings travel as one line of text. How to use it, the format of that line, and how it is exported again from the page it is made in: [tuner/README.md](tuner/README.md).
 
 ## From a sheet to a file
 

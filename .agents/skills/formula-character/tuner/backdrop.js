@@ -75,7 +75,7 @@ varying float vY;void main(){
 vY=(modelMatrix*vec4(transformed,1.)).y;}`,SF=`varying float vY;void main(){float h=clamp(vY/.11,0.,1.);gl_FragColor=vec4(vec3((1.-h)*(1.-h)),1.);}`;
 const v=x=>({value:x}),tri=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3));return g};
 /** 写真のカメラの値を three.js のカメラへ */
-export function photoCam(cam,P,asp){const n=.05,f=P.D+30,t=P.t*n,c=asp/2;cam.near=n;cam.far=f;cam.projectionMatrix.makePerspective((P.sx-c)*t,(P.sx+c)*t,(P.sy+.5)*t,(P.sy-.5)*t,n,f,cam.coordinateSystem,cam.reversedDepth);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();cam.position.set(...P.pos);cam.rotation.set(-P.pitch*RAD,P.yaw*RAD,P.roll*RAD,'YXZ');cam.updateMatrixWorld()}
+export function photoCam(cam,P,asp,far=30){const n=.05,f=P.D+far,t=P.t*n,c=asp/2;cam.near=n;cam.far=f;cam.projectionMatrix.makePerspective((P.sx-c)*t,(P.sx+c)*t,(P.sy+.5)*t,(P.sy-.5)*t,n,f,cam.coordinateSystem,cam.reversedDepth);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();cam.position.set(...P.pos);cam.rotation.set(-P.pitch*RAD,P.yaw*RAD,P.roll*RAD,'YXZ');cam.updateMatrixWorld()}
 /** look=look.js の係、sun=影を落とす光、height()=体の高さ、big=大きい絵を使うか */
 export function createBackdrop({R,scene,sun,look,height,big=true}){
  const cam=new THREE.PerspectiveCamera(),W=look.bg,far0=sun.shadow.camera.far,bias0=sun.shadow.bias;cam.matrixAutoUpdate=true;

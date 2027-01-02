@@ -29,12 +29,12 @@ vec4 styColor(vec3 N0,vec3 Nd,vec3 V,vec3 L,vec3 b0,vec3 tint,float d,float dd,f
  float nv=max(dot(N,V),.02),nv0=max(abs(fr),.02);vec3 A=okl(b0);
  // 塗装: 影とくぼみに同じ系統の濃い色を吹き、角と上の面は明るく
  float cav=1.-ao;cav=max(cav,(1.-smoothstep(.1,.6,gr))*.55*float(RK==13)*uS2.y);float low=smoothstep(.62,.18,dd)*.55,edge=pow(1.-nv0,3.)*.5,sp=clamp((cav*1.2+low+edge)*uS1.z,0.,1.);
- vec3 S=A;S.x*=.80;S.yz=S.yz*1.18+mix(vec2(.006,-.020)*(1.-smoothstep(.03,.14,length(A.yz))),vec2(.050,.028),SKIN);if(uS3.z>.5)S=dye(S,uC3,.8);if(uH4.y>.5)S=dye(S,uHc,.6);
+ vec3 S=A;S.x*=mix(.80,.90,SKIN);S.yz=S.yz*1.18+mix(vec2(.006,-.020)*(1.-smoothstep(.03,.14,length(A.yz))),vec2(.050,.028),SKIN);if(uS3.z>.5)S=dye(S,uC3,.8);if(uH4.y>.5)S=dye(S,uHc,.6);
  vec3 c=mix(A,S,sp);c.x+=uS1.w*(.045*smoothstep(.2,.9,N0.y*.5+.5)+.05*smoothstep(.55,.95,gr)*float(RK==13))*(1.-sp)*smoothstep(1.,.6,A.x);
  #if SKINI==1
  c.yz+=vec2(.012,.006)*uS1.z*(1.-nv0);
  #endif
- vec3 al=min(unl(c),vec3(.88))*mix(vec3(1.),vec3(1.05,.93,.86),SKIN);float metal=0.,rough=mix(.62,.20,uS1.x),coat=.25+.55*uS1.x,f=.5;
+ vec3 al=unl(c);{float lm=mix(.88,.95,SKIN);al*=lm/max(lm,max(al.r,max(al.g,al.b)));}al*=mix(vec3(1.),vec3(1.01,.95,.90),SKIN);float metal=0.,rough=mix(.62,.20,uS1.x),coat=.25+.55*uS1.x,f=.5;
  #if RK==9
  metal=.85;rough=.34;coat=.2;
  #elif RK==4||RK==7||RK==8

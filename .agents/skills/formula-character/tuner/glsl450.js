@@ -34,7 +34,7 @@ const HEAD=/\b(?:layout\s*\([^)]*\)\s*)?uniform\s+(?:(?:highp|mediump|lowp)\s+)?
 const BONE=/mat4\s+getBoneMatrix\s*\([^)]*\)\s*\{[^}]*\}/;
 const names=s=>s.split(',').map(x=>x.trim().match(/^(\w+)\s*(?:\[\s*(\d+)\s*\])?$/)).map(m=>{if(!m)throw Error('読めない宣言 '+s);return{name:m[1],n:m[2]?+m[2]:0}});
 
-/** vs, fs = gl.getShaderSource() の中身 → {vert, frag, block:{size, at:{名前:{o,type,n}}}, structs, samplers:[{name,type,n}], inputs:[{name,type}]}
+/** vs, fs = gl.getShaderSource() の中身 → {vert, frag, es:[vert, frag](OpenGL 向け), block:{size, at:{名前:{o,type,n}}}, structs, samplers:[{name,type,n}], inputs:[{name,type}]}
  *  組0 の 0=値の塊(1つ)、1=骨の行列、2〜=画像 */
 export function convert(vs,fs){
  const code=[vs,fs].map(s=>preprocess(s)),U=new Map(),S=new Map(),structs={},inputs=[],vary=new Map();
@@ -43,8 +43,9 @@ export function convert(vs,fs){
   s=s.replace(/^#(extension|version|pragma).*$/gm,'').replace(/^#define (varying|attribute) .*$/gm,'').replace(/\bvarying\b/g,frag?'in':'out').replace(/\battribute\b/g,'in').replace(/\bprecision\s+\w+\s+\w+\s*;/g,'').replace(/\b(highp|mediump|lowp)\b/g,'');
   for(const m of s.matchAll(/\bstruct\s+(\w+)\s*\{([^}]*)\}/g))structs[m[1]]={fields:m[2].split(';').map(x=>x.trim()).filter(x=>x).flatMap(x=>{const t=x.match(/^(\w+)\s+(.*)$/);return names(t[2]).map(q=>({...q,type:t[1]}))})};
   const mine=new Set();s=take(s,HEAD,(_,type,list)=>{for(const q of names(list)){mine.add(q.name);if(/sampler/.test(type)){if(q.name!='boneTexture'&&!S.has(q.name))S.set(q.name,{...q,type})}else if(!U.has(q.name))U.set(q.name,{...q,type})}});
-  s=s.replace(BONE,'mat4 getBoneMatrix(const in float i){return fgBones[int(i)];}');
+  s=s.replace(BONE,'mat4 getBoneMatrix(const in float i){return FG_BONE(int(i));}');
   return s});
+ const plain=[...src]; // OpenGL(ES 3.00)向け。受け渡しの番号と、Vulkan の向きへの直しが要らない
  // 受け渡しの番号
  let at=0;const LOC=t=>t=='mat4'?4:t=='mat3'?3:1,top=(s,f)=>{let d=0,o='',i=0;const r=/[{}]|\b(flat\s+)?(in|out)\s+(\w+)\s+([^;(){}]+);/g;let m;while(m=r.exec(s)){if(m[0]=='{'){d++;continue}if(m[0]=='}'){d--;continue}if(d)continue;o+=s.slice(i,m.index)+f(m);i=m.index+m[0].length}return o+s.slice(i)};
  src[0]=top(src[0],m=>{const[,fl='',dir,type,list]=m;return names(list).map(q=>{if(dir=='in'){const loc=inputs.length;inputs.push({name:q.name,type});return`layout(location=${loc}) in ${type} ${q.name};`}vary.set(q.name,at);const r=`layout(location=${at}) ${fl}out ${type} ${q.name}${q.n?`[${q.n}]`:''};`;at+=LOC(type)*(q.n||1);return r}).join(' ')});
@@ -60,7 +61,10 @@ export function convert(vs,fs){
  const decl=f=>need.map(sdef).join('')+`layout(set=0,binding=0,std140) uniform FgValues{\n${rows.join('\n')}\n};\n`+samplers.map((s,i)=>`layout(set=0,binding=${i+2}) uniform ${s.type} ${s.name}${s.n?`[${s.n}]`:''};\n`).join('');
  const cut=s=>{for(const n of need)s=s.replace(new RegExp('\\bstruct\\s+'+n+'\\s*\\{[^}]*\\}\\s*;'),'');return s};
  const body=src.map((s,f)=>{s=cut(s);
-  if(!f){const k=s.lastIndexOf('}');s=s.slice(0,k)+'\n gl_Position.y=-gl_Position.y;gl_Position.z=(gl_Position.z+gl_Position.w)*.5;\n}\n';return'#version 450\n'+decl()+'layout(set=0,binding=1,std430) readonly buffer FgBones{mat4 fgBones[];};\n'+s}
+  if(!f){const k=s.lastIndexOf('}');s=s.slice(0,k)+'\n gl_Position.y=-gl_Position.y;gl_Position.z=(gl_Position.z+gl_Position.w)*.5;\n}\n';return'#version 450\n'+decl()+'layout(set=0,binding=1,std430) readonly buffer FgBones{mat4 fgBones[];};\n#define FG_BONE(i) fgBones[i]\n'+s}
   s=s.replace(/\bgl_FragCoord\b/g,'fgFragCoord()');
   return'#version 450\n'+decl()+'vec4 fgFragCoord(){return vec4(gl_FragCoord.x,fgTarget.y-gl_FragCoord.y,gl_FragCoord.zw);}\n#define dFdy(x) (-dFdy(x))\n'+s});
- return{vert:body[0],frag:body[1],block,structs:Object.fromEntries(need.map(n=>[n,structs[n].at])),samplers,inputs}}
+ const es=plain.map((s,f)=>{s=cut(s);if(!f)s=top(s,m=>{const[,fl='',dir,type,list]=m;return names(list).map(q=>dir=='in'?`layout(location=${inputs.findIndex(i=>i.name==q.name)}) in ${type} ${q.name};`:`${fl}out ${type} ${q.name}${q.n?`[${q.n}]`:''};`).join(' ')});
+  else{let o=0;s=s.replace(/layout\s*\(\s*location\s*=\s*\d+\s*\)\s*out\b/g,'out');s=top(s,m=>{const[,fl='',dir,type,list]=m;return names(list).map(q=>dir=='out'?`layout(location=${o++}) out ${type} ${q.name};`:vary.has(q.name)?`${fl}in ${type} ${q.name}${q.n?`[${q.n}]`:''};`:`const ${type} ${q.name}=${type}(0);`).join(' ')})}
+  return'#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n'+need.map(sdef).join('')+`layout(std140) uniform FgValues{\n${rows.map(r=>r.replace(/^layout\(offset=\d+\) /,'')).join('\n')}\n};\n`+samplers.map(s=>`uniform ${s.type} ${s.name}${s.n?`[${s.n}]`:''};\n`).join('')+(f?'':'uniform sampler2D fgBones;\nmat4 FG_BONE(int i){return mat4(texelFetch(fgBones,ivec2(0,i),0),texelFetch(fgBones,ivec2(1,i),0),texelFetch(fgBones,ivec2(2,i),0),texelFetch(fgBones,ivec2(3,i),0));}\n')+s});
+ return{vert:body[0],frag:body[1],es,block,structs:Object.fromEntries(need.map(n=>[n,structs[n].at])),samplers,inputs}}
