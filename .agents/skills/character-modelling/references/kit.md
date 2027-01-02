@@ -32,21 +32,34 @@ A recipe is a Python file with `make()`. It returns an object with `parts` (list
 | `.eyeballs()`, `.lash(moves)`, `.brow()`, `.teeth()`, `.tongue()`, `.ear()` | left eye, brow and ear; mirror the parts. `lash`, `brow` and `teeth` return their net and their movements |
 | `.flicks(moves, where, length)`, `.crease(moves, grow, span)`, `.lower_lash(moves)` | further lines at the eye, with their movements |
 | `.masks(P, A)` | for the painter: edge of the lid, wall behind it, lip, inside of the mouth |
+| `wet_eye(o, u, v, sky, glow)`, `soft_mouth(o, x, up, half, lips, line)` | glazes for iris and closed mouth, called inside your painters |
 | `.at(x, z, lift)` | a point on the face seen from the front, for freckles, glasses, a scar |
 | `Head.BROWS`, `Head.TEETH`, `MOUTHS` | numbers of the expressions. Set them on your head object to change them |
 
 | `hair` | |
 |---|---|
 | `Guide(head, puff, hang, flare, back, front, part)` | the surface hair lies on; `back` and `front` lead long hair over shoulders and breast |
-| `lock(guide, path, width, thick, rows, hollow, mark, blunt)` | one lock and its centre line. With `blunt=True` pass `sharp=rim(net)` to the part |
-| `block(guide, strands, width, thick, rows, split, hollow, mark)` | several strands in one piece, joined down to `split`. `strands`: list of (path, share of the width) |
-| `colour(base, tip, dark, shine, band, tips, strength)` | painter for locks and blocks |
+| `lock(guide, path, width, thick, rows, hollow, mark, blunt, ahead)` | one lock and its centre line. With `blunt=True` pass `sharp=rim(net)` to the part |
+| `block(guide, strands, width, thick, rows, split, hollow, mark, ahead)` | several strands in one piece, joined down to `split`. `strands`: list of (path, share of the width). `ahead`: over the breast or down the back |
+| `layered(base, tip, dark, shine, warm, cool, band, tips, strength, bundles, patches)` | painter for locks and blocks in layers, see [surface.md](surface.md#hair-eyes-and-mouth-in-layers) |
+| `colour(base, tip, dark, shine, band, tips, strength)` | the plain one, for figures that stay small |
 | `cap(guide, edge)` | undercoat |
 
 | `rig` | |
 |---|---|
 | `Rig().add(name, parent, head, tail, mirror)`, `.chain(names, parent, points, mirror)` | bones |
 | `along`, `take(V, W)`, `ride(part, point)`, `share`, `mix`, `limit` | weights, see [rig.md](rig.md#weights) |
+
+| `touch` | |
+|---|---|
+| `Tube(at, along, P)` | a closed form around a line, measured from points. `.distance(P)` gives distances and the ways out |
+| `measure(arm, meshes, first)`, then `settle(arm, touch, hang)` | tubes of a body in Blender; lets the chains of a pose hang and lays them around it |
+| `hanging(...)`, `drape(...)` | how a bone hangs by its weight; where a whole chain lies least deep and bends least |
+
+| `gait` | |
+|---|---|
+| `STYLES`, `walk(clip, arm)` | the numbers of a walk and the key poses made from them, see [animation.md](animation.md#walking) |
+| `numbers(arm, scene, frames, fps, ground)` | the same things measured on any clip |
 
 | `atlas` | |
 |---|---|

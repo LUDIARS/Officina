@@ -24,6 +24,9 @@
 | `lod-remodel` | 既存モデルの近・中・遠への作り直し、計測、シーンへの反映。複数のクラウド環境での分担 |
 | `sonus-se` | 録音を使わない効果音作り。WAVで音を決め、数式に直し、Sonusで鳴ることを確かめる |
 | `character-modelling` | 三面図から動かせる3Dキャラを作る。体・顔・髪・服の形、UVとテクスチャ、骨、ウェイト、表情、短い動き、書き出しと検査 |
+| `sheet-materials` | 三面図の材質を部品ごとに読み取り、どのスキルのどの手順で作るかを図と表にする。その表から、計算で作る質感を三面図と3Dモデルに付ける |
+| `formula-character` | 3Dキャラを数キロバイトの値で持ち、読み込むときに体・顔・髪・服・骨を数式から組み立てる。体形、髪型、服、眼鏡、花、塗り、輪郭線、影を後から変えられる |
+| `dynamic-motion` | 決まった動きに体の重さを足す「ダイナミックモード」。入/切できる。急に止まると一歩出して踏みとどまり、着地でひざが沈み、立っている足は滑らない。髪とスカートもブラウザで毎コマ揺れる |
 
 ### 近・中・遠の作り直しを並列で進める
 
@@ -58,6 +61,35 @@ bash .agents/skills/character-modelling/example/try.sh work/try-character
 ```
 
 `.blend` には手で動かすためのつかみ(色と形の違う制御用の骨)も入ります。ゲームエンジンへの読み込みと、髪や布の物理計算はまだ試していません。
+
+### 三面図の材質を読み取り、質感を付ける
+
+> $sheet-materials inputs/sheet.png の材質を小さな部品まで読み取って、どの手順で作るかを書き込んだ図を見せて。
+
+三面図を部品に分け、材質、根拠、確信の度合い、作る手順を1つの表にまとめます。その表から、引き出し線で書き込んだ図と、スマホで読める大きさに分けた図が出ます。同じ表を使って、織り目、革のしぼ、髪の筋などを計算し、三面図と3Dモデルに付けます。元の色と模様は変えません。
+
+人物だけでなく、建物や小物の図にも使える作りです(そちらは小さな試験図だけで確認)。キャラ制作の見本を作ったあとに、次で全工程を試せます（4コアで約2分）。
+
+```bash
+bash .agents/skills/sheet-materials/example/try.sh work/try-character work/try-materials
+```
+
+### キャラを数式と値で軽く持つ
+
+> $formula-character inputs/sheet.png のキャラを数式モデルにして。身長、髪型、服をあとから変えられるように。
+
+> $dynamic-motion この character.glb を歩かせて、途中で止めても足が滑らないようにして。入/切を並べて見せて。
+
+三角形を並べたファイルの代わりに、身長、髪の長さ、服の種類などの値だけを持ち、表示するときに組み立てます。1人あたり約4キロバイトです。三面図の輪郭に値を合わせる道具、1つのファイルで開ける調整ページ、ほかのソフトへ渡す `.glb` の書き出しが入っています。目、鼻、口は式で描き、見る角度に合わせて形を直します。
+
+見本3人(大人の素体、配達人、星見の子)を見るには、次で作ったファイルをブラウザーで開きます。
+
+```bash
+node .agents/skills/formula-character/scripts/page.mjs work/characters.html .agents/skills/formula-character/example/*.json
+node .agents/skills/dynamic-motion/scripts/page.mjs work/dynamic.html .agents/skills/formula-character/example/stargazer.json .agents/skills/formula-character/example/courier.json
+```
+
+画家が手で付けた質感や、その服だけのしわは入りません。そういうモデルは `character-modelling` で作ります。
 
 ### 効果音を作る
 

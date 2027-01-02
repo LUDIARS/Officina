@@ -3,6 +3,7 @@ that follow it. Everything is driven by numbers read off the front and side draw
 import numpy as np
 from scipy.interpolate import LinearNDInterpolator
 from scipy.spatial import cKDTree
+from .atlas import blend
 from .mesh import Net, bump, curve, spread, step, unit, window
 
 DEFAULT = dict(
@@ -327,3 +328,19 @@ class Head:
             rows.append(net.add(np.c_[p[0] + o + .35 * yy, p[1] + .006 + yy - .12 * zz, z0 + zz], np.tile((k, 0, float(i > 3)), (12, 1))))
         net.skin(np.array(rows)); net.cap(rows[-1], attr=(0, 0, 1.))
         return net
+
+
+def wet_eye(o, u, v, sky, glow, lid=.86):
+    """Glazes over a painted iris, before the small bright lights: the sky in its upper half, cut by the lid and by a bow below, light that gathers
+    under the pupil, where it leaves the eye again, and a thin lit rim at the bottom. u, v: -1 to 1 across the iris, v up. Quiet on purpose: seen from
+    afar only the eye looks deeper."""
+    r = np.hypot(u, v); bow = v - .16 - .22 * u ** 2; o = blend(o, sky, .34 * step(0, .10, bow) * step(lid, lid - .25, v) * step(.90, .78, r))
+    o = blend(o, glow, .55 * np.exp(-((u / .52) ** 2 + ((v + .56) / .24) ** 2)) * step(.92, .80, r)); return blend(o, glow, .50 * step(.80, .84, r) * step(.93, .89, r) * step(-.35, -.75, v))
+
+
+def soft_mouth(o, x, up, half, lips, line, front=1.):
+    """A closed mouth as a hand draws it: no even line but one that is strong in the middle and thins out, a breath of colour on both lips, the lower one
+    wider, and a small broken light on it. x: from the middle, up: height over the seam, half: half width of the mouth, all in metres."""
+    k = np.clip(np.abs(x) / half, 0, 1.4); tint = lambda y, h: np.exp(-((up - y) / h) ** 2) * step(1.05, .35, k)
+    o = blend(o, lips, front * (.30 * tint(half * .14, half * .16) + .46 * tint(-half * .22, half * .22))); o = blend(o, line, front * .55 * step(half * .085, half * .02, np.abs(up)) * step(.95, .25, k))
+    spark = step(.17, .11, np.abs(k * np.sign(x) - .12)) + .7 * step(.06, .03, np.abs(k * np.sign(x) + .22)); return blend(o, np.ones(3), front * .55 * np.clip(spark, 0, 1) * step(half * .07, half * .03, np.abs(up + half * .26)))

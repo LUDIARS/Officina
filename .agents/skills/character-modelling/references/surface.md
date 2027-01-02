@@ -18,13 +18,23 @@ Put into the texture what does not depend on light: seams, trims, pockets, blush
 
 **Soft shade from all sides** is not light with a direction: places that are covered are darker in any light. `build.py` bakes how covered each place is (ambient occlusion) and mixes it in as a colour: skin turns redder, hair and cloth cooler, never grey. Without it parts look glued on. Eyes, brows and lashes get none, since they move over the skin; `Part(..., ambient=.5)` weakens it, `--flat` leaves it out to compare.
 
-**Paint in two sizes**: large and soft first (under the chin, side of the face, inside of the arm, lower half of a skirt), then few small and crisp marks (folds, seams, strands). Hair: `hair.colour` paints streaks along every strand, dark valleys, lighter tips, and light on the backs of the strands. `sided(paint)` lets a mirrored part have marks on one side only.
+**Paint in two sizes**: large and soft first (under the chin, side of the face, inside of the arm, lower half of a skirt), then few small and crisp marks (folds, seams, strands). Hair, eyes and mouth have an order of their own, [below](#hair-eyes-and-mouth-in-layers). `sided(paint)` lets a mirrored part have marks on one side only.
+
+### Hair, eyes and mouth in layers
+
+These three are what one looks at, and one even tone or one even line makes them look printed. The kit has the layers; the numbers are yours.
+
+- **Hair: `hair.layered`.** Ground and lighter tips; soft patches of two neighbour colours, one redder, one greener, longer than wide; dark valleys between the strands; then lines in three sizes inside each other, tress, bundle, hair. No line runs the whole way, none is as strong as its neighbour, and near the whorl and the tip the fine ones fade, since they would run together. Last the light, as short strokes of uneven length and height on the backs of the strands, never one smooth blob per strand. Choose the two colours about as bright as the base: lighter ones look like dyed streaks. The finest lines need two texels each, so at a low density give two sizes only (`bundles=(3, 7)`). `hair.colour` is the plain painter from before, for figures that stay small in the picture.
+- **Iris: `head.wet_eye`** over your painted iris and under the small bright lights: the sky in the upper half, cut off by a bow, light that gathers under the pupil, a thin lit rim at the bottom. It is meant to be quiet: if somebody points at it, halve it.
+- **Mouth: `head.soft_mouth`.** The line is strong in the middle and thins out, both lips get a breath of colour, the lower one wider, with a small broken light. A line of one thickness from corner to corner is the first thing that makes a face look like a doll's.
+
+Paint must not move the form. `versus.py` prints how much of the outline changed, and after a round of painting it has to say 0.
 
 What goes wrong:
 
 - **Colours too saturated and too even.** Skin needs a second, redder tone at cheeks, knees, elbows and finger tips. Darker tones shift in hue (skin to red, teal to blue), not only in brightness.
 - **Highlights on hair as a regular zigzag.** Give every lock a number of its own (`mark`, below .5) and let height, size and strength follow it. On straight hair use many thin strands of uneven height.
-- **Plastic look.** Nothing but flat colour and shade. Cloth, leather and hair need their own fine structure.
+- **Plastic look.** Nothing but flat colour and shade. What cloth, leather and hair are made of comes from `sheet-materials`, over this painting, not instead of it.
 - **Painted lines thinner than 2 texels** break up. Raise the density or make them a mesh like the lashes.
 - **A picture made by an image tool as texture** can work for patterns on cloth. Not tried here.
 

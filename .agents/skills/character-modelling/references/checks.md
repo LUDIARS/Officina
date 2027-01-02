@@ -19,6 +19,7 @@
 | `expressions` | which have to be there | |
 | `expression_reach_m` | longest way a vertex may go. Default 0.06 | |
 | `follow` | rule for bones that physics moves in the game, see [rig.md](rig.md) | |
+| `touch`, `hang` | first bones of the chains that are kept out of the body in the test poses, and how much weight they have, see [animation.md](animation.md#hair-that-hangs-and-doesnt-go-through-her). Use the same in the clip | `["hairBack1"]`, `{"hairBack1": 0.8}` |
 | `attached`, `attached_mm` | which small piece has to stay on which, and how far it may come off, at rest too. Default 1 mm | `{"button 0": "coat"}` |
 | `apart` | pairs of pieces that must not cut each other at rest, above all skin under cloth. A few cuts are a few pink specks that nobody finds in a full figure | `[["shorts", "leg"]]` |
 | `poses` | this character's own version of a test pose, or new ones; what is given replaces that part. Needed where hands touch the body, since each coat is thick in its own way. `apart` inside a pose names pieces that must not cut each other there | `{"bow and look": {"hands": {...}, "apart": [["coat", "hand"]]}}` |
@@ -54,6 +55,23 @@ Nothing replaces this list. Each entry is there because a model that had passed 
 5. Each pose, **large and one limb at a time**: does the elbow fold to its inside, does the knee point forward, where do palm and thumb look? Then armpit, elbow, wrist, crotch, knee, hem, collar, and every small attached piece.
 6. At the size it has in the game: can the face be read? Does anything flicker?
 7. Clay light: dents and normals that colour hides.
+
+### Before and after, and the critic
+
+Every round changes something, and a round can make it worse. Lay the last version beside the new one with the same camera and light, then decide which is better. Three calls, the figure, `--close` for the head and `--poses` for movement:
+
+```bash
+$PY $S/scripts/versus.py --before $JOB/outputs/r1/character.glb --after $JOB/outputs/r2/character.glb --want $JOB/character.json --close --out $JOB/previews/r2-head.png
+```
+
+It takes camera and size from the first file and prints how much of the outline changed. With `--frames 0,12,29` it compares two clips.
+
+`adversarial-review` says how a critic works. For pictures of a character add this, or the rounds go in circles:
+
+- It gets the sheet and the newest pictures, front, side and back in one pose and one light. Not your reasons, and not what you changed.
+- It names **two faults at most**, the worst ones, each with the view, the place and what has to be different. A list of fifteen leads to fifteen half repairs.
+- Never show it the same picture twice and hope for another answer. Change something first.
+- What no picture shows is "not seen", never "fine". A fault doesn't become acceptable because many rounds have passed; only the person can accept it.
 
 ## Export
 

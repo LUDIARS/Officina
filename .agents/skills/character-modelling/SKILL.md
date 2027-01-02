@@ -28,7 +28,7 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    $PY $S/scripts/views.py read $JOB/inputs/sheet.png --height 1.42 --json $JOB/sheet.json --out $JOB/previews/sheet.png
    ```
    It prints widths and depths at every height, what it assumed, and where the views contradict each other. It ends with exit code 1 when the numbers can't be used yet. Settle the contradictions with the person now.
-3. **Write down what every part is made of**, down to buttons, seams and soles: the material, what in the sheet says so, how sure you are, and the section here that makes it. It finds what one forgets.
+3. **Ask what it is made of.** `sheet-materials` splits the sheet into its parts and maps each to a material and to the section here that makes it. It takes minutes, finds buttons and seams one forgets, and the same map gives the model its textures in step 7.
 4. **Outline first, then volume.** Copy the nearer example, `example/courier.py` or `example/stargazer.py`, to `$JOB/character.py`, change joints, rings and head numbers to the measured ones, leave details away, build, and lay it over the sheet:
    ```bash
    $PY $S/scripts/build.py --recipe $JOB/character.py --out $JOB/outputs/r1
@@ -38,16 +38,16 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    Aim for 93 % overlap in every view, and explain each gap wider than 2 % of the height; only tips and gaps of hair may stay. The examples lie at 90 to 93 %, most of the rest is hair. A model laid over its own outline reaches 99 %. Show the person front, side, back and face **now**. When words about a shape can be read two ways ("egg-shaped", "softer"), build two or three variants side by side and let them choose; guessing costs a round each time.
 5. **Go through every stage once, roughly, before you finish any.** Face, hair, clothes, texture, bones and one pose in a first round of an hour, then a second round with what the first one showed. A perfect face on a body that can't sit is thrown away. Body, face, hair and clothes: [references/shape.md](references/shape.md). Give the character a face of its own: change jaw, eyes and mouth, or all your characters look like sisters. UVs, soft shade, painting and the look: [references/surface.md](references/surface.md).
 6. **Bones, weights, expressions.** [references/rig.md](references/rig.md) and [references/expressions.md](references/expressions.md).
-7. **Surfaces** that the list of step 3 asks for, weave, grain, strands: in the painter, or as textures of their own.
+7. **Surfaces from the map**: cloth, leather, hair and metal, computed and baked into the `.glb`, with `texture.py bake` of `sheet-materials`. It writes a second file, `textured.glb`: from here on check, picture and hand over **that** one.
 8. **Check the exported file**, not the scene it came from. Write the limits into `$JOB/character.json`, starting from the example's (`example/courier.json`, `example/stargazer.json`); [references/checks.md](references/checks.md) explains fields and numbers.
    ```bash
    node $S/scripts/check_glb.mjs $JOB/outputs/r1/character.glb $JOB/character.json
    $PY $S/scripts/movement.py --glb $JOB/outputs/r1/character.glb --parts $JOB/outputs/r1/parts.npz --want $JOB/character.json
    $PY $S/scripts/pictures.py --glb $JOB/outputs/r1/character.glb --want $JOB/character.json --out $JOB/previews
    ```
-9. **Look.** Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
-10. **Let it move.** A short clip of five or six key poses shows more than nine test poses: [references/animation.md](references/animation.md).
-11. **Try it in the target** and hand over `.blend`, `.glb`, `atlas.png`, the recipe, the pictures and the list of what was not tested.
+9. **Look.** From the second round on lay the new version beside the last one: `versus.py` uses the same camera and light and says how much of the outline moved ([checks.md](references/checks.md#before-and-after-and-the-critic)). Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
+10. **Let it move.** A short clip of five or six key poses shows more than nine test poses, and `hang` and `touch` keep long hair out of the body in both: [references/animation.md](references/animation.md). A walk is made from a few numbers, `walk=dict(style='light')`: [how a walk reads](references/animation.md#walking).
+11. **Try it in the target** and hand over `.blend`, `.glb` (the textured one, when there is one), the textures, the recipe, the pictures and the list of what was not tested.
 
 ## What "sound" means
 
@@ -65,13 +65,15 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
 
 ## Tried and not tried
 
+`example/sheet_fine.py KEY OUT anime|manga "sheet views face"` draws finer sheets of three original characters (`stargazer`, `courier`, `lamplighter`) with the brushes in `scripts/sheetkit/`; the older sheets stay as they are, since the models and their checks use them.
+
 Both examples, from sheet to checked `.glb`, take about three minutes on four cores:
 
 ```bash
 bash $S/example/try.sh work/try-character
 ```
 
-Tried: Blender 4.3 in a Linux container, the checks above, reopening the `.glb` in Blender, a clip of motion for each example, and a second character made by an independent agent that had only an earlier version of this text. **Not tried:** any game engine or its import of expressions and clips, physics for hair and cloth, VRM files (only bone and expression names follow VRM 1.0), sheets drawn by hand, Windows, macOS, a GPU, motion capture, and faces that are not anime-like. `docs/validation.md` in the repository root has the record.
+Tried: Blender 4.3 in a Linux container, the checks above, reopening the `.glb` in Blender, a clip of motion for each example, and a second character made by an independent agent that had only an earlier version of this text. **Not tried:** any game engine or its import of expressions and clips, an engine's own physics for hair and cloth, VRM files (only bone and expression names follow VRM 1.0), sheets drawn by hand, Windows, macOS, a GPU, motion capture, and faces that are not anime-like. `docs/validation.md` in the repository root has the record.
 
 ## Where part of this comes from
 
