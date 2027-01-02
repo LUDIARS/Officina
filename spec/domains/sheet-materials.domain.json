@@ -1,0 +1,17 @@
+{
+  "name": "sheet-materials",
+  "description": "Support boundary splitting character, prop and building sheets into parts, checking and drawing maps of materials and steps, and baking computed surfaces into drawings and .glb files. Does not decide materials, own references, forms, engine shaders or visual acceptance.",
+  "membership": [
+    {
+      "pathPattern": "(^|/)\\.agents/skills/sheet-materials/(scripts|example)/.*\\.(py|sh|json)$"
+    },
+    {
+      "pathPattern": "(^|/)tests/sheet-materials\\.test\\.mjs$"
+    }
+  ],
+  "specRefs": [
+    "spec/sheet-materials.md"
+  ],
+  "presetRules": [],
+  "templateRules": []
+}

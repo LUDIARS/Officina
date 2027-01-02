@@ -1,0 +1,20 @@
+{
+  "height_m": [1.38, 1.44],
+  "max_triangles": 85000,
+  "max_bones": 80,
+  "max_draws": 12,
+  "max_fold_off_deg": 3,
+  "bones": ["leftEye", "rightEye", "leftToes", "rightToes", "leftThumbMetacarpal", "leftIndexProximal", "leftLittleDistal", "hairBack", "hairSide3", "scarfTail3", "leftCoatSide", "bag"],
+  "expressions": ["blink", "blinkLeft", "blinkRight", "aa", "ih", "ou", "ee", "oh", "happy", "angry", "sad", "relaxed", "surprised"],
+  "follow": {
+    "leftCoatFront": ["leftUpperLeg", 0.95, "forward"], "rightCoatFront": ["rightUpperLeg", 0.95, "forward"],
+    "leftCoatSide": ["leftUpperLeg", 0.5, "both"], "rightCoatSide": ["rightUpperLeg", 0.5, "both"],
+    "leftCoatBack": ["leftUpperLeg", 0.6, "back"], "rightCoatBack": ["rightUpperLeg", 0.6, "back"]
+  },
+  "touch": ["hairSide1", "scarfTail1"], "hang": {"hairSide1": 0.6, "scarfTail1": 0.6},
+  "attached": { "hair ring": "side lock", "button 0": "coat", "button 3": "coat", "lash": "face", "brow": "face" }, "attached_mm": 2.5,
+  "apart": [["shorts", "leg"], ["shorts", "leg right"], ["coat", "leg"], ["coat", "leg right"], ["boot", "leg"], ["boot right", "leg right"]],
+  "max_open_edges": 1400,
+  "poses": {"bow and look": {"hands": {"left": {"at": [0.05, -0.74, -0.2], "fingers": [-0.6, -0.22, -0.78], "palm": [0, 1, -0.28]}, "right": {"at": [-0.05, -0.595, -0.2], "fingers": [0.6, -0.22, -0.78], "palm": [0, 1, -0.28]}}, "apart": [["hand", "hand right"], ["coat", "hand"], ["coat", "hand right"], ["shorts", "hand"]]}},
+  "max_new_crossings": {"T pose": 20, "arms up": 2600, "arms down": 2790, "arms forward": 100, "elbows": 750, "hands turned": 20, "sit": 2310, "step": 190, "bow and look": 620}
+}
