@@ -13,6 +13,10 @@ class Guide:
         self.h, self.puff, self.hang, self.flare, self.part = head, puff, hang, flare, part
         self.back, self.front = (curve(t) if t else None for t in (back, front)); self.start = [max(z for z, _ in t) if t else 0 for t in (back, front)]
 
+    def falls(self, path):
+        """Whether a strand with these control points falls to the front: where its lower half lies decides for all of it."""
+        a = np.array([p[0] for p in path[len(path) // 2:]], float); return bool(np.median(np.abs((a + 180) % 360 - 180)) <= self.part)
+
     def run(self, z):
         """Height -> way along the hair from eye height, upwards positive. Equal steps of it are equal lengths of hair, also over the crown."""
         s = self.h.s; h = s['crown_z'] + self.puff - s['eye_z']; d = np.asarray(z, float) - s['eye_z']
@@ -22,7 +26,9 @@ class Guide:
         s = self.h.s; h = s['crown_z'] + self.puff - s['eye_z']
         return s['eye_z'] + np.where(np.asarray(run) > 0, h * np.sin(np.minimum(np.pi / 2, np.maximum(run, 0) / h)), run)
 
-    def at(self, deg, z, lift=0.):
+    def at(self, deg, z, lift=0., ahead=None):
+        """ahead: True falls over the breast, False down the back, None: each place by its own angle, which is right for a surface around the head. A strand
+        stays on one side of the shoulder from root to tip, or it runs straight across the shoulder from front to back."""
         deg, z, lift = np.broadcast_arrays(np.asarray(deg, float), np.asarray(z, float), np.asarray(lift, float)); s = self.h.s; ez = s['eye_z']
         top = s['crown_z'] + self.puff; r = np.arcsin(np.clip((z - ez) / (top - ez), 0, 1)) * 2 / np.pi
         mid = np.array([0, s['middle'], ez]); grow = 1 + self.puff / s['half']
@@ -30,7 +36,7 @@ class Guide:
         below = np.maximum(0, ez - z); k = np.where(below > 0, self.hang + self.flare * below, 1); d[..., 0] *= k; d[..., 1] *= k
         out = unit(d * [1, 1, .9]); out[..., 2] = np.where(below > 0, 0, out[..., 2]); out = unit(out)
         q = mid + d; q[..., 2] = np.where(below > 0, z, q[..., 2])
-        q = q + out * lift[..., None]; ahead = np.abs((deg + 180) % 360 - 180) <= self.part; soft = lambda a, b: np.logaddexp(a / .01, b / .01) * .01
+        q = q + out * lift[..., None]; ahead = np.abs((deg + 180) % 360 - 180) <= self.part if ahead is None else np.full(deg.shape, bool(ahead)); soft = lambda a, b: np.logaddexp(a / .01, b / .01) * .01
         for on, table, top, s in ((~ahead, self.back, self.start[0], 1), (ahead, self.front, self.start[1], -1)):
             if table is None:
                 continue
@@ -40,12 +46,13 @@ class Guide:
         return q, out
 
 
-def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False):
+def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False, ahead=None):
     """One lock. path: control points (degrees, height, lift) from root to tip. width, thick: tables over 0..1, half sizes in metres.
     The section is a lens with six corners, bent around the head by `hollow`. The tip closes in a point, or is cut off if blunt
-    (then pass sharp=rim(net) to the part). Returns the net and its centre line."""
+    (then pass sharp=rim(net) to the part). ahead: falls over the breast or down the back, see `Guide.falls`. Returns the net and its centre line."""
+    ahead = guide.falls(path) if ahead is None else ahead
     way = lambda t: curve([(i / (len(path) - 1), a, float(guide.run(z)), k) for i, (a, z, k) in enumerate(path)])(t)
-    spot = lambda t: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2]))(way(t))
+    spot = lambda t: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2], ahead))(way(t))
     fine = np.linspace(0, 1, 120); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spot(fine)[0], axis=0), axis=1))]
     t = np.linspace(0, 1, rows); C, N = spot(np.interp(t, d / d[-1], fine))                   # rows at equal distances along the lock
     T = unit(np.gradient(C, axis=0)); S = unit(np.cross(N, T)); N = unit(np.cross(T, S))
@@ -57,17 +64,18 @@ def lock(guide, path, width, thick, rows=9, hollow=.35, mark=0., blunt=False):
     return net, C
 
 
-def block(guide, strands, width, thick, rows=12, split=.55, hollow=.35, mark=0.):
+def block(guide, strands, width, thick, rows=12, split=.55, hollow=.35, mark=0., ahead=None):
     """Several strands in one piece: joined from the root to `split`, free from there to their tips. First think of every strand as a bent,
     tapering tube that follows the flow from the crown; this joins neighbours, so that no lines and holes show where they would overlap.
     strands: list of (path, share of the width) from one side to the other, paths as for `lock`. width, thick: tables over 0..1.
+    ahead: all strands fall over the breast (True) or down the back (False). None: each on the side where its lower half lies.
     The painter's second number counts on across the block: strand i lies between 2i - 1 and 2i + 1. Returns the net and the centre lines."""
     k = len(strands); t = np.linspace(0, 1, rows); cut = int(np.clip(round(split * (rows - 1)), 1, rows - 2)); fine = np.linspace(0, 1, 120); Q = []
     for path, wide in strands:
-        way = curve([(i / (len(path) - 1), a, float(guide.run(z)), b) for i, (a, z, b) in enumerate(path)]); spot = lambda u: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2]))(way(u))
+        way = curve([(i / (len(path) - 1), a, float(guide.run(z)), b) for i, (a, z, b) in enumerate(path)]); on = guide.falls(path) if ahead is None else ahead; spot = lambda u: (lambda c: guide.at(c[:, 0], guide.height(c[:, 1]), c[:, 2], on))(way(u))
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spot(fine)[0], axis=0), axis=1))]; C, N = spot(np.interp(t, d / d[-1], fine)); T = unit(np.gradient(C, axis=0)); S = unit(np.cross(N, T)); Q.append((C, S, unit(np.cross(T, S)), T, curve(width)(t) * wide, curve(thick)(t)))
     if k > 1 and (Q[1][0][0] - Q[0][0][0]) @ Q[0][1][0] < 0 and (Q[1][0][cut] - Q[0][0][cut]) @ Q[0][1][cut] < 0:
-        return block(guide, strands[::-1], width, thick, rows, split, hollow, mark)
+        return block(guide, strands[::-1], width, thick, rows, split, hollow, mark, ahead)
     def at(i, r, x, y):
         C, S, N, _, w, h = Q[i]; return C[r] + S[r] * w[r] * x + N[r] * (h[r] * y - hollow * w[r] * x * x)
     def seam(i, r, y):                                                          # between strand i and i + 1, a little lower than the backs of both
@@ -114,6 +122,43 @@ def colour(base, tip, dark, shine, band=None, guide=None, tips=(.55, 1.), streng
         if band is not None:
             z, half = band; d = (P[:, 2] - z - half * .8 * np.sin(m * 1.7 + 1)) / (half * (.35 + .65 * np.sin(m * 2.3) ** 2) * (1.05 - np.minimum(1, np.abs(x)) ** 2) * (.55 + .7 * fine) + 1e-6)
             o = blend(o, shine, .55 * strength * step(1.25, .45, np.abs(d)) * step(.35, .55, fine))
+        return o
+    return paint
+
+
+def chance(cell, seed):
+    """A number from 0 to 1 that looks random and is always the same for the same cell."""
+    v = np.sin(np.asarray(cell, float) * 91.17 + np.asarray(seed, float) * 47.53) * 9137.31; return v - np.floor(v)
+
+
+def drift(cell, t, seed):
+    """The same, but changing softly along t, about once per step of 1."""
+    i = np.floor(t); k = t - i; k = k * k * (3 - 2 * k); return chance(cell + 13.7 * i, seed) * (1 - k) + chance(cell + 13.7 * (i + 1), seed) * k
+
+
+def layered(base, tip, dark, shine, warm, cool, band=None, tips=(.55, 1.), strength=1., bundles=(3, 7, 15), patches=.42):
+    """Painter for hair in the order a hand works: ground, patches of two neighbour colours, valleys, then lines in three sizes inside each
+    other (tress, bundle, hair), last the light as short strokes. No line runs the whole way, and none is as strong as its neighbour.
+    warm, cool: the two neighbour colours, a little redder and a little greener than the base and as bright. bundles: lines per strand, from coarse to
+    fine; the finest has to be wider than two texels. band: (height, half height) of the light in metres."""
+    def paint(P, A, N):
+        t, (i, x) = A[:, 0], strands_of(A[:, 1]); own = i * 3.1 + np.round(A[:, 2] * 40, 3) * 7.7; n = len(P); edge = np.abs(x); o = np.tile(np.asarray(base, float), (n, 1))
+        o = blend(o, tip, .92 * step(tips[0], tips[1], t + .16 * (drift(np.floor(x * 2.5), t * 3, own) - .5)))
+        side = drift(np.floor((x + 1) * 1.2), t * 4.5 + chance(own, 1) * 5, own + 2) - .5                        # soft patches, longer than wide
+        o = blend(o, o * .45 + np.asarray(warm) * .55, 2 * patches * np.clip(side, 0, 1)); o = blend(o, o * .45 + np.asarray(cool) * .55, 2 * patches * np.clip(-side, 0, 1))
+        o = blend(o, dark, strength * (.46 * step(.58, 1., edge) + .30 * step(.20, 0, t)))
+        calm = step(0, .12, t) * step(1., .80, t)                                                                 # at the whorl and at the tip the lines would run together
+        light = np.zeros(n)
+        for k, (many, weight, width) in enumerate(zip(bundles, (.34, .26, .17), (.20, .22, .30))):
+            u = (x + 1) / 2 * many + .22 * np.sin(t * (3 + 2 * k) + own); c = np.floor(u); d = np.abs(u - c - .5) * 2                                      # 1 on the line between two bundles, 0 on the back of one
+            there = step(.30, .70, drift(c, t * (3.5 + 3 * k) + 5 * chance(c, own), own + k)); soft = (1 - .6 * edge ** 2) * (calm if k else step(0, .05, t))
+            o = blend(o, dark, strength * weight * soft * there * step(1 - width * (.6 + chance(c, own + 4)), 1., d))
+            o = blend(o, o * .55 + np.asarray(shine) * .45, strength * weight * .7 * soft * (1 - there) * step(.45, .0, d) * (chance(c, own + 8) > .45)); light = np.maximum(light, (1 - d) * (k == 1))
+        if band is not None:
+            z, half = band; u = (x + 1) / 2 * bundles[-1] * .8; c = np.floor(u); d = np.abs(u - c - .5) * 2; r = chance(c, own + 11)
+            mid = z + half * (1.1 * (chance(own, 6) - .5) + .9 * (r - .5)) - half * .5 * edge ** 2; long = half * (.25 + .95 * chance(c, own + 12)) * (1.1 - .6 * edge ** 2)
+            o = blend(o, shine, .62 * strength * (r > .22) * step(1., .35, np.abs(P[:, 2] - mid) / long) * step(.95, .35, d) * step(1., .7, edge))
+            o = blend(o, o * .6 + np.asarray(shine) * .4, .35 * strength * step(1.7, .2, np.abs(P[:, 2] - z) / half) * step(.9, .3, edge))                       # a breath of light around the strokes
         return o
     return paint
 

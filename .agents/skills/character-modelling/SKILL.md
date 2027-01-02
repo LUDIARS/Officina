@@ -45,8 +45,8 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
    $PY $S/scripts/movement.py --glb $JOB/outputs/r1/character.glb --parts $JOB/outputs/r1/parts.npz --want $JOB/character.json
    $PY $S/scripts/pictures.py --glb $JOB/outputs/r1/character.glb --want $JOB/character.json --out $JOB/previews
    ```
-9. **Look.** Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
-10. **Let it move.** A short clip of five or six key poses shows more than nine test poses: [references/animation.md](references/animation.md).
+9. **Look.** From the second round on lay the new version beside the last one: `versus.py` uses the same camera and light and says how much of the outline moved ([checks.md](references/checks.md#before-and-after-and-the-critic)). Open every picture and go through the list in [references/checks.md](references/checks.md#look): front, side, back, from above and below, the face close up, all expressions, all poses. Fix, build, look again. Then give the critic the sheet, the pictures and the files.
+10. **Let it move.** A short clip of five or six key poses shows more than nine test poses, and `hang` and `touch` keep long hair out of the body in both: [references/animation.md](references/animation.md). A walk is made from a few numbers, `walk=dict(style='light')`: [how a walk reads](references/animation.md#walking).
 11. **Try it in the target** and hand over `.blend`, `.glb` (the textured one, when there is one), the textures, the recipe, the pictures and the list of what was not tested.
 
 ## What "sound" means
@@ -65,13 +65,15 @@ bash .agents/skills/lod-remodel/scripts/setup.sh      # Blender 4.3 as a Python 
 
 ## Tried and not tried
 
+`example/sheet_fine.py KEY OUT anime|manga "sheet views face"` draws finer sheets of three original characters (`stargazer`, `courier`, `lamplighter`) with the brushes in `scripts/sheetkit/`; the older sheets stay as they are, since the models and their checks use them.
+
 Both examples, from sheet to checked `.glb`, take about three minutes on four cores:
 
 ```bash
 bash $S/example/try.sh work/try-character
 ```
 
-Tried: Blender 4.3 in a Linux container, the checks above, reopening the `.glb` in Blender, a clip of motion for each example, and a second character made by an independent agent that had only an earlier version of this text. **Not tried:** any game engine or its import of expressions and clips, physics for hair and cloth, VRM files (only bone and expression names follow VRM 1.0), sheets drawn by hand, Windows, macOS, a GPU, motion capture, and faces that are not anime-like. `docs/validation.md` in the repository root has the record.
+Tried: Blender 4.3 in a Linux container, the checks above, reopening the `.glb` in Blender, a clip of motion for each example, and a second character made by an independent agent that had only an earlier version of this text. **Not tried:** any game engine or its import of expressions and clips, an engine's own physics for hair and cloth, VRM files (only bone and expression names follow VRM 1.0), sheets drawn by hand, Windows, macOS, a GPU, motion capture, and faces that are not anime-like. `docs/validation.md` in the repository root has the record.
 
 ## Where part of this comes from
 

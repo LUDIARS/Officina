@@ -16,6 +16,7 @@ import numpy as np
 from mathutils import Vector
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from charkit import touch
 from charkit.blend import leave
 from charkit.pose import apply, clear, poses_for, prepare
 
@@ -194,9 +195,9 @@ def main():
                 show(n); shots.append(go(n, fc, fh * .82, yaw, 0, size=(N * 3 // 4, N * 3 // 4))); show(n, 0)
             sheet(shots, 5, os.path.join(o.out, file))
     if 'poses' in want:
-        shots = []
+        shots = []; T = touch.measure(arm, [m for m in ms if 'Out' not in m.modifiers], rules['touch']) if rules.get('touch') else None
         for n, p in poses.items():
-            apply(arm, p, follow); [show(k, v) for k, v in p.get('expressions', {}).items()]; yaw = p.get('yaw', 25)
+            apply(arm, p, follow); T and p['bones'] and touch.settle(arm, T, rules.get('hang')); [show(k, v) for k, v in p.get('expressions', {}).items()]; yaw = p.get('yaw', 25)
             shots.append(go(n, (0, 0, full[2] + p.get('up', 0)), H * p.get('zoom', 1.14), yaw, p.get('pitch', 5), size=(N, N))); clear(arm); [show(k, 0) for k in p.get('expressions', {})]
         sheet(shots, min(5, len(shots)), os.path.join(o.out, 'poses.png'))
     if 'outline' in want:

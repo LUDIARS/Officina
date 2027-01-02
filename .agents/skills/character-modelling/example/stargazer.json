@@ -12,9 +12,11 @@
     "leftSkirtSideFront2": ["leftLowerLeg", 0.5, "back"], "rightSkirtSideFront2": ["rightLowerLeg", 0.5, "back"],
     "leftSkirtBack1": ["leftUpperLeg", 0.8, "back"], "rightSkirtBack1": ["rightUpperLeg", 0.8, "back"]
   },
+  "touch": ["hairBack1", "leftHairBack1", "rightHairBack1", "leftHairFront1", "rightHairFront1"],
+  "hang": {"hairBack1": 0.8, "leftHairBack1": 0.8, "rightHairBack1": 0.8, "leftHairFront1": 0.5, "rightHairFront1": 0.5},
   "attached": { "lash": "face", "brow": "face" }, "attached_mm": 1.5,
   "apart": [["dress", "leg"], ["dress", "leg right"], ["sock", "leg"], ["sock right", "leg right"]],
   "max_open_edges": 1500,
   "poses": {"bow and look": {"hands": {"left": {"at": [0.045, -0.585, -0.3], "fingers": [-0.52, -0.16, -0.84], "palm": [0, 1, -0.28]}, "right": {"at": [-0.045, -0.475, -0.3], "fingers": [0.52, -0.16, -0.84], "palm": [0, 1, -0.28]}}, "apart": [["body", "body"], ["dress", "body"]]}},
-  "max_new_crossings": {"T pose": 30, "arms up": 900, "arms down": 40, "arms forward": 580, "elbows": 710, "hands turned": 20, "sit": 240, "step": 1060, "bow and look": 1300}
+  "max_new_crossings": {"T pose": 30, "arms up": 430, "arms down": 50, "arms forward": 180, "elbows": 710, "hands turned": 20, "sit": 260, "step": 250, "bow and look": 390}
 }
