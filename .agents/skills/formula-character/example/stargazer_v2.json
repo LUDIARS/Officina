@@ -912,9 +912,10 @@
      {
       "f": "stand",
       "slot": "own.cloth.white",
-      "h": 17,
-      "lift": 4,
-      "lines": [[5, 2.2, "own.cloth.bow"]]
+      "h": 33,
+      "lift": 5,
+      "flare": 1.5,
+      "lines": [[25, 2.2, "own.cloth.navy"], [5, 1.6, "own.cloth.bow"]]
      },
      {
       "f": "hem",

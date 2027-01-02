@@ -1386,18 +1386,18 @@
       "slot": "own.cloth.red",
       "front": 168,
       "back": 188,
-      "side": 142,
-      "clear": 13,
-      "shoulder": 6,
-      "lapel": 11,
+      "side": 138,
+      "clear": 12,
+      "shoulder": 5,
+      "lapel": 10,
       "open": 19,
       "neck": 8,
       "cape": 1,
       "waves": {
        "n": 17,
-       "deep": 13
+       "deep": 10
       },
-      "far": 0.34,
+      "far": 0.29,
       "lines": [[7, 2.2, "own.cloth.gold"], [13, 1.1, "own.cloth.gold"]]
      },
      {
@@ -1405,7 +1405,7 @@
       "on": "yoke",
       "a": 62,
       "y": 118,
-      "lift": 15,
+      "lift": 10,
       "list": [
        {
         "f": "flame",
@@ -1434,7 +1434,7 @@
       "on": "yoke",
       "a": -62,
       "y": 118,
-      "lift": 15,
+      "lift": 10,
       "list": [
        {
         "f": "flame",
@@ -1463,7 +1463,7 @@
       "on": "yoke",
       "a": 180,
       "y": 92,
-      "lift": 15,
+      "lift": 10,
       "list": [
        {
         "f": "flame",
