@@ -133,6 +133,30 @@ test('hair: a tight fit lies closer than a loose one and not inside the head', a
 test('hair: a style gives its values back, and the one before is as it was', () => {
   const f = clean(read('courier.json')), h = vertex(b.build(f)); let m = set(set(set(f, 'hair', 'style', 'bob'), 'hair', 'split', 9), 'hair', 'fit', .8); assert.equal(m.hair.split, f.hair.split); const bob = vertex(b.build(m)); m = set(m, 'hair', 'style', 'wolf'); assert.equal(get(m, 'hair', 'split'), 17); assert.equal(get(m, 'hair', 'fit'), .8); m = set(m, 'hair', 'style', 'bob'); assert.equal(vertex(b.build(m)), bob); assert.equal(vertex(b.build(set(set(m, 'hair', 'style', 'traced'), 'hair', 'fit', .5))), h); assert.equal(vertex(b.build(clean(JSON.parse(JSON.stringify(compact(m)))))), bob);
 });
+test('hair: nothing lies behind the bangs but the forehead, and every part stands for itself', () => {
+  for (const f of ['stargazer.json', 'courier.json']) for (const style of ['traced', 'down', 'bob', 'pony', 'twin']) { const r = b.build(set(clean(read(f)), 'hair', 'style', style)), h = r.head, parts = r.pieces.filter((p) => /^hair(Bangs|Sides|Back)$/.test(p.name)).map((p) => p.name); assert.deepEqual([...parts].sort(), ['hairBack', 'hairBangs', 'hairSides'], `${f} ${style}`);
+    for (const p of r.pieces) if (p.name === 'hairBack' || p.name === 'hairInner') for (const k of p.idx) { const q = h.local([p.pos[k * 3], p.pos[k * 3 + 1], p.pos[k * 3 + 2]]), a = Math.abs(Math.atan2(q[0], q[2])) * 180 / Math.PI; assert.ok(!(a < 40 && q[1] < .30 && q[1] > -.3), `${f} ${style} ${p.name}: ${q.map((v) => v.toFixed(2))}`); } }
+});
+test('hair: where sides and bangs meet, one ends at the other', async () => {
+  const { trim } = await kit('hairtrim.js'), { Piece } = await kit('mesh.js'), box = (name, x, r) => { const p = new Piece(name, 'hair', { bone: 'head' }); p.grid(9, 12, (i, j) => [x + r * Math.cos(j / 6 * Math.PI), 1 - i * .02, r * Math.sin(j / 6 * Math.PI)], { closed: true, flip: true, fanStart: [x, 1.001, 0], fanEnd: [x, .839, 0] }); return p; };
+  const A = box('hairBangs', 0, .03), B = box('hairSides', .03, .03), solids = [{ piece: 'hairBangs', grid: A.last }, { piece: 'hairSides', grid: B.last }]; trim({ hairBangs: A, hairSides: B }, solids); assert.equal(B.cut, undefined); const o = A.finish({ head: 0 }); let deep = 0; for (const k of o.idx) { const d = Math.hypot(o.pos[k * 3] - .03, o.pos[k * 3 + 2]); if (d < .0255 && o.pos[k * 3 + 1] > .85 && o.pos[k * 3 + 1] < .99) deep++; } assert.equal(deep, 0); assert.ok(o.idx.length > 0 && o.nor.every(Number.isFinite) && o.weights.length === o.pos.length / 3 * 4);
+});
+test('hair: bangs, sides and rear hair each have a type of their own', () => {
+  for (const f of ['stargazer.json', 'courier.json']) { const m = clean(read(f)), put = (x, o) => Object.entries(o).reduce((q, [k, v]) => set(q, 'hair', k, v), x), at = (x, n) => { const p = b.build(x).pieces.find((q) => q.name === n); return p ? [...p.pos.slice(0, 3000)].map((v) => v.toFixed(4)).join() : ''; };
+    assert.equal(get(m, 'hair', 'bangs'), 'own'); assert.equal(get(m, 'hair', 'side'), 'own'); const was = vertex(b.build(m));
+    for (const o of [{ bangs: 'blunt' }, { bangs: 'none' }, { side: 'tuft' }, { side: 'none' }, { rear: 'pony' }, { rear: 'bob' }, { bangs: 'natural', side: 'straight', rear: 'twin' }]) { const q = put(m, o), r = b.build(q); sound(r, `${f} ${JSON.stringify(o)}`); assert.notEqual(vertex(r), was); assert.deepEqual(q.hair, m.hair); assert.equal(vertex(b.build(clean(compact(q)))), vertex(r)); assert.equal(vertex(b.build(P.fromText(P.toText(q)))), vertex(r)); }
+    const bob = put(m, { style: 'bob' }), mixed = put(bob, { bangs: 'own', side: 'own' }); sound(b.build(mixed), f); assert.notEqual(at(mixed, 'hairBangs'), at(bob, 'hairBangs')); assert.equal(get(put(put(bob, { rear: 'pony' }), { style: 'hime' }), 'hair', 'rear'), 'auto'); assert.equal(get(put(put(bob, { rear: 'pony' }), { style: 'bob' }), 'hair', 'rear'), 'pony'); assert.equal(vertex(b.build(put(mixed, { style: 'traced' }))), was); }
+  const plain = clean({ hair: { bangs: 'own', side: 'own' }, worn: { bob: { rear: 'traced', bangs: 'own' } } }); assert.equal(plain.hair.bangs, 'natural'); assert.equal(plain.hair.side, 'straight'); assert.equal(get(set(plain, 'hair', 'style', 'bob'), 'hair', 'rear'), 'auto');
+});
+test('hair: what a page shows for a style does something, and only high styles have a height of the crown', () => {
+  const all = (r) => r.pieces.filter((p) => /^hair/.test(p.name)).map((p) => { let h = p.pos.length; for (let i = 0; i < p.pos.length; i++) h = (h * 31 + Math.round(p.pos[i] * 1e5)) | 0; return h; }).join(), m0 = clean(read('stargazer.json')), top = (m) => { let y = -9; for (const p of b.build(m).pieces) if (p.name === 'hairBack') for (let i = 1; i < p.pos.length; i += 3) y = Math.max(y, p.pos[i]); return y; };
+  for (const [style, o] of [['traced', {}], ['traced', { rear: 'bob' }], ['bob', {}], ['pony', {}], ['hime', { side: 'none' }]]) { let m = set(m0, 'hair', 'style', style); for (const k in o) m = set(m, 'hair', k, o[k]); const h = all(b.build(m)); for (const i of P.groupsFor(m).find((g) => g.id === 'hair').items) { if (i.t !== 'n' || !P.shown(m, 'hair', i) || ['mixAt', 'mixSoft', 'bangsMix', 'sideMix', 'streaks', 'ring', 'tieSize'].includes(i.k)) continue; assert.ok([i.a, i.b].some((v) => all(b.build(set(m, 'hair', i.k, v))) !== h), `${style} ${i.k}`); } assert.ok(!P.shown(m, 'hair', P.item('hair', 'volume')) && !P.shown(m, 'hair', P.item('hair', 'topHeight'))); }
+  for (const s of ['topDown', 'topShort', 'pompadour']) { const m = set(m0, 'hair', 'style', s); sound(b.build(m), s); assert.ok(P.shown(m, 'hair', P.item('hair', 'topHeight'))); assert.ok(top(m) > top(set(m0, 'hair', 'style', 'medium')) + .012); assert.ok(top(set(m, 'hair', 'topHeight', 1.5)) > top(m) + .005); } const d = set(m0, 'hair', 'style', 'medium'); assert.ok(Math.abs(top(set(d, 'hair', 'swell', 1)) - top(d)) < .002);
+  for (const i of P.GROUPS.find((g) => g.id === 'hair').items) assert.ok(P.HAIR_PARTS[P.hairPart(i.k)]);
+});
+test('head: the crown comes down and the face stays', () => {
+  for (const f of ['stargazer.json', 'courier.json']) { const m = clean(read(f)), top = (r, n) => Math.max(...r.pieces.filter((p) => p.name === n).map((p) => { let y = -9; for (let i = 1; i < p.pos.length; i += 3) y = Math.max(y, p.pos[i]); return y; })), a = b.build(m), ha = top(a, 'hairBack'), sa = top(a, 'head'), ea = a.head.world([.2, .1, .3]), r = b.build(set(m, 'face', 'crown', .9)); assert.ok(top(r, 'hairBack') < ha - .008 && top(r, 'head') < sa - .008); assert.deepEqual(r.head.world([.2, .1, .3]), ea); const q = [.1, .5, .1], z = r.head.local(r.head.world(q)); q.forEach((v, i) => assert.ok(Math.abs(v - z[i]) < 1e-4)); sound(r, f); }
+});
 test('hair: a place that was touched no longer follows the whole, until it is freed', () => {
   for (const style of ['traced', 'bob']) for (const a of ['bangs', 'left', 'rear']) { const g = 'area.' + a, of = (l) => l.area === a, m = set(clean(read('stargazer.json')), 'hair', 'style', style), h = vertex(b.build(m)), t = set(m, g, 'wide', 1.3), s = spots(b.build(t), of); let q = t; for (const [k, v] of Object.entries({ fit: .9, many: 1.8, bend: .5, traceLength: .7, sideLength: .5, length: .3, split: 9 })) q = set(q, 'hair', k, v); assert.equal(spots(b.build(q), of), s, `${style} ${a}`); assert.notEqual(spots(b.build(q)), spots(b.build(t))); assert.equal(vertex(b.build(P.free(t, g))), h); const c = compact(t), flat = { ...c, [g]: c.area[a] }; delete flat.area; assert.deepEqual(clean(flat), t); }
 });
@@ -160,6 +184,18 @@ test('hair: what shows between locks of tied hair is outer hair, and curls turn 
     const c = set(m, 'hair', 'style', 'curly'), rear = (r) => r.locks.filter((l) => l.area === 'rear'), H = b.build(c).head.H, A = rear(b.build(c)).map((l) => l.mid), B = rear(b.build(set(c, 'hair', 'wave', 0))).map((l) => l.mid), d = A.map((p, i) => Math.hypot(p[0] - B[i][0], p[2] - B[i][2]) / H); assert.ok(Math.max(...d) > .03, `${f} ${d}`);
     for (let i = 1; i < d.length; i++) assert.ok(Math.abs(d[i] - d[i - 1]) < .06, `${f} ${i} ${d}`); }
 });
+test('hair: bangs and a swept-up hairline have no even row of teeth', () => {
+  const spread = (a) => { const m = a.reduce((x, y) => x + y) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length) / m; };
+  for (const name of ['stargazer.json', 'courier.json']) for (const style of ['medium', 'wolf', 'pompadour']) {
+    const r = b.build(set(clean(read(name)), 'hair', 'style', style)), x = r.locks.filter((l) => l.area === 'bangs').map((l) => l.mid[0]).sort((p, q) => p - q), gaps = x.slice(1).map((v, i) => v - x[i]).slice(1, -1); sound(r, style);
+    assert.ok(spread(gaps) > .15, `${name} ${style} ${spread(gaps)}`);
+  }
+});
+test('hair: in a deep bow the back hair stays behind the sides', () => {
+  const m = set(clean(read('courier.json')), 'hair', 'style', 'medium'), r = b.build(m), w = new Sway(r, null), c = w.chains.find((q) => q.k === 'hairBackL'); assert.ok(c.ahead?.at.every((q) => Number.isFinite(q.gap)));
+  let least = 9; for (let i = 0; i < 75; i++) { const s = solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose: i < 10 ? 'stand' : 'bow' } }, 0)), G = s.G[r.index.head]; w.step(s, 1 / 60, P.swingOf(m)); const f = [G[2], G[5], G[8]]; if (i > 30) c.ahead.at.forEach(({ j, t, gap }, k) => { if (k && gap > 0) { const A = c.ahead.s.p, d = [0, 1, 2].reduce((q, e) => q + (A[j][e] * (1 - t) + A[j + 1][e] * t - c.p[k][e]) * f[e], 0); least = Math.min(least, d - gap); } }); }
+  assert.ok(least > -.012, String(least));
+});
 test('a hat fits over the hair under it', () => {
   const top = (v, n) => { let m = set(set(clean(read('stargazer.json')), 'items', 'hat', 'cap'), 'hair', 'style', 'bob'); m = set(m, 'hair', 'fit', v); const q = b.build(m).pieces.find((p) => p.name === n); return q.pos.reduce((a, v, i) => i % 3 === 1 ? Math.max(a, v) : a, 0); }; for (const v of [0, .5, 1]) assert.ok(top(v, 'hat') > top(v, 'hairBack'), `${v}`);
 });
@@ -169,4 +205,14 @@ test('a mesh for real light: every side of a lock and of the face looks where it
     for (const p of r.pieces) { const N = trueSides(p); assert.equal(N.length, p.nor.length); if (!p.opt.hair && !p.opt.face) { assert.equal(N, p.nor); continue; } seen++; let wrong = 0, all = 0;
       for (let k = 0; k < p.idx.length; k += 3) { const [a, c, d] = [0, 1, 2].map((i) => p.idx[k + i] * 3), u = [0, 1, 2].map((i) => p.pos[c + i] - p.pos[a + i]), v = [0, 1, 2].map((i) => p.pos[d + i] - p.pos[a + i]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...g) < 1e-10) continue; all++; if ([a, c, d].reduce((t, q) => t + g[0] * N[q] + g[1] * N[q + 1] + g[2] * N[q + 2], 0) < 0) wrong++; }
       assert.ok(wrong < all * .03, `${file} ${p.name}: ${wrong} of ${all}`); } assert.ok(seen > 3); }
+});
+test('whichever way a swing came, a figure that stands still has one rest: the shape it was made in', () => {
+  for (const f of ['courier.json', 'stargazer.json']) { const m = clean(read(f)), r = b.build(m), w = new Sway(r), at = (pose, t) => solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose } }, t)), M = (s, q) => swung(r, s, q).M.slice(), o = P.swingOf(m);
+    const rests = { stand: [M(at('stand', 0), w.step(at('stand', 0), 0, o))], bow: [] };
+    for (const [pose, way, n] of [['stand', 'walk', 95], ['bow', 'walk', 70], ['stand', 'raise', 83], ['bow', 'raise', 120]]) { for (let i = 0; i < n; i++) assert.ok(w.step(at(way, i / 60), 1 / 60, o).moving || i === 0); const s = at(pose, pose === 'bow' ? 5 : 0); let q, i = 0; do q = w.step(s, 1 / 60, o); while (q.moving && ++i < 400); assert.ok(i < 400, f + ' never rests'); rests[pose].push(M(s, q)); }
+    for (const [pose, L] of Object.entries(rests)) for (const a of L) a.forEach((x, i) => assert.ok(Math.abs(x - L[0][i]) < 1e-6, f + ' ' + pose)); }
+});
+test('a lens is one round surface: no creases from its middle', () => {
+  const m = P.set(clean(read('courier.json')), 'glasses', 'type', P.GLASSES?.[1]?.id ?? Object.keys(P.item('glasses', 'type').v)[1]), L = b.build(m).pieces.find((p) => p.name === 'lens'), n = L.pos.length / 3; let worst = 1;
+  for (let t = 0; t < L.idx.length; t += 3) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) { const a = L.idx[t + i] * 3, c = L.idx[t + j] * 3; worst = Math.min(worst, L.nor[a] * L.nor[c] + L.nor[a + 1] * L.nor[c + 1] + L.nor[a + 2] * L.nor[c + 2]); } assert.ok(n && worst > .99, 'bend ' + worst);
 });

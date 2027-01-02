@@ -47,8 +47,12 @@ export class Head {
     d += .012 * f.chinOut * bump(x, .050) * bump(y - c - .040, .032); d -= .008 * bump(ax - .30, .05) * bump(y - .02, .06);
     return d;
   }
+  /** Height of the skull: everything above the forehead comes down or goes up with it, the face stays. f.crown 1: as made. */
+  up(y) { const c = this.f.crown ?? 1, a = .14, T = this.crown; return c === 1 || y <= a ? y : y < T ? y - (1 - c) * T * ((y - a) / (T - a)) ** 2.2 : T * c + (y - T) * (1 - (1 - c) * T * 2.2 / (T - a)); }
   /** Local place (shares of H) -> metres. */
-  world(q) { return [q[0] * this.H, this.eyeY + q[1] * this.H, this.z0 + q[2] * this.H]; }
+  world(q) { return [q[0] * this.H, this.eyeY + this.up(q[1]) * this.H, this.z0 + q[2] * this.H]; }
+  /** Metres -> local place. */
+  local(p) { const y = (p[1] - this.eyeY) / this.H; let v = y; if (y > .14 && (this.f.crown ?? 1) !== 1) { let a = .14, b = y * 1.6; for (let i = 0; i < 18; i++) { v = (a + b) / 2; if (this.up(v) < y) a = v; else b = v; } } return [p[0] / this.H, v, (p[2] - this.z0) / this.H]; }
   skin(th, r, puff = 0) {
     const q = this.base(th, r), cs = Math.cos(th), k = cs > .15 && r < .35 ? step(.15, .45, cs) : 0; if (k) q[2] += this.features(q[0], q[1]) * k; if (!k || !this.at) return q;
     const [dx, dy] = this.shift(q[0], q[1]), x = q[0] + dx * k, y = q[1] + dy * k; return [x, y, q[2] + this.smoothZ(x, y) - this.smoothZ(q[0], q[1]) + this.push(x, y) * k];
@@ -114,7 +118,7 @@ export class Head {
       const C = o.map(([x, y]) => this.world([x * m, y, zAt(x)])); let line; if (!some) line = [...C, C[0], C[1]]; else { let s = 0; const ok = j => some((j % n) / n * 2 * Math.PI); while (ok(s)) s++; while (!ok(s)) s++; line = []; for (let j = s; ok(j); j++) line.push(C[j % n]); }
       if (brow) { tube(M, frames([...C, C[0], C[1]], () => [0, 0, 1]), 7, wire * this.H, wire * this.H, { capA: 0, capB: 0 }); const q = line.length - 1, th = i => { const u = i / q, c = line[i][0] / this.H * m; return t * this.H * (.55 + .75 * clamp((c - cx + w) / (2 * w), 0, 1)) * Math.min(1, .45 + 6 * Math.min(u, 1 - u)); }; tube(P, frames(line.map(c => add(c, [0, .0012 * this.H, .002 * this.H])), () => [0, 0, 1]), 9, i => th(i) * 1.0, i => th(i) * .95); }
       else if (g.rim !== 'none') tube(P, frames(line, () => [0, 0, 1]), 7, t * this.H, t * this.H * .9, { capA: some ? 1 : 0, capB: some ? 1 : 0 }); if (g.rim !== 'full' && !brow) tube(P, frames([...C, C[0], C[1]], () => [0, 0, 1]), 5, .0016 * this.H, .0030 * this.H, { capA: 0, capB: 0 });
-      L.grid(2, n, (i, j) => { const k = i ? .98 : .01; return this.world([(cx + (o[j][0] - cx) * k) * m, cy + (o[j][1] - cy) * k, zAt(cx + (o[j][0] - cx) * k) + .004 * (1 - k)]); }, { closed: true, flip: m > 0, aux: () => [1, 0, 1, 0] });
+      L.grid(5, n, (i, j) => { const k = [0, .25, .5, .75, .98][i]; return this.world([(cx + (o[j][0] - cx) * k) * m, cy + (o[j][1] - cy) * k, zAt(cx + (o[j][0] - cx) * k) + .004 * (1 - k * k)]); }, { closed: true, flip: m > 0, aux: () => [1, 0, 1, 0] });
       const x1 = cx + w * .985 * (1 + g.taper * .8 * -.2), y1 = cy + tip, E = this.earPlace(), A = [[x1 * m, y1, zAt(x1)], [(x1 + .020) * m, y1 + .004, zAt(x1) - .030], [(E[0] + .018) * m, y1 + .002, lerp(zAt(x1), E[2], .55)], [(E[0] + .020) * m, E[1] + .080, E[2] + .020], [(E[0] + .012) * m, E[1] + .045, E[2] - .060]].map(q => this.world(q));
       const tt = brow ? .0036 : Math.max(t, .0045); tube(R, frames(A, () => [m, 0, 0]), 6, tt * this.H * 1.15, tt * this.H * .7); if (brow) tube(P, frames([.40, .62, .84, 1].map(k => this.earTip(A, k)), () => [m, 0, 0]), 7, .0062 * this.H, .0045 * this.H);
     }

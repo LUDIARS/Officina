@@ -4,10 +4,10 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 
 | module | takes | gives |
 |---|---|---|
-| `params.js` | a file | `clean compact toText fromText`, `GROUPS PLACE groupsFor home get set shown range start` and `grip fixed free touched another` (hair in detail) for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
+| `params.js` | a file | `clean compact toText fromText`, `GROUPS PLACE groupsFor home get set shown range start` and `grip fixed free touched another hairPart HAIR_PARTS` (hair in detail) for a page with sliders, `SLOTS slotsOf surfaceOf ...` |
 | `build.js` | values | `Builder.build(m)`: `{ pieces, bones, index, head, body, height, lift, locks, tris, ms }` |
 | `rig.js` | a build | `rig()`: bones with parent, shift, turn; `follow()`: a pose from the axes of another skeleton with the same rule |
-| `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair and skirt), `swung` |
+| `pose.js` | a build | `poseOf` (named poses), `solve` (matrices), `Sway` (hair and skirt, with one rest for a pose), `swung` |
 | `auto.js` | head and face | `FaceMap`, `faceFix(map, yaw, pitch, m.auto, lens)` |
 | `face2d.js`, `draw.js` | face values | `bakeFace` (small distance tables), `FACE_GLSL`, `faceUniforms` |
 | `view.js` | WebGL2 | `View.take(build, m)`, `View.draw(camera, {...})` |
