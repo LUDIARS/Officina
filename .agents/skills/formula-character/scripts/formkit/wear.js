@@ -61,7 +61,7 @@ export class Wear {
       { closed: true, flip: s < 0, fanStart: B.armFrame(-.115, s).c, bones: q => this.armWeight(q, s), aux: (i, j) => [R[i], j / n, 1, role + (i >= rows ? .5 : 0)] });
     this.sleeve = Math.max(this.sleeve, t1); this.armEase = Math.max(this.armEase, ease(t1 * .9));
   }
-  armWeight(q, s) { const B = this.B, w = B.skinW(q); const J = B.J, d = unit(sub(J.lowerArm, J.upperArm)), u = dot(sub([q[0] * s, q[1], q[2]], J.upperArm), d); return u > .09 * this.k ? B.armW(q, s) : w; }
+  armWeight(q, s) { return this.B.sleeveW(q, s); }
   /** Ring on a sleeve: cuffs, bands. */
   cuff(P, t0, t1, ease, th = .003) { const B = this.B, k = this.k, f = B.field({ trunk: null, arm: t => ease * k }), R = [[t0, 0], [t0, 1], [lerp(t0, t1, .5), 1.1], [t1, 1], [t1, -.2], [t1 - .02, -.6]]; for (const s of [1, -1]) P.grid(R.length, 20, (i, j) => { const F = B.armFrame(R[i][0], s), a = j / 20 * TAU, d = unit(add(mul(F.up, Math.cos(a)), F.front, Math.sin(a) * (F.front[2] > 0 ? 1 : -1))); return add(F.c, d, B.armTab(R[i][0]) + (ease + th * R[i][1]) * k); }, { closed: true, flip: s < 0, bones: q => B.armW(q, s), aux: () => [.9, .5, 1, 2] }); }
   /** Flat thing lying on a shell: w(t) half width along points (angle, height). */

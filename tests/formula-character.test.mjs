@@ -56,6 +56,15 @@ test('a hanging arm does not carry the side of a jacket', () => {
   const r = b.build(clean({ pose: { rest: 75 }, wear: { outer: 'blazer' } })), p = r.pieces.find((q) => q.name === 'outer'), arm = r.bones.map((q) => /Arm$|Hand$/.test(q[0])), y0 = r.body.y.pit - .22 * r.body.h; let seen = 0;
   for (let i = 0; i < p.pos.length / 3; i++) if (p.pos[i * 3 + 1] < y0 && p.aux[i * 4 + 3] < 1) { seen++; for (let j = 0; j < 4; j++) if (arm[p.joints[i * 4 + j]]) assert.ok(p.weights[i * 4 + j] < .01); } assert.ok(seen > 100);
 });
+test('a raised arm leaves the side of the chest where it is, and no edge of the sleeve is torn', () => {
+  for (const file of ['courier.json', 'stargazer.json']) {
+    const m = clean(read(file)), r = b.build(m), B = r.body, s = solve(r, poseOf(r, { ...m, pose: { ...m.pose, pose: 'raise' } }, 1.3)).M, at = (p, v) => [0, 1, 2].map((e) => { let o = 0; for (let k = 0; k < 4; k++) { const j = p.joints[v * 4 + k] * 12 + e * 4; o += p.weights[v * 4 + k] * (s[j] * p.pos[v * 3] + s[j + 1] * p.pos[v * 3 + 1] + s[j + 2] * p.pos[v * 3 + 2] + s[j + 3]); } return o; });
+    for (const p of r.pieces) if (['outer', 'top', 'arms'].includes(p.name)) for (let t = 0; t < p.idx.length; t += 3) for (const [x, y] of [[0, 1], [1, 2], [2, 0]]) {
+      const i = p.idx[t + x], j = p.idx[t + y], l = Math.hypot(...[0, 1, 2].map((e) => p.pos[i * 3 + e] - p.pos[j * 3 + e])), h = p.pos[i * 3 + 1]; if (l < .002 || h > B.y.pit || h < B.J.chest[1] - .06 * B.h) continue;
+      const u = at(p, i), v = at(p, j), k = Math.hypot(...u.map((q, e) => q - v[e])) / l; assert.ok(k < 3.4, `${file} ${p.name} ${k}`); }
+    const q = [B.J.upperArm[0] * .86, B.J.upperArm[1] - .11 * B.h, B.centreZ(B.J.upperArm[1] - .11 * B.h)], w = B.skinW(q).filter(([n]) => /Arm/.test(n)).reduce((o, [, x]) => o + x, 0); assert.ok(w < .45, `${file} ${w}`);
+  }
+});
 test('the table of values is the one the program has', () => { const r = spawnSync(process.execPath, [join(SKILL, 'scripts/list.mjs')], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); assert.equal(r.stdout.trim(), readFileSync(join(SKILL, 'references/parameters.md'), 'utf8').replace(/\r\n/g, '\n').trim()); });
 test('the page is one file with everything inside', () => { const d = mkdtempSync(join(tmpdir(), 'fc-')); try { const out = join(d, 'a.html'), r = spawnSync(process.execPath, [join(SKILL, 'scripts/page.mjs'), out, ...examples.map((f) => join(SKILL, 'example', f))], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); const h = readFileSync(out, 'utf8'); assert.ok(h.length < 780000); assert.doesNotMatch(h, /(src|href)=|https?:/); const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/s.exec(h)[1]).imports; for (const k in map) for (const q of Buffer.from(map[k].split(',')[1], 'base64').toString().matchAll(/from\s*['"]([^'"]+)/g)) assert.ok(map[q[1]], q[1]); } finally { rmSync(d, { recursive: true }); } });
 

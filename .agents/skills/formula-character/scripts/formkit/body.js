@@ -96,10 +96,19 @@ export class Body {
   /** Cloth over trunk, shoulders and hips: who moves it, by distance to arm and trunk. */
   skinW(p) {
     const s = p[0] < 0 ? -1 : 1, side = s < 0 ? 'right' : 'left', J = this.J, out = []; const T = this.trunkW(p);
-    let a = 0; if (p[1] > this.y.hip) { const q = sub([p[0] * s, p[1], p[2]], J.upperArm), d = unit(sub(J.lowerArm, J.upperArm)); a = step(-.022, .050, dot(q, d) * 1.6 / this.h) * step(.16, .05, len(add(q, d, -Math.max(0, dot(q, d))))); }
+    let a = 0; if (p[1] > this.y.hip) { const q = sub([p[0] * s, p[1], p[2]], J.upperArm), d = unit(sub(J.lowerArm, J.upperArm)); a = step(-.022, .050, dot(q, d) * 1.6 / this.h) * step(.16, .05, len(add(q, d, -Math.max(0, dot(q, d))))); 
+      // a side of the chest next to a hanging arm is still chest: below the armhole the nearer of the two decides
+      const r = 1.6 / this.h, own = step(.02, -.07, (this.arm(p, s) - this.trunk(p)) * r), up = step(-.20, -.01, (p[1] - J.upperArm[1]) * r); a *= lerp(own, 1, up);
+    }
     let l = 0; if (p[1] < J.hips[1]) l = step(J.hips[1] - .005 * this.h, this.y.crotch - .012 * this.h, p[1]) * step(.0, .020, Math.abs(p[0]));
     for (const [b, w] of T) out.push([b, w * (1 - a) * (1 - l)]); if (a > 0) for (const [b, w] of this.armW(p, s)) out.push([b, w * a]); if (l > 0) for (const [b, w] of this.legW(p, s)) out.push([b, w * l]);
     return out.filter(w => w[1] > .002);
+  }
+
+  /** An arm or a sleeve: at the shoulder it goes with what lies around it, and little by little with the arm alone. */
+  sleeveW(p, side) {
+    const J = this.J, d = unit(sub(J.lowerArm, J.upperArm)), k = step(.02, .10, dot(sub([p[0] * side, p[1], p[2]], J.upperArm), d) * 1.6 / this.h); if (k === 1) return this.armW(p, side); const o = this.skinW(p); if (k === 0) return o;
+    const m = new Map(o.map(([b, w]) => [b, w * (1 - k)])); for (const [b, w] of this.armW(p, side)) m.set(b, (m.get(b) || 0) + w * k); return [...m].filter(w => w[1] > .002);
   }
 
   /** How much of the forearm goes with the twist bone: nothing at the elbow, all of it at the wrist. */
