@@ -17,6 +17,7 @@ All modules are in `scripts/formkit`, plain ES modules without dependencies.
 | `skirt.js` | a build | bones of a skirt and their simulation |
 | `moves.js` | a build | the movements: `movesOf(m)` all names, `WALKS` manners of walking, `played` a movement that came with the model |
 | `seams.js` | the clothes | thin strips along the seams |
+| `overwear.js` | the clothes | lets a jacket out where clothes under it would come through |
 | `glb.js` | a build | `toGlb(build, m)` |
 
 ## Pieces
