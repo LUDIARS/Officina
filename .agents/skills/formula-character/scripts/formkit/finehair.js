@@ -47,7 +47,7 @@ export function fineHair(hair, spec) {
       return { c: add(c, N, -hug * .3), S: mul(S, hw), V: [mul(N, hug + thick), mul(N, hug - thick * .55)] };
     });
     const mid = rows[n >> 1].c, a = Math.atan2(mid[0], mid[2] - hair.head.z0) / DEG, area = k === 'b' ? 'bangs' : k === 'k' ? 'rear' : o.side || (a > 0 ? 'left' : 'right');
-    list.push({ k, a, area, n: i, rows, tt, lay: o.lay || 0, tone: o.tone ?? 1, flat: o.flat || 0, chain: o.chain, all });
+    list.push({ k, a, area, n: i, rows, tt, lay: o.lay || 0, tone: o.tone ?? 1, flat: o.flat || 0, lit: o.lit, chain: o.chain, all });
   };
   for (const o of spec.locks || []) lock(o.k || 'b', o);
   for (const f of spec.fans || []) for (let i = 0; i < f.n; i++) {
@@ -72,6 +72,6 @@ function draw(hair, L, spec, G) {
   const tone = { b: lerp(.25, 1, v.bangsMix), s: lerp(.25, 1, v.sideMix), k: 1 }, letter = { b: 'B', s: 'S', k: 'K' };
   for (const l of L) { const n = l.rows.length, sgn = Math.sign(l.a) || 1, bones = l.k === 'b' ? head : l.k === 's' ? side[sgn] ? p => hair.along(side[sgn], p) : head : weigh;
     (all[l.area] ||= []).push({ id: 'traced' + letter[l.k] + l.n, n: l.n, rows: l.rows, tt: l.tt, draw: (R, q) => hair.S.grid(n, SECTION.length, (i, j) => { const [x, y] = SECTION[j], r = R[i]; return add(add(r.c, r.S, x), y > 0 ? r.V[0] : r.V[1], Math.abs(y)); }, { closed: true, flip: false, fanStart: R[0].c, fanEnd: add(R[n - 1].c, unit(sub(R[n - 1].c, R[n - 2].c)), .004 * H),
-      aux: (i, j) => [clamp(lerp((crown - R[i].c[1]) / (crown - foot), l.tt[i], spec.tips ?? .45) * tone[l.k] * l.tone, 0, 1), SECTION[j % 10][0] * (j % 10 >= BACK ? .6 : 1), (q.n * .618) % 1, (j % 10 >= BACK ? .5 : 0) + (l.lay === 2 ? 1 : 0)], uvAt: (i, j) => [len(R[i].S) / H, l.tt[i]], bones }) }); }
+      aux: (i, j) => [clamp(lerp((crown - R[i].c[1]) / (crown - foot), l.tt[i], spec.tips ?? .45) * tone[l.k] * l.tone, 0, 1), SECTION[j % 10][0] * (j % 10 >= BACK ? .6 : 1), (q.n * .618) % 1, (j % 10 >= BACK && !l.lit ? .5 : 0) + (l.lay === 2 ? 1 : 0)], uvAt: (i, j) => [len(R[i].S) / H, l.tt[i]], bones }) }); }
   for (const a of ['rear', 'left', 'right', 'bangs']) if (all[a]) hair.within(a, () => hair.use(a === 'bangs' ? 'hairBangs' : a === 'rear' ? 'hairBack' : 'hairSides').put(all[a], { prefix: 'traced' + (a === 'bangs' ? 'B' : a === 'rear' ? 'K' : 'S'), split: true }));
 }
