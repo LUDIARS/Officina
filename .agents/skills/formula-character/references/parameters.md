@@ -29,6 +29,7 @@ Written by `scripts/list.mjs` from `params.js`; don't edit it. In a file, 100 % 
 | key | label | range or choices | start | note |
 |---|---|---|---|---|
 | `width` | 顔の幅 | 88 % to 114 % | 100 % |  |
+| `crown` | 頭の高さ | 80 % to 110 % | 100 % |  |
 | `jaw` | あごの形 | -1 to 1 | -0.15 |  |
 | `jawW` | えらの張り | 90 % to 114 % | 100 % |  |
 | `chin` | あごの長さ | 70 % to 135 % | 100 % |  |

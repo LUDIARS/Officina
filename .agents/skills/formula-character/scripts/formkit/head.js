@@ -47,8 +47,12 @@ export class Head {
     d += .012 * f.chinOut * bump(x, .050) * bump(y - c - .040, .032); d -= .008 * bump(ax - .30, .05) * bump(y - .02, .06);
     return d;
   }
+  /** Height of the skull: everything above the forehead comes down or goes up with it, the face stays. f.crown 1: as made. */
+  up(y) { const c = this.f.crown ?? 1, a = .14, T = this.crown; return c === 1 || y <= a ? y : y < T ? y - (1 - c) * T * ((y - a) / (T - a)) ** 2.2 : T * c + (y - T) * (1 - (1 - c) * T * 2.2 / (T - a)); }
   /** Local place (shares of H) -> metres. */
-  world(q) { return [q[0] * this.H, this.eyeY + q[1] * this.H, this.z0 + q[2] * this.H]; }
+  world(q) { return [q[0] * this.H, this.eyeY + this.up(q[1]) * this.H, this.z0 + q[2] * this.H]; }
+  /** Metres -> local place. */
+  local(p) { const y = (p[1] - this.eyeY) / this.H; let v = y; if (y > .14 && (this.f.crown ?? 1) !== 1) { let a = .14, b = y * 1.6; for (let i = 0; i < 18; i++) { v = (a + b) / 2; if (this.up(v) < y) a = v; else b = v; } } return [p[0] / this.H, v, (p[2] - this.z0) / this.H]; }
   skin(th, r, puff = 0) {
     const q = this.base(th, r), cs = Math.cos(th), k = cs > .15 && r < .35 ? step(.15, .45, cs) : 0; if (k) q[2] += this.features(q[0], q[1]) * k; if (!k || !this.at) return q;
     const [dx, dy] = this.shift(q[0], q[1]), x = q[0] + dx * k, y = q[1] + dy * k; return [x, y, q[2] + this.smoothZ(x, y) - this.smoothZ(q[0], q[1]) + this.push(x, y) * k];

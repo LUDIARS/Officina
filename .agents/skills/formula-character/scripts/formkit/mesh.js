@@ -7,10 +7,11 @@ export class Piece {
 
   get count() { return this.P.length / 3; }
 
-  /** rows x cols points from at(i, j) -> [x, y, z]. closed: the last column meets the first. aux(i, j) -> up to 4 numbers.
+  /** norAt(i, j): way out at a place that is known better than from these triangles, as along the cut through a larger surface.
+   *  rows x cols points from at(i, j) -> [x, y, z]. closed: the last column meets the first. aux(i, j) -> up to 4 numbers.
    *  bones(p, i, j) -> [[bone, weight], ...]. flip turns the surface over. fanStart / fanEnd: point that closes the first / last row. */
-  grid(rows, cols, at, { closed = false, aux, bones, flip = false, fanStart, fanEnd, uvAt, skip } = {}) {
-    const n = closed ? cols + 1 : cols, base = this.count, Q = [];
+  grid(rows, cols, at, { closed = false, aux, bones, flip = false, fanStart, fanEnd, uvAt, skip, norAt } = {}) {
+    const n = closed ? cols + 1 : cols, base = this.count, Q = []; this.last = { base, rows, cols: n };
     for (let i = 0; i < rows; i++) { const r = []; for (let j = 0; j < cols; j++) r.push(at(i, j)); if (closed) r.push(r[0]); Q.push(r); }
     const mid = Math.floor(rows / 2); let vRun = new Array(n).fill(0);
     for (let i = 0; i < rows; i++) {
@@ -19,7 +20,7 @@ export class Piece {
         if (i) vRun[j] += len(sub(Q[i][j], Q[i - 1][j]));
         if (j) u += len(sub(Q[mid][j], Q[mid][j - 1]));
         const p = Q[i][j], jj = closed ? j % cols : j; this.P.push(p[0], p[1], p[2]);
-        const t = uvAt ? uvAt(i, j) : [u, vRun[j]]; this.UV.push(t[0], t[1]);
+        if (norAt) (this.given ||= new Map()).set(base + i * n + j, norAt(i, j)); const t = uvAt ? uvAt(i, j) : [u, vRun[j]]; this.UV.push(t[0], t[1]);
         const a = aux ? aux(i, j) : []; this.A.push(a[0] || 0, a[1] || 0, a[2] ?? 1, a[3] || 0);
         this.skin(bones ? bones(p, i, jj) : [[this.opt.bone || 'hips', 1]]);
       }
@@ -53,6 +54,12 @@ export class Piece {
   }
 
   /** Normals from the triangles; seams of closed grids are joined. bend(p, n) may change a normal (hair uses it). */
+  /** What is left after a part of the surface was taken away (cut: triangles and the places on its edges). Shading and measures stay those of the whole. */
+  cutOut({ pos, nor, joints }) {
+    const { I, more } = this.cut, n = this.count, N = n + more.length, big = (a, w) => { const o = new Float32Array(N * w); o.set(a); return o; }, o = { pos: big(pos, 3), nor: big(nor, 3), uv: big(this.UV, 2), aux: big(this.A, 4), weights: big(this.W, 4) }, J = new Uint8Array(N * 4); J.set(joints);
+    more.forEach(([a, b, t], i) => { const k = n + i; for (const [q, w] of [['pos', 3], ['nor', 3], ['uv', 2], ['aux', 4]]) for (let m = 0; m < w; m++) o[q][k * w + m] = o[q][a * w + m] * (1 - t) + o[q][b * w + m] * t; const l = Math.hypot(o.nor[k * 3], o.nor[k * 3 + 1], o.nor[k * 3 + 2]) || 1; for (let m = 0; m < 3; m++) o.nor[k * 3 + m] /= l; const s = t < .5 ? a : b; for (let m = 0; m < 4; m++) { J[k * 4 + m] = J[s * 4 + m]; o.weights[k * 4 + m] = o.weights[s * 4 + m]; } });
+    return { name: this.name, slot: this.slot, opt: this.opt, ...o, joints: J, idx: N > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
+  }
   finish(index, bend, twist) {
     const n = this.count, pos = new Float32Array(this.P), nor = new Float32Array(n * 3), I = this.I, q = k => [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]];
     for (let k = 0; k < I.length; k += 3) {
@@ -60,9 +67,10 @@ export class Piece {
       for (let m = 0; m < 3; m++) { const v = I[k + m] * 3; nor[v] += c[0]; nor[v + 1] += c[1]; nor[v + 2] += c[2]; }
     }
     for (const [a, b] of this.weld) for (let m = 0; m < 3; m++) nor[a * 3 + m] = nor[b * 3 + m] = nor[a * 3 + m] + nor[b * 3 + m];
-    for (let k = 0; k < n; k++) { let v = unit([nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]]); if (bend) v = unit(bend(q(k), v, k)); nor.set(v, k * 3); }
+    for (let k = 0; k < n; k++) { let v = unit(this.given?.get(k) || [nor[k * 3], nor[k * 3 + 1], nor[k * 3 + 2]]); if (bend) v = unit(bend(q(k), v, k)); nor.set(v, k * 3); }
     if (twist) for (let k = 0; k < n; k++) for (let m = 0; m < 4; m++) { const i = k * 4 + m, w = this.W[i]; if (w <= 0 || !/LowerArm$/.test(this.B[i])) continue; const s = twist(q(k), this.B[i]); if (s <= .01) break; let z = -1; for (let c = 0; c < 4; c++) if (this.W[k * 4 + c] === 0) { z = k * 4 + c; break; } if (z < 0) { if (s > .5) this.B[i] = this.B[i].replace('LowerArm', 'ForearmTwist'); break; } this.B[z] = this.B[i].replace('LowerArm', 'ForearmTwist'); this.W[z] = w * s; this.W[i] = w * (1 - s); break; }
     const joints = new Uint8Array(n * 4); for (let k = 0; k < n * 4; k++) joints[k] = index[this.B[k]] ?? 0;
+    if (this.cut) return this.cutOut({ pos, nor, joints });
     return { name: this.name, slot: this.slot, opt: this.opt, pos, nor, uv: new Float32Array(this.UV), aux: new Float32Array(this.A), joints, weights: new Float32Array(this.W), idx: n > 65535 ? new Uint32Array(I) : new Uint16Array(I) };
   }
 }
