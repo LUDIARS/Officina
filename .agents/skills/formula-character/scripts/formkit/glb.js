@@ -1,5 +1,7 @@
 // A built character as a .glb for programs that only read meshes: pieces, skeleton, weights and plain colours. Hair carries its gradient as
 // colours of the corners. The drawn face is not in it: eyes and mouth are formulas, a program that wants them draws them (see draw.js).
+// Normals are the true ones (trueSides): the drawn look bends them on hair and face, which goes wrong with real light.
+import { trueSides } from './mesh.js';
 import { rig } from './rig.js';
 import { surfaceOf } from './params.js';
 const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
@@ -12,7 +14,7 @@ export function toGlb(build, m) {
   const root = lin(m.hair.root), tip = lin(m.hair.tip), inner = lin(m.hair.inner), a0 = m.hair.mixAt, s0 = Math.max(.02, m.hair.mixSoft);
   for (const p of build.pieces) {
     const lo = [9, 9, 9], hi = [-9, -9, -9]; p.pos.forEach((v, i) => { lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v); }); const W = new Float32Array(p.weights.length); for (let i = 0; i < W.length; i += 4) { const s = p.weights[i] + p.weights[i + 1] + p.weights[i + 2] + p.weights[i + 3] || 1; for (let k = 0; k < 4; k++) W[i + k] = p.weights[i + k] / s; }
-    const N = new Float32Array(p.nor.length); for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(p.nor[i], p.nor[i + 1], p.nor[i + 2]); if (l > 1e-6) for (let k = 0; k < 3; k++) N[i + k] = p.nor[i + k] / l; else N[i + 1] = 1; }
+    const M = trueSides(p), N = new Float32Array(p.nor.length); for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(M[i], M[i + 1], M[i + 2]); if (l > 1e-6) for (let k = 0; k < 3; k++) N[i + k] = M[i + k] / l; else N[i + 1] = 1; }
     const at = { POSITION: put(p.pos, 'VEC3', 3, 34962, { min: lo, max: hi }), NORMAL: put(N, 'VEC3', 3, 34962), TEXCOORD_0: put(p.uv, 'VEC2', 2, 34962), JOINTS_0: put(p.joints, 'VEC4', 4, 34962), WEIGHTS_0: put(W, 'VEC4', 4, 34962) };
     if (p.slot === 'hair') { const C = new Float32Array(p.pos.length); for (let i = 0; i < C.length / 3; i++) { let t = Math.min(1, Math.max(0, (p.aux[i * 4] - a0 + s0 / 2) / s0)); t = t * t * (3 - 2 * t); for (let k = 0; k < 3; k++) C[i * 3 + k] = p.name === 'hairInner' ? inner[k] : root[k] * (1 - t) + tip[k] * t; } at.COLOR_0 = put(C, 'VEC3', 3, 34962); }
     meshes.push({ name: p.name, primitives: [{ attributes: at, indices: put(p.idx, 'SCALAR', 1, 34963), material: mat(p) }] }); nodes.push({ name: p.name, mesh: meshes.length - 1, skin: 0 }); tops.push(nodes.length - 1);

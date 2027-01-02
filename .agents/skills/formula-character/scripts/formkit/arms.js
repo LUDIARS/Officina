@@ -8,8 +8,8 @@ export function arms(B, t0) {
   for (const s of [1, -1]) P.grid(rows, n, (i, j) => B.onArm(f, j / n * 2 * Math.PI, lerp(t0 < .02 ? -.115 : t0, .985, i / (rows - 1)), s), { fanStart: t0 < .02 ? B.armFrame(-.115, s).c : null, closed: true, flip: s < 0, bones: q => dot(sub([q[0] * s, q[1], q[2]], B.J.upperArm), unit(sub(B.J.lowerArm, B.J.upperArm))) < .09 * B.h / 1.6 ? B.skinW(q) : B.armW(q, s), aux: i => [3, 0, 1, 0] });
   return P;
 }
-/** Both hands: a palm and five fingers that share one surface. */
-export function hands(B, slot = 'skin') {
+/** Both hands: a palm and five fingers that share one surface. round: the fingers end in half a ball (sculpt.fine), else in a cone. */
+export function hands(B, slot = 'skin', round = false) {
   const P = new Piece('hands', slot, { line: 1 }), { f, side, n } = B.hf, k = B.hk, at = B.handAt, F = B.fingers, W = B.J.hand, r = B.armTab(1);
   // palm: along, centre to the thumb side, half width, thickness
   const T = curve([[-.10, 0, r / k * 1.02, r / k * 1.02], [0, .001, r / k * 1.03, r / k * .98], [.02, .003, .0270, .0158], [.05, .002, .0335, .0140], [.075, 0, .0355, .0120], [.092, 0, .0335, .0098]]);
@@ -24,9 +24,10 @@ export function hands(B, slot = 'skin') {
     P.grid(rows.length, m, (i, j) => { const a = j / m * 2 * Math.PI, o = at(rows[i], T(clamp(rows[i], -.1, .092))[0], 0), d = unit(add(mul(side, Math.cos(a)), n, Math.sin(a) * .9)), lim = rows[i] > .012 ? T(rows[i])[1] * k * 1.25 : .03; return mir(add(o, d, B.cast(q => field(q), o, d, lim)), s); },
       { closed: true, flip: s < 0, fanEnd: mir(at(.0985, 0, 0), s), bones: q => { const t = loc(mir(q, s))[0], w = step(-.085, .012, t); return [[nm + 'LowerArm', 1 - w], [nm + 'Hand', w]]; }, aux: i => [3, 0, 1, 0] });
     for (const g of Object.keys(F)) {
-      const J = F[g], L = [0]; for (let i = 0; i < 3; i++) L.push(L[i] + len(sub(J[i + 1], J[i]))); const c = curve(J.map((q, i) => [L[i] / L[3], ...q])), ts = g === 'Thumb' ? [0, .12, .25, .36, .46, .55, .64, .72, .80, .88, .94, .985] : [0, .10, .22, .34, .42, .47, .52, .62, .72, .77, .82, .91, .97, 1.0], bn = (g === 'Thumb' ? ['Metacarpal', 'Proximal', 'Distal'] : ['Proximal', 'Intermediate', 'Distal']).map(q => nm + g + q), e = 10;
-      P.grid(ts.length, e, (i, j) => { const o = c(ts[i]), T_ = unit(sub(c(Math.min(1, ts[i] + .04)), c(Math.max(0, ts[i] - .04)))), U = unit(cross(T_, n)), V = cross(U, T_), a = j / e * 2 * Math.PI, d = add(mul(U, Math.cos(a)), V, Math.sin(a)); return mir(add(o, d, B.cast(q => field(q, g), o, d, R[g] * k * 1.9)), s); },
-        { closed: true, flip: s > 0, fanEnd: mir(add(J[3], unit(sub(J[3], J[2])), R[g] * k * .72), s), aux: i => [3, step(.55, 1, ts[i]), 1, 0],
+      const J = F[g], L = [0]; for (let i = 0; i < 3; i++) L.push(L[i] + len(sub(J[i + 1], J[i]))); const c = curve(J.map((q, i) => [L[i] / L[3], ...q])), ts = g === 'Thumb' ? [0, .12, .25, .36, .46, .55, .64, .72, .80, .88, .94, .985] : [0, .10, .22, .34, .42, .47, .52, .62, .72, .77, .82, .91, .97, 1.0], bn = (g === 'Thumb' ? ['Metacarpal', 'Proximal', 'Distal'] : ['Proximal', 'Intermediate', 'Distal']).map(q => nm + g + q), e = 10, flat = ts.length, tip = round ? [.5, .84, 1.02, 1.14].map(a => [R[g] * k * .74 * 1.06 * Math.sin(a * 1.25), R[g] * k * .74 * Math.cos(a * 1.25)]) : [], Te = unit(sub(J[3], J[2]));
+      if (round) { ts.splice(-2, 2, .95, 1); ts.length = Math.min(ts.length, flat); } const body = ts.length;
+      P.grid(body + tip.length, e, (i, j) => { if (i >= body) { const [u, r] = tip[i - body], U = unit(cross(Te, n)), V = cross(U, Te), a = j / e * 2 * Math.PI; return mir(add(add(add(J[3], Te, u), U, r * Math.cos(a)), V, r * Math.sin(a)), s); } const o = c(ts[i]), T_ = unit(sub(c(Math.min(1, ts[i] + .04)), c(Math.max(0, ts[i] - .04)))), U = unit(cross(T_, n)), V = cross(U, T_), a = j / e * 2 * Math.PI, d = add(mul(U, Math.cos(a)), V, Math.sin(a)); return mir(add(o, d, B.cast(q => field(q, g), o, d, R[g] * k * 1.9) - (round && !i ? .006 * k : 0)), s); },
+        { closed: true, flip: s > 0, fanEnd: mir(add(J[3], unit(sub(J[3], J[2])), R[g] * k * (round ? .785 : .72)), s), aux: i => [3, step(.55, 1, ts[i] ?? 1), 1, 0],
           bones: q => { const p = mir(q, s), d = unit(sub(J[3], J[0])), u = dot(sub(p, J[0]), d) / dot(sub(J[3], J[0]), d), w0 = step(-.10, .10, u), w1 = step(L[1] / L[3] - .07, L[1] / L[3] + .07, u), w2 = step(L[2] / L[3] - .07, L[2] / L[3] + .07, u); return [[nm + 'Hand', 1 - w0], [bn[0], w0 * (1 - w1)], [bn[1], w0 * w1 * (1 - w2)], [bn[2], w0 * w1 * w2]]; } });
     }
   }

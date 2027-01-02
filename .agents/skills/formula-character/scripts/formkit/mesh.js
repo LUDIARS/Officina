@@ -67,6 +67,17 @@ export class Piece {
   }
 }
 
+/** Normals of a finished piece for a program with real light. Hair and the face have their normals bent for calm drawn shading: hair away from the head,
+ *  also on the side of a lock that faces the head, the face to the front. With real light the first goes black and the second gets a stepped edge of shade.
+ *  Here every corner looks to the side its triangles look to. Other pieces as they are. */
+export function trueSides(p) {
+  if (!p.opt.hair && !p.opt.face) return p.nor; const { pos: P, idx: I } = p, N = Float32Array.from(p.nor), G = new Float32Array(N.length), at = i => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  for (let k = 0; k < I.length; k += 3) { const a = at(I[k]), c = cross(sub(at(I[k + 1]), a), sub(at(I[k + 2]), a)); for (let m = 0; m < 3; m++) for (let x = 0; x < 3; x++) G[I[k + m] * 3 + x] += c[x]; }
+  if (p.opt.face) { const same = new Map(); for (let i = 0; i < N.length; i += 3) { const k = [0, 1, 2].map(x => Math.round(P[i + x] * 1e5)).join(), s = same.get(k); if (s === undefined) same.set(k, i); else for (let x = 0; x < 3; x++) { const v = G[i + x] + G[s + x]; G[s + x] = v; } } // where the net closes
+    for (let i = 0; i < N.length; i += 3) { const s = same.get([0, 1, 2].map(x => Math.round(P[i + x] * 1e5)).join()); for (let x = 0; x < 3; x++) G[i + x] = G[s + x]; } }
+  for (let i = 0; i < N.length; i += 3) { const g = unit([G[i], G[i + 1], G[i + 2]]), d = g[0] * N[i] + g[1] * N[i + 1] + g[2] * N[i + 2]; if (p.opt.face || d < .2) for (let x = 0; x < 3; x++) N[i + x] = g[x]; } return N;
+}
+
 /** A piece that another program has made, on one bone. mesh: pos, nor, idx in metres at rest, may have col (4 numbers a corner). look: how it is to be
  *  painted, handed on as it is. */
 export class Made {
