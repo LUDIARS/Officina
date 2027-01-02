@@ -7,7 +7,7 @@ const N = 144, TAU = 2 * Math.PI, ARM = /Arm$|Hand$/, SLEEVED = /^(top|base)$/; 
 const armOf = (P, i) => { let a = 0; for (let k = 0; k < 4; k++) if (ARM.test(P.B[i * 4 + k])) a += P.W[i * 4 + k]; return a; };
 
 /** inner: pieces that lie under; outer: pieces of the jacket, the first one is its cloth; S: its shell. gap in metres at 1.6 m. */
-export function letOut(W, inner, outer, S, { gap = .0016, most = .035 } = {}) {
+export function letOut(W, inner, outer, S, { gap = .0016, most = .08 } = {}) {
   const B = W.B, k = W.k, y1 = B.y.pit - .060 * B.h, dy = .006 * k, rows = Math.ceil((y1 - Math.min(S.y0, S.y1)) / dy) + 3, size = rows * N, I = new Float32Array(size), O = new Float32Array(size), count = new Uint16Array(size);
   const at = p => { const z = p[2] - B.centreZ(p[1]), i = Math.round((y1 - p[1]) / dy), j = Math.round(Math.atan2(p[0], z) / TAU * N); return i < 0 || i >= rows ? null : [i * N + (j % N + N) % N, Math.hypot(p[0], z)]; };
   // both surfaces as tables over angle and height, from points close together on every triangle
